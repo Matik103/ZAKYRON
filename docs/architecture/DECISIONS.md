@@ -12,8 +12,8 @@ Proposed decisions only. Record context, alternatives, consequences, owner, and 
 ## ADR-002 — PostgreSQL/Supabase candidate
 - **Status:** Proposed
 - **Context:** Relational integrity and RLS suit the initial domain.
-- **Decision:** Evaluate Supabase/PostgreSQL as the initial platform.
-- **Consequence:** Independently validate RLS, key management, backups, residency, vendor access, and media security before production.
+- **Decision:** Evaluate Supabase/PostgreSQL as the initial platform. The local CLI is linked to the existing development project `knkxdzaglerpytxafmjv` (us-east-2, Postgres 17).
+- **Consequence:** Independently validate RLS, key management, backups, residency, vendor access, and media security before production. The link does not authorize storing personal data.
 - **Review:** DPIA, vendor review, jurisdictional requirements.
 
 ## ADR-003 — Separate archive and research domains
@@ -66,7 +66,7 @@ Proposed decisions only. Record context, alternatives, consequences, owner, and 
 
 ## ADR-011 — Preview application, not a live service
 - **Status:** Proposed
-- **Decision:** The first web interface lives in `apps/web` as one Next.js app. Research is a route, not a separate running service. There is no Supabase project, no account system, and no attached dataset. Sample figures and the sample person are labelled illustrative.
+- **Decision:** The first web interface lives in `apps/web` as one Next.js app. Research is a route, not a separate running service. The Supabase CLI is linked to the remote development project, and runtime credentials stay in the gitignored local env. There is no account system and no attached dataset. Sample figures and the sample person are labelled illustrative.
 - **Consequence:** Screens can be reviewed without collecting personal data. They must not be described as operational.
 - **Review:** Before any real personal data, complete the threat model, data-flow map, and the expert gates in the PRD.
 
