@@ -1,0 +1,43 @@
+name: Repository hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required foundation documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md
+            docs/vision/FOUNDING-CHARTER.md
+            docs/product/PRODUCT-OVERVIEW.md
+            docs/architecture/SYSTEM-ARCHITECTURE.md
+            docs/architecture/ENGINEERING-ROADMAP.md
+            docs/architecture/DECISIONS.md
+            docs/security/SECURITY-FOUNDATIONS.md
+            docs/privacy/PRIVACY-PRINCIPLES.md
+            docs/governance/INSTITUTIONAL-GOVERNANCE.md
+          )
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
+          done
+      - name: Detect obvious committed credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE --exclude-dir=.git --exclude='*.md' --exclude='.env.example' \
+            '(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,})' .; then
+            echo "Potential credential material detected."
+            exit 1
+          fi
