@@ -4,7 +4,7 @@ import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
   title: "About ZAKYRON",
-  description: "The mission, institutional direction, and principles behind ZAKYRON's global human archive.",
+  description: "The mission, institutional direction, and principles behind ZAKYRON&apos;s global human archive.",
 };
 
 export default function AboutPage() {
