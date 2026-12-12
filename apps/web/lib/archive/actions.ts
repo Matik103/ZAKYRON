@@ -1,0 +1,164 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  CONSENT_PURPOSES,
+  EVENT_TYPES,
+  EXPLANATION_VERSION,
+  InputError,
+  POLICY_VERSION,
+  consentDecisionFor,
+  normalizeDate,
+  optionalLabel,
+  requiredLabel,
+} from "@/lib/archive/input";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function client() {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect("/account/sign-in?error=unavailable");
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/account/sign-in");
+  return { supabase, user: data.user };
+}
+
+function failure(error: { code?: string } | null): string {
+  if (!error) return "";
+  if (error.code === "23505") return "You already have a record. It is shown below.";
+  if (error.code === "23514" || error.code === "23502") return "That entry does not meet the archive rules.";
+  return "The archive could not save that change.";
+}
+
+export async function saveRecord(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  try {
+    const displayName = optionalLabel(String(formData.get("displayName") ?? ""), 120);
+    const place = optionalLabel(String(formData.get("birthPlace") ?? ""), 160);
+    const birth = normalizeDate(String(formData.get("birthPrecision") ?? "unknown"), String(formData.get("birthDate") ?? ""));
+    const existing = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+    if (existing.error) return failure(existing.error);
+    const payload = {
+      display_name: displayName,
+      birth_date: birth.iso,
+      birth_date_precision: birth.precision,
+      birth_place_label: place,
+    };
+    const result = existing.data
+      ? await supabase.from("human_records").update(payload).eq("id", existing.data.id).eq("owner_user_id", user.id)
+      : await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id });
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/record");
+  return "Your provisional record is saved. It is self-reported and not verified.";
+}
+
+export async function saveEvent(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  try {
+    const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+    if (record.error || !record.data) return "Create your provisional record before adding a timeline event.";
+    const eventType = String(formData.get("eventType") ?? "");
+    if (!EVENT_TYPES.includes(eventType as (typeof EVENT_TYPES)[number])) throw new InputError("Choose an event type.");
+    const date = normalizeDate(String(formData.get("datePrecision") ?? "unknown"), String(formData.get("occurredOn") ?? ""));
+    const row = {
+      event_type: eventType,
+      title: requiredLabel(String(formData.get("title") ?? ""), 160),
+      description: optionalLabel(String(formData.get("description") ?? ""), 4000),
+      occurred_on: date.iso,
+      date_precision: date.precision,
+      place_label: optionalLabel(String(formData.get("place") ?? ""), 160),
+    };
+    const eventId = String(formData.get("eventId") ?? "");
+    const result = eventId
+      ? await supabase.from("life_events").update(row).eq("id", eventId).eq("record_id", record.data.id).eq("created_by", user.id)
+      : await supabase.from("life_events").insert({
+          ...row,
+          record_id: record.data.id,
+          created_by: user.id,
+          visibility: "private",
+          evidence_class: "self_confirmed",
+        });
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/timeline");
+  return "The private event is saved. It is self-confirmed, not verified.";
+}
+
+export async function deleteEvent(formData: FormData) {
+  const { supabase, user } = await client();
+  const eventId = String(formData.get("eventId") ?? "");
+  const confirmed = formData.get("confirm") === "yes";
+  if (!eventId || !confirmed) redirect("/archive/timeline?error=confirm");
+  const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (!record.data) redirect("/archive/timeline");
+  await supabase.from("life_events").delete().eq("id", eventId).eq("record_id", record.data.id).eq("created_by", user.id);
+  revalidatePath("/archive/timeline");
+  redirect("/archive/timeline?notice=removed");
+}
+
+export async function saveConsent(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (record.error || !record.data) return "Create your provisional record before recording a consent decision.";
+  const recordId = record.data.id;
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).order("decided_at", { ascending: false });
+  if (history.error) return failure(history.error);
+  const latest = new Map<string, string>();
+  for (const row of history.data ?? []) {
+    if (!latest.has(row.purpose)) latest.set(row.purpose, row.decision);
+  }
+  try {
+    const inserts = CONSENT_PURPOSES.flatMap((item) => {
+      const enabled = formData.get(item.purpose) === "on";
+      const decision = consentDecisionFor(item.purpose, enabled);
+      if (latest.get(item.purpose) === decision) return [];
+      return [{
+        record_id: recordId,
+        purpose: item.purpose,
+        decision,
+        policy_version: POLICY_VERSION,
+        explanation_version: EXPLANATION_VERSION,
+        granted_by: user.id,
+        withdrawn_at: decision === "withdrawn" ? new Date().toISOString() : null,
+        context: {},
+      }];
+    });
+    if (inserts.length === 0) return "Those choices are already recorded.";
+    const result = await supabase.from("consent_grants").insert(inserts);
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/consent");
+  return "Your decision was added to the consent history. Earlier decisions remain.";
+}
+
+export async function requestCorrection(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  try {
+    const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+    if (record.error || !record.data) return "Create your provisional record before requesting a correction.";
+    const reason = requiredLabel(String(formData.get("reason") ?? ""), 2000);
+    if (reason.length < 20) throw new InputError("Describe the correction in at least a short sentence.");
+    const result = await supabase.from("correction_requests").insert({
+      record_id: record.data.id,
+      requested_by: user.id,
+      subject_type: "human_record",
+      subject_id: record.data.id,
+      reason,
+      proposed_correction: { source: "self-reported" },
+      status: "submitted",
+      resolved_at: null,
+    });
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/record");
+  return "Your correction request is submitted. It is not applied or verified by this form.";
+}

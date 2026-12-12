@@ -12,7 +12,7 @@ export default function MortalityPage() {
       <article className="mx-auto max-w-3xl px-6 py-16">
         <p className="text-sm tracking-[0.14em] text-gold-deep">Mortality Observatory</p>
         <h1 className="mt-3 text-4xl text-navy md:text-5xl">To understand a people, look at how their lives end—and what could protect the living.</h1>
-        <p className="mt-5 text-lg leading-relaxed">Death is a private event and a public pattern. The Mortality Observatory is ZAKYRON's research framework for understanding that pattern: how mortality changes across age, place, and time; what causes are documented; where the record is incomplete; and where better protection may make a difference.</p>
+        <p className="mt-5 text-lg leading-relaxed">Death is a private event and a public pattern. The Mortality Observatory is ZAKYRON&apos;s research framework for understanding that pattern: how mortality changes across age, place, and time; what causes are documented; where the record is incomplete; and where better protection may make a difference.</p>
         <aside className="mt-8 border-l-2 border-gold bg-[#eee8dc] px-5 py-4">
           <p className="font-medium text-navy">Current publication status</p>
           <p className="mt-2 text-sm leading-relaxed">No live mortality dashboard or ZAKYRON mortality dataset is presented on this page. It sets out the questions and standards that must guide the Observatory before comparative findings are published.</p>

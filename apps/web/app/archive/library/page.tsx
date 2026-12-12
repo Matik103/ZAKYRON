@@ -14,6 +14,7 @@ export default function LibraryPage() {
         <p>Beside the structured record is the material that refuses a field: a letter, a photograph, a document, a voice. The personal archive is for that material. Its purpose is preservation of an original, with enough context that a later reader knows who made it and why it was kept.</p>
         <p>Writing stays in the contributor&apos;s words. Images and papers need an owner and a sense of what they are. Sound and moving image are originals, not prompts for a later imitation. None of these becomes public, or available to a study, or visible to a relative, merely because it was saved.</p>
         <p>That separation is the point. A story entrusted to an archive is not a donation to science. If a person later chooses a wider audience, the choice belongs to the item and can be taken back where the law and the promise of the archive allow it.</p>
+        <p>Uploads are not available. The private storage bucket stays closed until a reviewed upload path can check file type, size, checksum, malware, ownership, retention, and short-lived downloads.</p>
       </div>
     </main>
   );

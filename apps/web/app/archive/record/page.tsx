@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { RecordWorkspace } from "@/components/record-workspace";
+import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
+import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Human record",
@@ -16,6 +20,33 @@ export default function RecordPage() {
         <p>People contradict themselves. Families disagree. Documents are wrong. A serious record keeps room for that. A correction must be possible, and the history of an important change should remain visible to the person concerned, without turning their private dispute into a public exhibit.</p>
         <p>What the record is not: a score, a medical chart, a citizenship file, or a complete portrait. No life fits in the fields designed to hold it. The discipline is to stop before the form starts inventing a person.</p>
       </div>
+      <Suspense fallback={<p className="mt-8 text-sm">Loading your record…</p>}>
+        <RecordSession />
+      </Suspense>
     </main>
+  );
+}
+
+async function RecordSession() {
+  const user = await currentUser();
+  const supabase = user ? await createSupabaseServerClient() : null;
+  const record = supabase && user
+    ? (await supabase.from("human_records").select("record_code, display_name, birth_date, birth_date_precision, birth_place_label, life_status, evidence_class, updated_at").eq("owner_user_id", user.id).maybeSingle()).data
+    : null;
+  if (!user) return null;
+  return (
+        <RecordWorkspace
+          email={user.email ?? "your account"}
+          record={record ? {
+            recordCode: record.record_code,
+            displayName: record.display_name ?? "",
+            birthDate: dateInputValue(record.birth_date_precision as DatePrecision, record.birth_date),
+            birthPrecision: record.birth_date_precision,
+            birthPlace: record.birth_place_label ?? "",
+            lifeStatus: record.life_status,
+            evidenceClass: record.evidence_class,
+            updatedAt: record.updated_at,
+          } : null}
+        />
   );
 }

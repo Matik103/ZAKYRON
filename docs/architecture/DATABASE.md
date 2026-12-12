@@ -6,6 +6,8 @@
 2. `20261212000200_foundation_hardening.sql` — profile provisioning and separation of user submissions from verification/review.
 3. `20261212000300_audit_and_owner_write_controls.sql` — metadata-only audit events, insert-time verification protection, private owner writes, and bounded consent context.
 4. `20261212000400_audit_delete_fix.sql` — corrects the audit trigger's handling of DELETE operations on human records.
+5. `20261212000500_owner_record_boundaries.sql` — one record per owner, immutable record identity, honest date precision, and no self-granted generated likeness.
+6. `20261212000600_authenticated_table_grants.sql` — signed-in table privileges for the private archive. Anonymous access and uploads stay revoked.
 
 ## Data domains
 
@@ -21,8 +23,7 @@
 
 ## Authentication and client architecture
 
-- Supabase Auth is the intended identity provider. The current web app does not yet contain a Supabase Auth SSR integration or protected user session.
-- Before adding account routes, pin a compatible `@supabase/ssr` and `@supabase/supabase-js` version and implement server-managed cookies. Do not persist session tokens in localStorage/sessionStorage.
+- Supabase Auth is the identity provider. The web app uses `@supabase/ssr` with server-managed cookies for sign-up, confirmation, sign-in, sign-out, and password recovery. Session tokens are not stored in localStorage or sessionStorage.
 - The browser receives only a publishable/anon key. Never expose the service-role key, database URL, signing secrets, or privileged Edge Function environment.
 - Every write must be validated on the server and constrained again by PostgreSQL RLS. UI hiding is not authorisation.
 - A newly created human record is provisional and living by default. Never accept browser input for owner_user_id, record_code, life_status, evidence_class, archived_at, reviewed_at, or review_outcome.
@@ -32,7 +33,6 @@
 
 ## Explicitly unavailable
 
-- Sign-up/sign-in and authenticated archive sessions
 - Family invitations and family access
 - Shared or public archive items
 - Direct browser object-storage uploads/downloads

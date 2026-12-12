@@ -1,0 +1,91 @@
+"use client";
+
+import { useActionState } from "react";
+import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
+import { deleteEvent, saveEvent } from "@/lib/archive/actions";
+
+const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
+
+export type TimelineEvent = {
+  id: string;
+  eventType: string;
+  title: string;
+  description: string;
+  occurredOn: string;
+  datePrecision: DatePrecision;
+  place: string;
+};
+
+export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[]; notice?: string }) {
+  const [message, save, pending] = useActionState(saveEvent, "");
+  return (
+    <section className="mt-10 max-w-2xl border-t border-line pt-8">
+      <h2 className="text-2xl text-navy">Private events</h2>
+      <p className="mt-2 text-sm leading-relaxed">Events stay private and self-confirmed. An unknown date is stored as unknown. A year or month is not turned into a claimed day.</p>
+      {notice ? <p role="status" className="mt-4 text-sm">{notice}</p> : null}
+      {events.length === 0 ? <p className="mt-6 text-sm">No events yet.</p> : (
+        <ul className="mt-6 space-y-6">
+          {events.map((event) => (
+            <li key={event.id} className="border border-line bg-white p-4">
+              <p className="font-medium text-navy">{event.title}</p>
+              <p className="mt-1 text-sm text-slate">{event.eventType} · {formatStoredDate(event.datePrecision, event.occurredOn || null)}{event.place ? ` · ${event.place}` : ""}</p>
+              {event.description ? <p className="mt-2 text-sm leading-relaxed">{event.description}</p> : null}
+              <p className="mt-2 text-xs text-slate">Self-confirmed · Private</p>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
+                <EventFields action={save} pending={pending} event={event} />
+              </details>
+              <form action={deleteEvent} className="mt-3 flex flex-wrap items-center gap-3">
+                <input type="hidden" name="eventId" value={event.id} />
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" /> Remove this event</label>
+                <button type="submit" className="min-h-11 border border-navy px-3 text-sm text-navy">Delete</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="mt-10 text-2xl text-navy">Add an event</h2>
+      <EventFields action={save} pending={pending} />
+      {message ? <p role="status" className="mt-4 text-sm leading-relaxed">{message}</p> : null}
+    </section>
+  );
+}
+
+function EventFields({
+  action,
+  pending,
+  event,
+}: {
+  action: (formData: FormData) => void | Promise<void>;
+  pending: boolean;
+  event?: TimelineEvent;
+}) {
+  return (
+    <form action={action} className="mt-4 space-y-4">
+      {event ? <input type="hidden" name="eventId" value={event.id} /> : null}
+      <label className="block text-sm text-navy">Type
+        <select name="eventType" defaultValue={event?.eventType ?? "other"} className={field}>
+          {EVENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm text-navy">Title
+        <input name="title" required maxLength={160} defaultValue={event?.title ?? ""} className={field} />
+      </label>
+      <label className="block text-sm text-navy">What happened <span className="text-slate">(optional)</span>
+        <textarea name="description" maxLength={4000} rows={4} defaultValue={event?.description ?? ""} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
+      </label>
+      <label className="block text-sm text-navy">Date precision
+        <select name="datePrecision" defaultValue={event?.datePrecision ?? "unknown"} className={field}>
+          {DATE_PRECISIONS.map((precision) => <option key={precision} value={precision}>{precision}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm text-navy">Date <span className="text-slate">(empty if unknown)</span>
+        <input name="occurredOn" maxLength={10} defaultValue={event?.occurredOn ?? ""} className={field} />
+      </label>
+      <label className="block text-sm text-navy">Place label <span className="text-slate">(optional)</span>
+        <input name="place" maxLength={160} defaultValue={event?.place ?? ""} className={field} />
+      </label>
+      <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
+    </form>
+  );
+}

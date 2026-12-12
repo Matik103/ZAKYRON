@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
+const foundation = readFileSync(join(root, "../../supabase/migrations/20261212000100_zakyron_foundation.sql"), "utf8");
 const migration = readFileSync(join(root, "../../supabase/migrations/20261212000300_audit_and_owner_write_controls.sql"), "utf8");
 const auditFix = readFileSync(join(root, "../../supabase/migrations/20261212000400_audit_delete_fix.sql"), "utf8");
+const ownerBoundaries = readFileSync(join(root, "../../supabase/migrations/20261212000500_owner_record_boundaries.sql"), "utf8");
+const tableGrants = readFileSync(join(root, "../../supabase/migrations/20261212000600_authenticated_table_grants.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -28,11 +31,24 @@ describe("ZAKYRON database security contract", () => {
 
   it("keeps archive metadata private before sharing is implemented", () => {
     expect(migration).toContain("visibility = 'private'");
-    expect(migration).toContain("human-archive-private");
+    expect(foundation).toContain("'human-archive-private', 'human-archive-private', false");
   });
 
   it("handles human record audit deletion without referencing a missing column", () => {
     expect(auditFix).toContain("if TG_TABLE_NAME = 'human_records' then v_record_id := old.id");
+  });
+
+  it("keeps one record per owner and refuses a self-granted likeness", () => {
+    expect(ownerBoundaries).toContain("human_records_one_owner_idx");
+    expect(ownerBoundaries).toContain("protect_record_identity_fields");
+    expect(ownerBoundaries).toContain("birth_date_precision <> 'unknown' or birth_date is null");
+    expect(ownerBoundaries).toContain("purpose <> 'legacy_interact' or decision = 'withdrawn'");
+  });
+
+  it("grants signed-in owners only the private archive statements", () => {
+    expect(tableGrants).toContain("grant select, insert, update on public.human_records to authenticated");
+    expect(tableGrants).toContain("grant select, insert on public.consent_grants to authenticated");
+    expect(tableGrants).toContain("revoke all on public.archive_items from anon, authenticated");
   });
 
   it("excludes privileged verification fields from client create types", () => {

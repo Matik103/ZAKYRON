@@ -37,6 +37,7 @@ export function SiteHeader() {
         </nav>
         <div className="hidden items-center gap-3 xl:flex">
           <Link href="/archive" className="text-sm text-navy">Human Archive</Link>
+          <Link href="/account/sign-in" className="text-sm text-navy">Sign in</Link>
           <Link href="/atlas" className="inline-flex min-h-11 items-center bg-navy px-4 text-sm text-ivory transition-colors hover:bg-[#1b344f]">Explore atlas</Link>
         </div>
         <button type="button" className="inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen((value) => !value)}>
@@ -52,6 +53,7 @@ export function SiteHeader() {
               </li>
             ))}
             <li><Link href="/archive" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Human Archive</Link></li>
+            <li><Link href="/account/sign-in" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Sign in</Link></li>
           </ul>
         </nav>
       ) : null}

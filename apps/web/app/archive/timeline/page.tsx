@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { TimelineWorkspace, type TimelineEvent } from "@/components/timeline-workspace";
+import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
+import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Life timeline",
   description: "A life timeline that preserves sequence, context, and uncertainty without inventing exact dates.",
 };
 
-export default function TimelinePage() {
+export default function TimelinePage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   return (
     <main>
       <p className="text-sm tracking-[0.14em] text-gold-deep">Life timeline</p>
@@ -15,6 +20,34 @@ export default function TimelinePage() {
         <p>An event worth keeping has four qualities. What happened, in the person&apos;s own account rather than a template. When it happened, which may be a day, a season, a span of years, or unknown. How it is known: remembered, reported, or documented. And who may see it. The last of these begins as private. Sharing is a separate choice attached to that event, not to the whole life.</p>
         <p>The danger of a timeline is false precision. A system that demands a day will invent one. ZAKYRON&apos;s timeline is meant to refuse that demand, so that an uncertain memory is not laundered into a fact.</p>
       </div>
+      <Suspense fallback={<p className="mt-8 text-sm">Loading your timeline…</p>}>
+        <TimelineSession searchParams={searchParams} />
+      </Suspense>
     </main>
   );
+}
+
+async function TimelineSession({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
+  const params = await searchParams;
+  const user = await currentUser();
+  const supabase = user ? await createSupabaseServerClient() : null;
+  const record = supabase && user
+    ? (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data
+    : null;
+  const events = supabase && record
+    ? (await supabase.from("life_events").select("id, event_type, title, description, occurred_on, date_precision, place_label").eq("record_id", record.id).order("occurred_on", { ascending: true, nullsFirst: false })).data ?? []
+    : [];
+  const timeline: TimelineEvent[] = events.map((event) => ({
+    id: event.id,
+    eventType: event.event_type,
+    title: event.title,
+    description: event.description ?? "",
+    occurredOn: dateInputValue(event.date_precision as DatePrecision, event.occurred_on),
+    datePrecision: event.date_precision as DatePrecision,
+    place: event.place_label ?? "",
+  }));
+  const notice = params.notice === "removed" ? "The event was removed from your private timeline." : params.error === "confirm" ? "Confirm the removal before deleting an event." : undefined;
+  if (!user) return null;
+  if (!record) return <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before adding private events.</p>;
+  return <TimelineWorkspace events={timeline} notice={notice} />;
 }
