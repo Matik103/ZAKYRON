@@ -8,7 +8,7 @@ ZAKYRON is a proposed global human archive and human-development intelligence in
 
 `main` is the integration branch. The product specification is [Blueprint v0.1](docs/product/PRD.md). The implementation order is the [build plan](docs/product/BUILD-PLAN.md).
 
-Application code has not started. Legal, scientific, medical, and governance statements in this repository are proposals until a named review adopts them. ZAKYRON is a working name. Trademark clearance and domain confirmation are outstanding.
+The public website is implemented as an editorial and design preview in `apps/web`. The archive, Human Atlas data, and research environment remain proposed capabilities: there are no live personal records, connected population or mortality datasets, researcher accounts, or institutional services. Legal, scientific, medical, and governance statements in this repository are proposals until reviewed and formally adopted. ZAKYRON is a working name; trademark clearance remains outstanding.
 
 ## Product ecosystem (proposed)
 
@@ -32,7 +32,7 @@ No sale of personal memories or identity records is an intended operating princi
 - Mobile: Expo and React Native
 - Data: PostgreSQL and Supabase, with Row Level Security and PostGIS where appropriate
 - UI: Tailwind CSS and shadcn/ui
-- Hosting: Vercel (subject to later deployment review)
+- Hosting: Vercel (subject to deployment review)
 - Tests: Vitest and Playwright
 
 The stack is provisional. Security, legal, research, residency, and operating requirements must inform final decisions.
@@ -47,32 +47,31 @@ The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron
 
 ## Development status
 
-Current milestone: **Design preview in `apps/web`.** The founder-specified palette and type are in use. The Supabase CLI is linked to the remote development project `knkxdzaglerpytxafmjv`. Authentication, datasets, and partnerships are not operational. A threat model is still required before any real personal data.
+The current web application is an editorial preview. It communicates the proposed institution and its safeguards; it does not create accounts, store personal records, verify births or deaths, or provide live research results. The Human Atlas and Mortality Observatory do not yet have connected datasets.
 
-No production user records, health data, identity documents, biometrics, or secrets belong in this repository. The design preview may be published on Vercel. Do not store personal data there.
+The Supabase CLI configuration is local and gitignored. Any future authentication, archive storage, or research processing requires a completed threat model, security review, privacy/legal review, and tested access controls before real personal data is accepted.
+
+No production user records, health data, identity documents, biometrics, or secrets belong in this repository. Do not store personal data in the website preview.
 
 ## Local development
 
-The design preview is a Next.js app in `apps/web`. It does not create accounts or store personal records.
-
-The Supabase CLI in this checkout is linked to the remote project `knkxdzaglerpytxafmjv` (Postgres 17, us-east-2). Link state is local and gitignored. On a fresh checkout, run `npm run db:link`.
-
-Vercel does not get Supabase environment variables. The app calls the Supabase function `public-config`, which reads credentials from the function secret store. The response is limited to the project URL and the anon client key. The service role key and database URL stay inside Supabase.
+The Next.js preview is in `apps/web`.
 
 ```bash
 npm install --prefix apps/web
-npm run db:link
-npm run dev
+npm run dev --prefix apps/web
+npm test --prefix apps/web
+npm run build --prefix apps/web
 ```
 
-Then open the local site. `npm test` runs the preview content and consent checks. `npm run build` checks that the site compiles.
+The current preview does not create accounts or store personal records. Tests cover the public preview content, consent model, and public Supabase configuration validation.
 
-Never commit real credentials, personal records, or health data. The archive screens use an illustrative sample person only.
+Never commit real credentials, personal records, or health data.
 
 ## Working agreement
 
 - Keep `main` as the stable integration branch.
-- Use scoped working branches and reviewable pull requests.
+- Use scoped working branches and reviewable pull requests where practical.
 - Define acceptance criteria and test evidence for each milestone.
 - Document material architectural decisions and unresolved questions.
 - Protect user data and preserve an audit trail of meaningful changes.
