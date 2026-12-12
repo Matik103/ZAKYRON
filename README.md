@@ -39,7 +39,7 @@ No public identification or exact personal location is the default. Missing data
 
 ## Repository map
 
-Start with the [product requirements](docs/product/PRD.md) and [build plan](docs/product/BUILD-PLAN.md). The [database foundation](docs/architecture/DATABASE.md) describes the initial schema, access boundaries, and deployment gates.
+Start with the [product requirements](docs/product/PRD.md) and [build plan](docs/product/BUILD-PLAN.md). The [database foundation](docs/architecture/DATABASE.md) describes the current schema, access boundaries, and deployment gates.
 
 Supporting documents: [founding charter](docs/vision/FOUNDING-CHARTER.md), [product overview](docs/product/PRODUCT-OVERVIEW.md), [system architecture](docs/architecture/SYSTEM-ARCHITECTURE.md), [decision register](docs/architecture/DECISIONS.md), [engineering roadmap](docs/architecture/ENGINEERING-ROADMAP.md), [security foundations](docs/security/SECURITY-FOUNDATIONS.md), [privacy principles](docs/privacy/PRIVACY-PRINCIPLES.md), and [governance](docs/governance/INSTITUTIONAL-GOVERNANCE.md).
 
@@ -47,11 +47,15 @@ The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron
 
 ## Development status
 
-The public website is live. The current backend milestone establishes a protected database foundation and a public correspondence intake. Personal archive uploads, family access, identity and death verification, health-data collection, and researcher data access remain gated capabilities. They require separate permission models, legal review, security testing, and operating procedures before they can accept real personal data.
+The public website is live. The repository contains a protected database foundation and public correspondence intake code. The latest database migrations are committed but must not be assumed applied to the production Supabase project.
+
+Personal archive uploads, family access, identity and death verification, health-data collection, and researcher data access remain gated capabilities. They require separate permission models, legal review, security testing, and operating procedures before they can accept real personal data.
 
 No production user records, health data, identity documents, biometrics, or secrets belong in this repository.
 
 ## Local development
+
+From the repository root:
 
 ```bash
 npm install --prefix apps/web
@@ -61,7 +65,11 @@ npm run lint --prefix apps/web
 npm run build --prefix apps/web
 ```
 
-The Supabase CLI configuration is local and gitignored. Apply migrations only after reviewing the target project and taking a verified backup. See the database deployment guide.
+The Supabase CLI configuration is local and gitignored. Apply migrations only after reviewing the target project and taking a verified backup. See [the database deployment guide](docs/architecture/DATABASE.md).
+
+## Contact service
+
+The Contact page posts to `/api/contact`, which forwards to the Supabase Edge Function `contact-inquiry`. The function stores inquiries in the private `contact_inquiries` table. It does not send email or promise a response time.
 
 ## Working agreement
 
