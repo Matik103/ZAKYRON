@@ -1,35 +1,48 @@
-# Product Overview (Proposed)
+# Product Overview
 
-## Product ecosystem
-- **Public ZAKYRON:** mission, methodology, governance, privacy, research, and public outputs.
-- **Human Archive:** private individual and family records, timelines, stories, media, and user-controlled permissions.
-- **Human Atlas:** carefully sourced and aggregated views of population and human development.
-- **Mortality Observatory:** evidence-based research into mortality, preventable loss, health inequalities, and longevity.
-- **Research environment:** governed access to appropriately aggregated or de-identified information.
+**Status:** Summary of [PRD.md](PRD.md). The PRD is the specification. This page is the map.
+
+## Three experiences
+
+- **Public ZAKYRON:** institutional website and public Human Atlas.
+- **ZAKYRON Archive:** private records for individuals and families, on the web and later on mobile.
+- **ZAKYRON Intelligence:** approved research and institutional analytics.
+
+## Four layers
+
+Global Human Atlas, Individual Human Archive, Scientific Intelligence, and optional Digital Legacy. They may share infrastructure. They do not share unrestricted access.
 
 ## Users
-Individuals; families and trusted custodians; community and cultural organisations; public-health and population researchers; universities; public institutions; and civil-society partners.
+
+Individuals; parents and guardians; families; community and humanitarian organisations; authorised institutions; researchers; public visitors; and administrators. People without government identification are in scope. Public identification of living people is not.
 
 ## Experience principles
-- Explain purpose, risks, limits, and choices before collecting sensitive information.
+
+- Explain purpose and limits before collecting sensitive information.
 - Separate consent for archive, research, health, family access, media, and digital legacy.
-- Provide accessible paths for limited connectivity and lack of formal documentation.
-- Preserve approximate dates, uncertainty, and provenance.
-- Make correction, export, permission changes, and deletion routes discoverable.
-- Avoid gamification of death or human worth.
-- Design mobile workflows for mobile use, not as compressed desktop pages.
+- Keep personal records private by default.
+- Show provenance, evidence class, and uncertainty.
+- Make correction, export, permission changes, and deletion requests discoverable.
+- Do not gamify death or human worth.
+- Design the mobile app for a phone, not as a compressed desktop site.
 
 ## Key journeys
-1. Create an account and understand the archive.
-2. Create a provisional basic record without requiring government ID by default.
+
+Specified in the PRD:
+
+1. Read the public site without an account.
+2. Create a provisional record without government ID.
 3. Add a life event or archive item and choose its audience.
 4. Grant, review, and withdraw specific permissions.
 5. Request correction or challenge a record.
-6. Report a death without changing status until review and verification.
+6. Report a death without changing living status until verification.
 7. Apply for research access and receive only approved, scoped data.
 
-## First-MVP exclusions
-No universal identity registration, biometrics, raw medical-record ingestion, AI recreation of deceased people, public individual profiles, unverified automatic death-status changes, or broad researcher access to personal records.
+## Not in the first build
 
-## Success measures
-Meaningful consent, user-controlled preservation, correction response, security and privacy performance, provenance quality, accessibility, and demonstrated research utility—not signup volume alone.
+Universal identity registration, biometrics, raw medical-record ingestion, AI recreation of deceased people, public individual profiles, unverified automatic death-status changes, and researcher access to personal records.
+
+## Where to go next
+
+- Full requirements: [PRD.md](PRD.md)
+- Implementation order: [BUILD-PLAN.md](BUILD-PLAN.md)

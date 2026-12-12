@@ -22,6 +22,9 @@ jobs:
             README.md
             docs/vision/FOUNDING-CHARTER.md
             docs/product/PRODUCT-OVERVIEW.md
+            docs/product/PRD.md
+            docs/product/BUILD-PLAN.md
+            docs/brand/zakyron-working-emblem.png
             docs/architecture/SYSTEM-ARCHITECTURE.md
             docs/architecture/ENGINEERING-ROADMAP.md
             docs/architecture/DECISIONS.md

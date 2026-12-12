@@ -1,6 +1,6 @@
 # ZAKYRON — Founding Charter (Proposed)
 
-**Status:** Discussion draft, not a legally adopted charter.
+**Status:** Discussion draft, not a legally adopted charter. Product scope is specified in [the PRD](../product/PRD.md).
 
 ## Purpose
 ZAKYRON is proposed as a long-horizon institution to preserve human histories, experiences, knowledge, and contributions; improve understanding of human life, mortality, and development; and help future generations make better-informed decisions.

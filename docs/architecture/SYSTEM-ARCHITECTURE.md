@@ -2,6 +2,8 @@
 
 **Status:** Initial direction; subject to threat modelling, privacy review, research needs, and operating validation.
 
+Product behaviour is specified in [the PRD](../product/PRD.md). Build order is in [the build plan](../product/BUILD-PLAN.md).
+
 ## Approach
 Start with a founder-operable modular monolith. Avoid premature microservices, Kafka, and Kubernetes.
 

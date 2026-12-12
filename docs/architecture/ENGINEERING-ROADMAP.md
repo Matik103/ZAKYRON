@@ -1,37 +1,19 @@
 # Engineering Roadmap
 
-**Status:** Proposed phases. Completion requires evidence, not merely merged code.
+**Status:** Phase summary. Task order, scope limits, and acceptance checks are in [the build plan](../product/BUILD-PLAN.md). Product rules are in [the PRD](../product/PRD.md).
 
-## Phase 0 — Foundation
-Repository, documentation, design direction, development standards, domain map, threat model, data-flow map, initial legal and governance questions.
-**Exit:** reviewed scope, threat model, data-flow map, architecture decisions, and explicit approval before personal-data handling.
+Completion requires the phase acceptance checks, not merely merged screens.
 
-## Phase 1 — Public website
-Mission, methodology, governance, privacy, contact; accessible, responsive, multilingual-ready. No sensitive personal data collection.
-**Exit:** accessibility, content, privacy, and security checks; production approval.
+| Phase | Outcome | Gate before the next sensitive step |
+| --- | --- | --- |
+| 0 | Visual direction chosen, design system, threat model, data-flow map, domain map | Founder selects one of three visual directions |
+| 1 | Public website, authentication, private provisional record | RLS tests and account-recovery review before real users |
+| 2 | Timeline, personal archive, granular consent | Deletion behaviour described honestly |
+| 3 | Human Atlas from licensed aggregate sources | Dataset licence and methodology review |
+| 4 | Mortality observatory and scoped research access | Published methods only; ethics review before export |
+| 5 | Expo mobile app and offline drafts | On-device encryption decision before sensitive offline data |
+| 6 | Institutional submission and verification | Counsel review of children, authority, and death verification |
+| 7 | Optional digital legacy: Preserve and Remember | Separate review before any Interact or AI representation |
+| 8 | Legal form, written partnerships, further languages, succession | No partnership is real until it is written |
 
-## Phase 2 — Basic Human Archive
-Authentication/recovery, provisional record, timeline, stories, granular consent, correction, export, and deletion request workflows.
-**Exit:** threat/data-flow review, RLS and authorization tests, restore evidence, risk-appropriate security review.
-
-## Phase 3 — Human Atlas
-Trusted aggregate sources, provenance, coverage, time/geography views, explicit uncertainty.
-**Exit:** source rights, methodology, quality, accessibility, and re-identification review.
-
-## Phase 4 — Research and Mortality Observatory
-Research applications, purpose/scope review, approved aggregate/de-identified outputs, transparent methods.
-**Exit:** ethics/legal review, access audit, privacy and statistical disclosure controls.
-
-## Phase 5 — Mobile and offline
-Purpose-built Expo clients, offline drafts, safe synchronisation, local storage assessment.
-**Exit:** mobile security, lost-device, sync, and accessibility testing.
-
-## Phase 6 — Partnerships
-Evidence-source agreements, community stewardship, verification and dispute workflows.
-**Exit:** written agreements and validated authority, appeals, and accountability.
-
-## Phase 7 — Digital legacy
-Separate informed consent, user-configured legacy instructions, tightly bounded generation only if approved.
-**Exit:** independent legal, ethical, privacy, safety, and security review.
-
-Every phase requires scope, owner, acceptance criteria, migration/rollback plan, tests, evidence, operational readiness, and explicit release decision.
+Do not start with universal registration or AI legacy recreation. Do not add microservices, Kafka, or Kubernetes without a recorded need.

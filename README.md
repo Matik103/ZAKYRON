@@ -6,17 +6,19 @@ ZAKYRON is a proposed global human archive and human-development intelligence in
 
 ## Status
 
-This repository is the initial engineering foundation. Product, institutional, legal, scientific, and governance decisions remain subject to research, review, and formal approval. ZAKYRON is a working identity; name clearance has not been established.
+`main` is the integration branch. The product specification is [Blueprint v0.1](docs/product/PRD.md). The implementation order is the [build plan](docs/product/BUILD-PLAN.md).
+
+Application code has not started. Legal, scientific, medical, and governance statements in this repository are proposals until a named review adopts them. ZAKYRON is a working name. Trademark clearance and domain confirmation are outstanding.
 
 ## Product ecosystem (proposed)
 
-- **Public ZAKYRON:** institutional website, methodology, governance information, and public-facing work.
-- **Human Archive:** private individual and family records, life timelines, stories, media, and user-controlled permissions.
-- **Human Atlas:** carefully sourced and aggregated views of human population and development.
-- **Mortality Observatory:** evidence-based research into mortality, preventable loss, health inequalities, and longevity.
-- **Research environment:** governed access to appropriately aggregated or de-identified information for approved research.
+Three experiences, specified in the PRD:
 
-These capabilities are proposals, not claims that the services currently exist.
+- **Public ZAKYRON:** institutional website and the public Human Atlas.
+- **ZAKYRON Archive:** private individual and family records, timelines, stories, media, and permissions.
+- **ZAKYRON Intelligence:** mortality research, longevity, and other approved aggregate analysis.
+
+Digital legacy is an optional later layer, not the public purpose. These capabilities are proposals, not claims that the services currently exist.
 
 ## Foundational principles
 
@@ -37,11 +39,15 @@ The stack is provisional. Security, legal, research, residency, and operating re
 
 ## Repository map
 
-See [the founding charter](docs/vision/FOUNDING-CHARTER.md), [product overview](docs/product/PRODUCT-OVERVIEW.md), [system architecture](docs/architecture/SYSTEM-ARCHITECTURE.md), [security foundations](docs/security/SECURITY-FOUNDATIONS.md), [privacy principles](docs/privacy/PRIVACY-PRINCIPLES.md), [governance](docs/governance/INSTITUTIONAL-GOVERNANCE.md), and [engineering roadmap](docs/architecture/ENGINEERING-ROADMAP.md).
+Start with the [product requirements](docs/product/PRD.md) and the [build plan](docs/product/BUILD-PLAN.md).
+
+Supporting documents: [founding charter](docs/vision/FOUNDING-CHARTER.md), [product overview](docs/product/PRODUCT-OVERVIEW.md), [system architecture](docs/architecture/SYSTEM-ARCHITECTURE.md), [decision register](docs/architecture/DECISIONS.md), [engineering roadmap](docs/architecture/ENGINEERING-ROADMAP.md), [security foundations](docs/security/SECURITY-FOUNDATIONS.md), [privacy principles](docs/privacy/PRIVACY-PRINCIPLES.md), and [governance](docs/governance/INSTITUTIONAL-GOVERNANCE.md).
+
+The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron-working-emblem.png). It is a visual reference, not a cleared trademark.
 
 ## Development status
 
-Current milestone: **Foundation and institutional principles**.
+Current milestone: **Blueprint v0.1 recorded. Phase 0 has not started.** The next step is three visual directions and a founder choice, as the build plan describes.
 
 No production user records, health data, identity documents, biometrics, or secrets belong in this repository. Do not provision paid services or deploy production infrastructure without explicit approval.
 
@@ -51,7 +57,7 @@ The application workspaces have not yet been scaffolded. Tooling and workspace c
 
 ## Working agreement
 
-- Keep `main` as the stable integration branch once formally established.
+- Keep `main` as the stable integration branch.
 - Use scoped working branches and reviewable pull requests.
 - Define acceptance criteria and test evidence for each milestone.
 - Document material architectural decisions and unresolved questions.
