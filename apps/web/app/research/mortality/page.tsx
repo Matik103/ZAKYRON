@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Mortality Observatory",
-  description: "ZAKYRON's research framework for understanding mortality, longevity, and preventable harm through evidence.",
+  description: "ZAKYRON&apos;s research framework for understanding mortality, longevity, and preventable harm through evidence.",
 };
 
 export default function MortalityPage() {
