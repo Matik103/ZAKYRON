@@ -38,7 +38,7 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-5 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
           <p>Every life is part of humanity&apos;s story.</p>
-          <p>© {new Date().getFullYear()} ZAKYRON · Working identity; clearance pending.</p>
+          <p>© 2026 ZAKYRON · Working identity; clearance pending.</p>
         </div>
       </div>
     </footer>
