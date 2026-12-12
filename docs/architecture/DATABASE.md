@@ -1,59 +1,75 @@
-# ZAKYRON database foundation
+# ZAKYRON database and application foundation
 
 ## Migration order
 
-1. `20261212000100_zakyron_foundation.sql` creates the initial protected schema.
-2. `20261212000200_foundation_hardening.sql` adds profile provisioning and protects evidence/review fields.
+1. 20261212000100_zakyron_foundation.sql — core identity, life history, evidence, archive metadata, consent, correction, research requests, contact inquiries, and private Storage bucket.
+2. 20261212000200_foundation_hardening.sql — profile provisioning and separation of user submissions from verification/review.
+3. 20261212000300_audit_and_owner_write_controls.sql — metadata-only audit events, insert-time verification protection, private owner writes, and bounded consent context.
 
-## Core domains
+## Data domains
 
-- **Identity and ownership:** `profiles`, `human_records`
-- **Life history:** `record_relationships`, `life_events`, `evidence_items`
-- **Personal archive:** `archive_items` and the private `human-archive-private` Storage bucket
-- **Rights and accountability:** `consent_grants`, `correction_requests`
-- **Research governance:** `research_access_requests`
-- **Public correspondence:** `contact_inquiries`, `contact_rate_limits`
+| Domain | Tables | Boundary |
+|---|---|---|
+| Identity and ownership | profiles, human_records | Owner-scoped; provisional records only at user creation |
+| Life history | record_relationships, life_events | Owner-scoped; self-authored events remain self-confirmed and private |
+| Evidence | evidence_items | Owner may submit evidence; review fields reserved for authorised workflow |
+| Personal archive | archive_items, human-archive-private bucket | Metadata is private; object upload/download remains closed |
+| Rights and accountability | consent_grants, correction_requests, record_audit_events | Consent is append-only; audit stores metadata only |
+| Research governance | research_access_requests | Request intake only; no dataset access is granted |
+| Public correspondence | contact_inquiries, contact_rate_limits | Service-role function only |
 
-## Security boundaries
+## Authentication and client architecture
 
-- RLS is enabled on every table.
-- Anonymous users receive no direct access to private archive, identity, health, research, evidence, contact, or rate-limit tables.
-- Authenticated users can access only records they own. There is no family-member access policy yet.
-- Account owners cannot self-verify identity, evidence, or death status. Review fields are reserved for an authorised server-side workflow.
-- Contact submissions are accepted only by the Edge Function, which uses the service-role key server-side. The key is never returned to the browser.
-- The archive Storage bucket is private and has no client access policies yet. Upload/download access remains closed until signed access and malware/content validation are implemented.
-- The schema is a foundation, not authorisation to collect sensitive personal or health data. Legal basis, jurisdiction, retention, threat model, incident response, and independent review remain launch gates for those data categories.
+- Supabase Auth is the identity provider. Require verified email before enabling personal-record access.
+- Web sessions must use a server-side Supabase SSR integration with secure, HttpOnly, SameSite cookies. Do not persist access or refresh tokens in localStorage or sessionStorage.
+- The browser receives only the publishable/anon key. Never expose the service-role key, database URL, signing secrets, or privileged Edge Function environment.
+- Every write must be validated on the server and constrained again by PostgreSQL RLS. UI hiding is not authorisation.
+- A newly created human record is provisional and living by default. Never allow browser input for owner_user_id, record_code, life_status, evidence_class, archived_at, reviewed_at, or review_outcome.
+- Owner-authored life events are private and self-confirmed. The owner cannot self-assign institutional verification or historical-documentation classes.
+- Consent decisions are separate, versioned, append-only events. No consent is implied by account creation or archive participation.
+- Use packages/types/src/database.ts as the application contract.
 
-## Contact function configuration
+## Explicitly unavailable
 
-Deploy `contact-inquiry` and configure these Supabase Edge Function secrets:
-
-- `CONTACT_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins for the live website, e.g. `https://example.org,https://www.example.org`. Replace with the actual canonical domains; do not use a wildcard.
-- `CONTACT_RATE_LIMIT_SECRET`: a long random secret used to HMAC-hash network identifiers before rate limiting. Never commit it.
-- Supabase-provided `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are used server-side.
-
-The contact function stores name, email, optional organisation, inquiry category, and message. It does not send email or promise a response SLA. An authorised operator must review inquiries in a secured administrative workflow; no public inbox or admin UI is included in this milestone.
-
-## Apply and verify
-
-From a trusted development environment with the Supabase CLI linked to the intended project:
-
-```bash
-supabase db push
-supabase functions deploy contact-inquiry
-```
-
-Before applying to production, review the migration against the actual remote schema and take a verified backup. Then configure the exact origin and HMAC secrets, deploy the function, and submit a real test inquiry. Do not claim the backend is live until the migration and function deployment are confirmed and tested.
-
-## Deliberately not opened yet
-
-- Family access and invitations
-- Public profiles or searchable identities
-- User-facing archive uploads and signed object downloads
-- Staff/admin dashboards and evidence verification
+- Family invitations and family access
+- Shared or public archive items
+- Direct browser object-storage uploads/downloads
+- Evidence review and verification administration
 - Health data collection
-- Research data exports or researcher access
+- Researcher data exports or individual-record access
 - Death verification
 - Digital legacy and generated representations
 
-These require separate permission models, workflows, and reviews; the schema does not make them available by itself.
+These require separate reviewed workflows and are not activated by the existence of tables.
+
+## Deployment
+
+The GitHub connection can write repository files but does not apply migrations or deploy Supabase functions. Deployment must be performed from a trusted environment linked to the intended Supabase project.
+
+1. Confirm the Supabase project ref matches the intended ZAKYRON production project.
+2. Take and verify a backup; inspect the remote schema and migration history.
+3. Run supabase db push --dry-run where supported, review the SQL, then supabase db push.
+4. Deploy contact-inquiry and configure its exact-origin and HMAC secrets.
+5. Verify Auth email confirmation and redirect allow-list configuration.
+6. Run owner-vs-other-user RLS tests and attempt prohibited self-verification writes.
+7. Do not invite real archive contributions until security and governance release gates are met.
+
+## Contact function
+
+Set Edge Function secrets:
+- CONTACT_ALLOWED_ORIGINS: comma-separated exact HTTPS website origins; never wildcard.
+- CONTACT_RATE_LIMIT_SECRET: long random HMAC secret, never committed.
+- Supabase-managed SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+
+The contact function stores inquiries. It does not send email or promise a response SLA. A secured operator workflow is still required.
+
+## Test expectations
+
+- Anonymous users cannot read personal or research tables.
+- User A cannot read, update, or delete User B's records, events, evidence, archive metadata, consent, or corrections.
+- Authenticated users cannot insert a verified, deceased, or archived record.
+- Owners cannot promote their events or evidence to institutionally verified.
+- Owners cannot create shared archive metadata before the sharing workflow exists.
+- Consent history cannot be edited or deleted by the owner.
+- Audit events contain identifiers and action metadata only, never changed payloads.
+- Storage remains private and inaccessible through client policies until a reviewed signed-upload flow exists.

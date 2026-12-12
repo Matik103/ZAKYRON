@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const migration = readFileSync(join(root, "../../supabase/migrations/20261212000300_audit_and_owner_write_controls.sql"), "utf8");
+const auditFix = readFileSync(join(root, "../../supabase/migrations/20261212000400_audit_delete_fix.sql"), "utf8");
+const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
+
+describe("ZAKYRON database security contract", () => {
+  it("creates metadata-only audit events", () => {
+    expect(migration).toContain("record_audit_events");
+    expect(migration).toContain("write_record_audit_event");
+    expect(migration).not.toMatch(/old\.(description|message|context)|new\.(description|message|context)/i);
+  });
+
+  it("blocks self-asserted verification when a record is created", () => {
+    expect(migration).toContain("protect_record_insert_fields");
+    expect(migration).toContain("new.evidence_class <> 'provisional'");
+    expect(migration).toContain("new.life_status <> 'living'");
+  });
+
+  it("keeps owner-authored timeline events private and self-confirmed", () => {
+    expect(migration).toContain("evidence_class = 'self_confirmed'");
+    expect(migration).toContain("visibility = 'private'");
+    expect(migration).toContain("created_by = (select auth.uid())");
+  });
+
+  it("keeps archive metadata private before sharing is implemented", () => {
+    expect(migration).toContain("visibility = 'private'");
+    expect(migration).toContain("human-archive-private");
+  });
+
+  it("handles human record audit deletion without referencing a missing column", () => {
+    expect(auditFix).toContain("if TG_TABLE_NAME = 'human_records' then v_record_id := old.id");
+  });
+
+  it("excludes privileged verification fields from client create types", () => {
+    expect(types).toContain('"display_name" | "birth_date" | "birth_date_precision" | "birth_place_label"');
+    expect(types).not.toContain("export type CreateHumanRecordInput = HumanRecord");
+  });
+});
