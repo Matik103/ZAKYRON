@@ -25,11 +25,16 @@ const plex = IBM_Plex_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "ZAKYRON",
+    default: "ZAKYRON — Every life is part of humanity's story",
     template: "%s · ZAKYRON",
   },
   description:
-    "Design preview of a proposed global human archive. Not an operating service, and not a live record of individual people.",
+    "ZAKYRON is a founder-led initiative in development, exploring a global human archive, a source-grounded Human Atlas, and responsible research into how people live and die.",
+  applicationName: "ZAKYRON",
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
