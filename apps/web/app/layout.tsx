@@ -31,6 +31,16 @@ export const metadata: Metadata = {
   description:
     "ZAKYRON is a founder-led initiative in development, exploring a global human archive, a source-grounded Human Atlas, and responsible research into how people live and die.",
   applicationName: "ZAKYRON",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/emblem.png", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/apple-icon.svg", type: "image/svg+xml" }],
+  },
+  openGraph: {
+    title: "ZAKYRON — Every life is part of humanity's story",
+    description: "Remembering the past. Understanding the present. Helping protect the future.",
+    siteName: "ZAKYRON",
+    type: "website",
+  },
   robots: {
     index: true,
     follow: true,

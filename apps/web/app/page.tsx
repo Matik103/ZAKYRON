@@ -1,21 +1,31 @@
 import Image from "next/image";
 import Link from "next/link";
+import { EarthGlobe } from "@/components/earth-globe";
 
 export default function HomePage() {
   return (
     <main>
-      <section className="navy-focus bg-navy text-ivory">
-        <div className="mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center md:py-28">
-          <Image src="/emblem.png" alt="ZAKYRON working emblem" width={176} height={176} priority className="mix-blend-lighten" />
-          <p className="mt-8 text-sm tracking-[0.16em] text-gold">A proposed global human archive</p>
-          <h1 className="mt-4 text-4xl leading-tight md:text-6xl">Every life is part of humanity&apos;s story.</h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ivory/90">Preserve human histories. Understand how people live and die. Help protect the generations still to come.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/atlas" className="inline-flex min-h-11 items-center bg-ivory px-5 text-sm text-navy">Explore the Human Atlas</Link>
-            <Link href="/mission" className="inline-flex min-h-11 items-center border border-ivory px-5 text-sm">Our mission</Link>
+      <section className="home-hero relative isolate overflow-hidden bg-navy text-ivory">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(75,155,145,0.13),transparent_58%)]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-6 py-16 md:grid-cols-[1.02fr_0.98fr] md:py-20">
+          <div className="relative z-[2] max-w-2xl">
+            <div className="flex items-center gap-3">
+              <Image src="/emblem.png" alt="ZAKYRON emblem" width={62} height={62} priority className="h-[3.875rem] w-[3.875rem] rounded-full object-contain" />
+              <p className="text-sm tracking-[0.16em] text-gold">A proposed global human archive</p>
+            </div>
+            <h1 className="mt-7 text-4xl leading-[1.12] md:text-6xl">Every life is part of humanity&apos;s story.</h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ivory/85">Preserve human histories. Understand how people live and die. Help protect the generations still to come.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/atlas" className="inline-flex min-h-12 items-center bg-ivory px-5 text-sm font-medium text-navy transition-colors hover:bg-white">Explore the Human Atlas</Link>
+              <Link href="/mission" className="inline-flex min-h-12 items-center border border-ivory/50 px-5 text-sm transition-colors hover:border-gold hover:text-gold">Our mission</Link>
+            </div>
+            <p className="mt-8 max-w-lg text-sm leading-relaxed text-ivory/65">ZAKYRON is in development. This website explains the proposed institution; it is not yet an operating archive, research service, or population registry.</p>
           </div>
-          <p className="mt-8 max-w-md text-sm leading-relaxed text-ivory/75">ZAKYRON is in development. This website explains the proposed institution; it is not yet an operating archive, research service, or population registry.</p>
+          <div className="relative z-[1] -my-6 md:-my-12">
+            <EarthGlobe />
+          </div>
         </div>
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       </section>
 
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr] md:items-end">

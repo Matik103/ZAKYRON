@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AtlasExplorer } from "@/components/atlas-explorer";
+import { EarthGlobe } from "@/components/earth-globe";
 import { IllustrativeBanner } from "@/components/illustrative-banner";
 
 export const metadata: Metadata = {
@@ -16,6 +17,14 @@ export default function AtlasPage() {
         <p className="text-sm tracking-[0.14em] text-gold-deep">Human Atlas</p>
         <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">Understand humanity without exposing individual lives.</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed">The Human Atlas is intended to bring together responsible, source-grounded views of population, place, and change over time. Its purpose is not to count people for display. It is to make the limits of what is known visible alongside the information itself.</p>
+        <section className="mt-10 grid items-center gap-8 overflow-hidden rounded-sm bg-navy px-6 py-8 text-ivory md:grid-cols-[1fr_0.9fr] md:px-10">
+          <div>
+            <p className="text-sm tracking-[0.14em] text-gold">A shared human home</p>
+            <h2 className="mt-3 text-3xl">One planet. Many lives. A connected story.</h2>
+            <p className="mt-4 max-w-lg leading-relaxed text-ivory/75">The globe is an atmospheric visual representation of our shared planet, not a live dataset or a map of registered people. Geographic indicators will appear only when reliable sources and methods are connected.</p>
+          </div>
+          <EarthGlobe compact />
+        </section>
         <div className="mt-10"><AtlasExplorer /></div>
         <section className="mt-12 grid gap-8 border-t border-line pt-8 md:grid-cols-2">
           <div>

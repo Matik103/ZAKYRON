@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -22,8 +23,11 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-ivory/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-        <Link href="/" className="font-heading text-lg tracking-[0.12em] text-navy" aria-label="ZAKYRON home">ZAKYRON</Link>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3">
+        <Link href="/" className="flex shrink-0 items-center gap-3 text-navy" aria-label="ZAKYRON home">
+          <Image src="/emblem.png" alt="" width={42} height={42} priority className="h-10 w-10 rounded-full object-contain" />
+          <span className="font-heading text-lg tracking-[0.12em]">ZAKYRON</span>
+        </Link>
         <nav className="hidden items-center gap-5 xl:flex" aria-label="Primary navigation">
           {links.map((link) => (
             <Link key={link.href} href={link.href} aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined} className="text-sm text-ink transition-colors hover:text-navy aria-[current=page]:text-navy aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:underline-offset-8">
