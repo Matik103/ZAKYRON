@@ -4,32 +4,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const plex = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex",
-  display: "swap",
-});
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex", display: "swap" });
 
 export const metadata: Metadata = {
-  title: {
-    default: "ZAKYRON — Every life is part of humanity's story",
-    template: "%s · ZAKYRON",
-  },
-  description:
-    "ZAKYRON is a founder-led initiative in development, exploring a global human archive, a source-grounded Human Atlas, and responsible research into how people live and die.",
+  title: { default: "ZAKYRON — Every life is part of humanity's story", template: "%s · ZAKYRON" },
+  description: "ZAKYRON is a global human archive and human-development intelligence institution dedicated to preserving human stories, understanding how people live and die, and helping protect future generations.",
   applicationName: "ZAKYRON",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/emblem.png", sizes: "512x512", type: "image/png" }],
@@ -41,26 +22,16 @@ export const metadata: Metadata = {
     siteName: "ZAKYRON",
     type: "website",
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${plex.variable} h-full`}>
       <body className="flex min-h-full flex-col antialiased">
-        <a
-          href="#content"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2"
-        >
-          Skip to content
-        </a>
+        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2">Skip to content</a>
         <SiteHeader />
-        <div id="content" className="flex flex-1 flex-col">
-          {children}
-        </div>
+        <div id="content" className="flex flex-1 flex-col">{children}</div>
         <SiteFooter />
       </body>
     </html>

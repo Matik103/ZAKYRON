@@ -11,7 +11,7 @@ export function SiteFooter() {
             <span className="font-heading text-lg tracking-[0.12em] text-navy">ZAKYRON</span>
           </Link>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink">Remembering the past. Understanding the present. Helping protect the future.</p>
-          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate">A global human archive and human-development intelligence initiative, built around dignity, evidence, and intergenerational stewardship.</p>
+          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate">A global human archive and human-development intelligence institution, guided by dignity, evidence, and intergenerational stewardship.</p>
         </div>
         <div>
           <p className="text-sm text-gold-deep">Institution</p>
@@ -31,7 +31,7 @@ export function SiteFooter() {
             <li><Link href="/research" className="hover:underline">Research and insights</Link></li>
             <li><Link href="/methodology" className="hover:underline">Methodology</Link></li>
             <li><Link href="/research/mortality" className="hover:underline">Mortality Observatory</Link></li>
-            <li><Link href="/archive" className="hover:underline">Human Archive</Link></li>
+            <li><Link href="/archive" className="hover:underline">Human Archive principles</Link></li>
           </ul>
         </div>
       </div>
