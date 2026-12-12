@@ -3,7 +3,7 @@ import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
   title: "Governance and stewardship",
-  description: "The principles that guide ZAKYRON's accountability, scientific independence, and intergenerational stewardship.",
+  description: "The principles that guide ZAKYRON&apos;s accountability, scientific independence, and intergenerational stewardship.",
 };
 
 export default function GovernancePage() {
@@ -13,7 +13,7 @@ export default function GovernancePage() {
       title="No generation should own the memory of humanity."
       lede="An institution entrusted with human history must be accountable to the people whose lives it represents—and to the generations that will inherit its work."
     >
-      <p>A human archive can become harmful if one founder, company, government, or institution has unchecked power over private histories. ZAKYRON's governance model is built around distributed responsibility, decisions that can be reviewed, and a mission that must outlast its original builders.</p>
+      <p>A human archive can become harmful if one founder, company, government, or institution has unchecked power over private histories. ZAKYRON&apos;s governance model is built around distributed responsibility, decisions that can be reviewed, and a mission that must outlast its original builders.</p>
       <h2 className="pt-4 text-2xl text-navy">A temporary custodian</h2>
       <p>No generation owns the memory of humanity. Each generation is a temporary custodian, responsible for preserving it and making it more useful to those who follow. This principle guides access, stewardship, funding, technology choices, and succession.</p>
       <h2 className="pt-4 text-2xl text-navy">Responsibilities must remain distinct</h2>
@@ -32,7 +32,7 @@ export default function GovernancePage() {
       <h2 className="pt-4 text-2xl text-navy">Continuity across generations</h2>
       <p>Long-term preservation requires documented succession, multiple independent copies, tested restoration, portable formats, cryptographic key governance, vendor exit plans, and periodic review. A promise to preserve information is not credible without a plan to recover it when systems or organisations fail.</p>
       <h2 className="pt-4 text-2xl text-navy">The standard we hold ourselves to</h2>
-      <p>Governance is measured by the controls people can use and the decisions they can challenge—not by the language an institution uses to describe itself. ZAKYRON's commitment is to make its responsibilities, limitations, and accountability visible as the institution grows.</p>
+      <p>Governance is measured by the controls people can use and the decisions they can challenge—not by the language an institution uses to describe itself. ZAKYRON&apos;s commitment is to make its responsibilities, limitations, and accountability visible as the institution grows.</p>
     </DocumentPage>
   );
 }

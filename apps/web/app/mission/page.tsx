@@ -11,11 +11,11 @@ export default function MissionPage() {
     <DocumentPage
       kicker="Our mission"
       title="Remember humanity. Understand humanity. Help protect humanity."
-      lede="Every life is part of humanity's story. ZAKYRON brings human memory, evidence, and research into one enduring mission: to preserve what matters, understand the conditions shaping human life, and help protect the generations that follow."
+      lede="Every life is part of humanity&apos;s story. ZAKYRON brings human memory, evidence, and research into one enduring mission: to preserve what matters, understand the conditions shaping human life, and help protect the generations that follow."
     >
       <h2 className="pt-4 text-2xl text-navy">Remember humanity</h2>
       <p>Preserve individual histories and contributions that might otherwise disappear. Make room for the ordinary lives that rarely enter official archives: the work people do, the knowledge they pass on, the places they leave, the relationships they build, and the memories that give a life its meaning.</p>
-      <p>A person's record must never reduce them to a number, a diagnosis, a government identifier, or a date of death. It must leave room for uncertainty, multiple perspectives, correction, and the dignity of a life that no database can fully contain.</p>
+      <p>A person&apos;s record must never reduce them to a number, a diagnosis, a government identifier, or a date of death. It must leave room for uncertainty, multiple perspectives, correction, and the dignity of a life that no database can fully contain.</p>
       <h2 className="pt-4 text-2xl text-navy">Understand humanity</h2>
       <p>Build a clearer picture of how people live, move, age, and die. Study population change, mortality, longevity, health inequalities, and the quality and coverage of the records on which those questions depend. Every published finding must show its sources, methods, uncertainty, and limitations.</p>
       <p>Births and deaths are not recorded with equal completeness everywhere. Delayed, incomplete, or absent records must be acknowledged. Estimates must be labelled as estimates; observed information must not be presented as universal truth.</p>
@@ -31,7 +31,7 @@ export default function MissionPage() {
         <li>No generation owns humanity&apos;s memory; each is a temporary custodian.</li>
       </ul>
       <h2 className="pt-4 text-2xl text-navy">A mission with boundaries</h2>
-      <p>ZAKYRON does not replace civil registration, determine legal identity, or issue official birth and death certificates. It does not claim that every life can be documented or every record verified. It does not describe an AI-generated representation as a person's consciousness or survival. Those boundaries protect the credibility of the mission.</p>
+      <p>ZAKYRON does not replace civil registration, determine legal identity, or issue official birth and death certificates. It does not claim that every life can be documented or every record verified. It does not describe an AI-generated representation as a person&apos;s consciousness or survival. Those boundaries protect the credibility of the mission.</p>
     </DocumentPage>
   );
 }

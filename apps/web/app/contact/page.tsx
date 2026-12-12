@@ -4,7 +4,7 @@ import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
   title: "Contact ZAKYRON",
-  description: "Contact ZAKYRON about research, institutional partnerships, human history, governance, and the work of preserving humanity's story.",
+  description: "Contact ZAKYRON about research, institutional partnerships, human history, governance, and the work of preserving humanity&apos;s story.",
 };
 
 export default function ContactPage() {
@@ -14,7 +14,7 @@ export default function ContactPage() {
       title="The work of preserving humanity is bigger than any one institution."
       lede="We welcome thoughtful conversations with researchers, archivists, public institutions, community organisations, technologists, and people who believe that every human life belongs in our shared history."
     >
-      <p>Humanity's story cannot be preserved by technology alone. It requires people who understand communities, public health, civil registration, history, ethics, data, and the responsibility that comes with holding another person's story. ZAKYRON is building relationships across those fields so that the work is shaped by knowledge and experience from the beginning.</p>
+      <p>Humanity&apos;s story cannot be preserved by technology alone. It requires people who understand communities, public health, civil registration, history, ethics, data, and the responsibility that comes with holding another person&apos;s story. ZAKYRON is building relationships across those fields so that the work is shaped by knowledge and experience from the beginning.</p>
 
       <h2 className="pt-4 text-2xl text-navy">Start a conversation</h2>
       <p>Use the form to introduce yourself and tell us what brings you here. Whether you are exploring a research collaboration, an institutional partnership, contributing archival knowledge, or asking about the mission, your message will help us understand where a meaningful conversation can begin.</p>
@@ -29,7 +29,7 @@ export default function ContactPage() {
         <li>Ways to make reliable knowledge useful to communities and the people working to protect human life.</li>
       </ul>
       <h2 className="pt-4 text-2xl text-navy">A note on privacy</h2>
-      <p>This contact channel is for professional and general correspondence. Please do not submit personal archive material, identity documents, health information, or another person's private history. Those materials require a separate, purpose-built and protected process.</p>
+      <p>This contact channel is for professional and general correspondence. Please do not submit personal archive material, identity documents, health information, or another person&apos;s private history. Those materials require a separate, purpose-built and protected process.</p>
     </DocumentPage>
   );
 }

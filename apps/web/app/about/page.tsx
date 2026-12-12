@@ -4,7 +4,7 @@ import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
   title: "About ZAKYRON",
-  description: "The mission, institutional direction, and principles behind ZAKYRON's global human archive.",
+  description: "The mission, institutional direction, and principles behind ZAKYRON&apos;s global human archive.",
 };
 
 export default function AboutPage() {
@@ -28,7 +28,7 @@ export default function AboutPage() {
       <h2 className="pt-4 text-2xl text-navy">Built for stewardship across generations</h2>
       <p>No generation owns the memory of humanity. Each generation is a temporary custodian, responsible for preserving it and making it more useful to those who follow. That responsibility requires independent oversight, strong privacy protections, scientific integrity, durable funding, transparent decisions, and a succession plan that does not depend on one founder or one technology provider.</p>
       <h2 className="pt-4 text-2xl text-navy">Our identity</h2>
-      <p>ZAKYRON is the institution's working name and identity. Its public purpose is larger than any single product: to build a trusted place for human memory and a more complete understanding of human life. We welcome the researchers, archivists, communities, institutions, and individuals who can help make that purpose meaningful.</p>
+      <p>ZAKYRON is the institution&apos;s working name and identity. Its public purpose is larger than any single product: to build a trusted place for human memory and a more complete understanding of human life. We welcome the researchers, archivists, communities, institutions, and individuals who can help make that purpose meaningful.</p>
       <p>Explore our <Link href="/mission" className="text-navy underline decoration-gold underline-offset-4">mission</Link>, <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">evidence standards</Link>, <Link href="/governance" className="text-navy underline decoration-gold underline-offset-4">stewardship principles</Link>, and <Link href="/contact" className="text-navy underline decoration-gold underline-offset-4">contact page</Link>.</p>
     </DocumentPage>
   );

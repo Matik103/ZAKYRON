@@ -40,7 +40,7 @@ From a trusted development environment with the Supabase CLI linked to the inten
 
 ```bash
 supabase db push
-supabase functions deploy contact-inquiry --no-verify-jwt
+supabase functions deploy contact-inquiry
 ```
 
 Before applying to production, review the migration against the actual remote schema and take a verified backup. Then configure the exact origin and HMAC secrets, deploy the function, and submit a real test inquiry. Do not claim the backend is live until the migration and function deployment are confirmed and tested.
