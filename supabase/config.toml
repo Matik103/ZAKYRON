@@ -390,6 +390,11 @@ deno_version = 2
 [functions.public-config]
 verify_jwt = false
 
+# Contact intake. The gateway cannot verify the publishable key as a user JWT.
+# The function checks an exact origin allow-list and rate-limits before it writes.
+[functions.contact-inquiry]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
