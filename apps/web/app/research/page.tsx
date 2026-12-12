@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Research and insights",
-  description: "ZAKYRON's research mission: population change, mortality, longevity, and the evidence needed to protect human life.",
+  description: "ZAKYRON&apos;s research mission: population change, mortality, longevity, and the evidence needed to protect human life.",
 };
 
 export default function ResearchPage() {
