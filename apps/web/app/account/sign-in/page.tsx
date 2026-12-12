@@ -36,7 +36,8 @@ async function SignInSession({ searchParams }: { searchParams: Promise<{ next?: 
   return (
     <>
       {error ? <p role="alert" className="mt-6 max-w-xl text-sm text-ink">{error}</p> : null}
-      <AuthForm action={signIn} submitLabel="Sign in" nextPath={nextPath} notice={notice} />
+      <AuthForm action={signIn} submitLabel="Sign in" mode="sign-in" nextPath={nextPath} notice={notice} />
+      <p className="mt-4 max-w-md text-sm leading-relaxed text-slate">If you have not verified your email, open the verification message or request another one from the registration page.</p>
     </>
   );
 }

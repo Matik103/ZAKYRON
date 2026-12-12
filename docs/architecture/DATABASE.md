@@ -9,6 +9,7 @@
 5. `20261212000500_owner_record_boundaries.sql` — one record per owner, immutable record identity, honest date precision, and no self-granted generated likeness.
 6. `20261212000600_authenticated_table_grants.sql` — signed-in table privileges for the private archive. Anonymous access and uploads stay revoked.
 7. `20261212000700_contact_service_insert.sql` — lets the contact function store an inquiry. Anonymous and signed-in clients still have no access.
+8. `20261212000800_account_profile_and_legal_acceptance.sql` — profile status and avatar fields, plus append-only account acceptance. Registration records terms and privacy only.
 
 ## Data domains
 

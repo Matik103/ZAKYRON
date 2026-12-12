@@ -11,7 +11,7 @@ export default function RecoverPage() {
       <p className="text-sm tracking-[0.14em] text-gold-deep">Human Archive</p>
       <h1 className="mt-3 text-4xl text-navy">Reset your password</h1>
       <p className="mt-4 max-w-xl leading-relaxed">Enter the email address for your account. The response is the same whether or not an account exists.</p>
-      <AuthForm action={recoverPassword} submitLabel="Send recovery message" includePassword={false} />
+      <AuthForm action={recoverPassword} submitLabel="Send recovery message" mode="recover" />
       <p className="mt-6 text-sm"><Link href="/account/sign-in" className="text-navy underline decoration-gold underline-offset-4">Return to sign in</Link></p>
     </main>
   );

@@ -12,6 +12,8 @@ export interface Profile {
   user_id: string;
   display_name: string | null;
   preferred_language: string;
+  avatar_url: string | null;
+  account_status: "active" | "suspended" | "closed";
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AccountConsent } from "@/components/account-consent";
 import { ConsentWorkspace } from "@/components/consent-workspace";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
@@ -29,9 +30,13 @@ export default function ConsentPage() {
 async function ConsentSession() {
   const user = await currentUser();
   const supabase = user ? await createSupabaseServerClient() : null;
-  const record = supabase && user
-    ? (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data
-    : null;
+  const [recordResult, accountResult] = supabase && user
+    ? await Promise.all([
+        supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle(),
+        supabase.from("user_consents").select("consent_type, status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
+      ])
+    : [null, null];
+  const record = recordResult?.data ?? null;
   const history = supabase && record
     ? (await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", record.id).order("decided_at", { ascending: false })).data ?? []
     : [];
@@ -39,7 +44,16 @@ async function ConsentSession() {
   for (const row of history) {
     if (!current[row.purpose]) current[row.purpose] = row.decision;
   }
+  const accountRows = accountResult?.data ?? [];
+  const account: Record<string, string> = {};
+  for (const row of accountRows) {
+    if (!account[row.consent_type]) account[row.consent_type] = row.status;
+  }
   if (!user) return null;
-  if (!record) return <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before recording a consent decision.</p>;
-  return <ConsentWorkspace current={current} />;
+  return (
+    <>
+      <AccountConsent current={account} />
+      {record ? <ConsentWorkspace current={current} /> : <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before recording a decision about that record. An account does not create one for you.</p>}
+    </>
+  );
 }

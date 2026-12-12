@@ -9,6 +9,7 @@ const auditFix = readFileSync(join(root, "../../supabase/migrations/202612120004
 const ownerBoundaries = readFileSync(join(root, "../../supabase/migrations/20261212000500_owner_record_boundaries.sql"), "utf8");
 const tableGrants = readFileSync(join(root, "../../supabase/migrations/20261212000600_authenticated_table_grants.sql"), "utf8");
 const contactInsert = readFileSync(join(root, "../../supabase/migrations/20261212000700_contact_service_insert.sql"), "utf8");
+const accountAcceptance = readFileSync(join(root, "../../supabase/migrations/20261212000800_account_profile_and_legal_acceptance.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -50,6 +51,14 @@ describe("ZAKYRON database security contract", () => {
     expect(tableGrants).toContain("grant select, insert, update on public.human_records to authenticated");
     expect(tableGrants).toContain("grant select, insert on public.consent_grants to authenticated");
     expect(tableGrants).toContain("revoke all on public.archive_items from anon, authenticated");
+  });
+
+  it("records terms at registration and does not infer optional consent", () => {
+    expect(accountAcceptance).toContain("terms_of_use");
+    expect(accountAcceptance).toContain("privacy_accepted");
+    expect(accountAcceptance).not.toContain("insert into public.human_records");
+    expect(accountAcceptance).toContain("Account status cannot be set");
+    expect(accountAcceptance).toContain("revoke all on public.user_consents from anon");
   });
 
   it("lets only the service role store contact inquiries", () => {

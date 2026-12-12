@@ -1,17 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath } from "@/lib/archive/input";
+import { accessDecision } from "@/lib/auth/access";
 import { authCookieOptions, publicSupabaseConfig } from "@/lib/supabase/config";
-
-const PRIVATE = /^\/archive\/(record|timeline|consent)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const config = await publicSupabaseConfig();
   if (!config) {
-    if (PRIVATE.test(request.nextUrl.pathname)) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/account/sign-in";
+    const closed = accessDecision(request.nextUrl.pathname, false, null);
+    if (!closed.allow) {
+      const url = new URL(closed.redirect, request.url);
       url.searchParams.set("error", "unavailable");
       return NextResponse.redirect(url);
     }
@@ -33,12 +31,8 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getUser();
-  if (PRIVATE.test(request.nextUrl.pathname) && !data.user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/account/sign-in";
-    url.searchParams.set("next", safeNextPath(request.nextUrl.pathname));
-    return NextResponse.redirect(url);
-  }
+  const decision = accessDecision(request.nextUrl.pathname, Boolean(data.user), request.nextUrl.searchParams.get("next"));
+  if (!decision.allow) return NextResponse.redirect(new URL(decision.redirect, request.url));
   return response;
 }
 
