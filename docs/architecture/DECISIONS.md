@@ -57,11 +57,18 @@ Proposed decisions only. Record context, alternatives, consequences, owner, and 
 - **Consequence:** The first usable product is a public explanation plus a private basic record, then a sourced aggregate atlas.
 - **Review:** Founder may reorder only by recording the change here.
 
-## ADR-010 — Visual system not yet selected
-- **Status:** Open
-- **Context:** The PRD records a recommended palette, type, and a supplied emblem.
-- **Decision:** None yet. Three distinct directions must be shown before interface implementation.
-- **Review:** Founder selection, then record the choice here.
+## ADR-010 — Visual system for the first interface
+- **Status:** Selected for the design preview
+- **Context:** Three directions were shown: Seal, Observatory, and Ledger. Those comparison screens were not stored as image files. The founder then specified Midnight Navy `#101F32`, Archive Ivory `#F5F1E8`, Heritage Gold `#D5B77A`, Living Teal `#4B9B91`, Manrope, Inter, and IBM Plex Sans.
+- **Decision:** Build the first interface in that palette and type, using the working emblem. This matches the Seal direction in the product requirements.
+- **Consequence:** Observatory and Ledger are not the public layout. Research pages may still use a reading layout, in these colours.
+- **Review:** A later brand review, or trademark clearance, can change the mark. Do not treat the emblem as a registered trademark.
+
+## ADR-011 — Preview application, not a live service
+- **Status:** Proposed
+- **Decision:** The first web interface lives in `apps/web` as one Next.js app. Research is a route, not a separate running service. There is no Supabase project, no account system, and no attached dataset. Sample figures and the sample person are labelled illustrative.
+- **Consequence:** Screens can be reviewed without collecting personal data. They must not be described as operational.
+- **Review:** Before any real personal data, complete the threat model, data-flow map, and the expert gates in the PRD.
 
 ## Open questions
-Initial jurisdiction and legal entity; launch countries; data roles and lawful bases; data residency and transfers; encryption and key custody; on-device encryption; retention and deletion exceptions; child age thresholds; research ethics process; death-verification evidence; dataset licences; Human Survival Index method; package manager; whether the research app is separate at first release; any relationship to the Human Civilization Project; trademark and domain clearance.
+Initial jurisdiction and legal entity; launch countries; data roles and lawful bases; data residency and transfers; encryption and key custody; on-device encryption; retention and deletion exceptions; child age thresholds; research ethics process; death-verification evidence; dataset licences; Human Survival Index method; any relationship to the Human Civilization Project; trademark and domain clearance. The preview app's package manager and single-app research route are recorded in ADR-011.

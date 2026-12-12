@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { IBM_Plex_Sans, Inter, Manrope } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import "./globals.css";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plex = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "ZAKYRON",
+    template: "%s · ZAKYRON",
+  },
+  description:
+    "Design preview of a proposed global human archive. Not an operating service, and not a live record of individual people.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${manrope.variable} ${inter.variable} ${plex.variable} h-full`}>
+      <body className="flex min-h-full flex-col antialiased">
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <SiteHeader />
+        <div id="content" className="flex flex-1 flex-col">
+          {children}
+        </div>
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}

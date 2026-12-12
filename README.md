@@ -47,13 +47,22 @@ The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron
 
 ## Development status
 
-Current milestone: **Blueprint v0.1 recorded. Phase 0 has not started.** The next step is three visual directions and a founder choice, as the build plan describes.
+Current milestone: **Design preview in `apps/web`.** The founder-specified palette and type are in use. Authentication, datasets, and partnerships are not operational. A threat model is still required before any real personal data.
 
 No production user records, health data, identity documents, biometrics, or secrets belong in this repository. Do not provision paid services or deploy production infrastructure without explicit approval.
 
 ## Local development
 
-The application workspaces have not yet been scaffolded. Tooling and workspace commands will be added with the first implementation milestone. Never commit real credentials; use ignored local environment files and documented placeholders.
+The design preview is a Next.js app in `apps/web`. It does not create accounts or connect a database.
+
+```bash
+npm install --prefix apps/web
+npm run dev
+```
+
+Then open the local site. `npm test` runs the preview content and consent checks. `npm run build` checks that the site compiles.
+
+Never commit real credentials, personal records, or health data. The archive screens use an illustrative sample person only.
 
 ## Working agreement
 
