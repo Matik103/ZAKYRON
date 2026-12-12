@@ -5,12 +5,21 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "packages/**"
+      - "supabase/**"
+      - "docs/**"
+      - "AGENTS.md"
       - ".github/workflows/web-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "packages/**"
+      - "supabase/**"
+      - "docs/**"
+      - "AGENTS.md"
       - ".github/workflows/web-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
