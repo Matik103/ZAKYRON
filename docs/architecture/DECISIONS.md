@@ -66,7 +66,7 @@ Proposed decisions only. Record context, alternatives, consequences, owner, and 
 
 ## ADR-011 — Preview application, not a live service
 - **Status:** Proposed
-- **Decision:** The first web interface lives in `apps/web` as one Next.js app. Research is a route, not a separate running service. The Supabase CLI is linked to the remote development project, and runtime credentials stay in the gitignored local env. There is no account system and no attached dataset. Sample figures and the sample person are labelled illustrative.
+- **Decision:** The first web interface lives in `apps/web` as one Next.js app. Research is a route, not a separate running service. The Supabase CLI is linked to the remote development project. Vercel does not store Supabase credentials. The app calls the `public-config` function, which reads Supabase function secrets and returns only the public client key. The service role stays in Supabase. There is no account system and no attached dataset. Sample figures and the sample person are labelled illustrative.
 - **Consequence:** Screens can be reviewed without collecting personal data. They must not be described as operational.
 - **Review:** Before any real personal data, complete the threat model, data-flow map, and the expert gates in the PRD.
 

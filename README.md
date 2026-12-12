@@ -49,7 +49,7 @@ The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron
 
 Current milestone: **Design preview in `apps/web`.** The founder-specified palette and type are in use. The Supabase CLI is linked to the remote development project `knkxdzaglerpytxafmjv`. Authentication, datasets, and partnerships are not operational. A threat model is still required before any real personal data.
 
-No production user records, health data, identity documents, biometrics, or secrets belong in this repository. Do not provision paid services or deploy production infrastructure without explicit approval.
+No production user records, health data, identity documents, biometrics, or secrets belong in this repository. The design preview may be published on Vercel. Do not store personal data there.
 
 ## Local development
 
@@ -57,7 +57,7 @@ The design preview is a Next.js app in `apps/web`. It does not create accounts o
 
 The Supabase CLI in this checkout is linked to the remote project `knkxdzaglerpytxafmjv` (Postgres 17, us-east-2). Link state is local and gitignored. On a fresh checkout, run `npm run db:link`.
 
-Runtime keys, when the app needs them, go in `apps/web/.env.local`. Copy the names from `.env.example`. Never commit that file.
+Vercel does not get Supabase environment variables. The app calls the Supabase function `public-config`, which reads credentials from the function secret store. The response is limited to the project URL and the anon client key. The service role key and database URL stay inside Supabase.
 
 ```bash
 npm install --prefix apps/web
