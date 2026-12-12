@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPublicSupabaseConfig } from "@/lib/supabase-public";
 
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
