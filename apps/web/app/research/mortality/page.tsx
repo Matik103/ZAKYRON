@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { IllustrativeBanner } from "@/components/illustrative-banner";
 import { Provenance } from "@/components/provenance";
-import { causeSamples } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Mortality observatory",
-  description: "Illustrative mortality layout. Not a medical classification and not an operating observatory.",
+  description: "The planned mortality research environment. No mortality dataset or analytical method is connected yet.",
 };
 
 export default function MortalityPage() {
@@ -14,45 +13,32 @@ export default function MortalityPage() {
       <IllustrativeBanner />
       <div className="mx-auto max-w-6xl px-6 py-14">
         <p className="text-sm tracking-[0.14em] text-gold-deep">Mortality observatory</p>
-        <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">Loss, shown with its limits.</h1>
+        <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">Understand why lives are lost. Find where more can be protected.</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed">
-          A real observatory would cite a published cause classification and a published definition of preventable mortality. This page does neither. The shares below are a layout sample, not findings.
+          The Mortality Observatory is intended to examine patterns in deaths, causes, inequalities, and longevity. It must do so with transparent definitions, careful interpretation, and respect for the people behind every record.
         </p>
-        <div className="mt-10 grid gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <h2 className="text-2xl text-navy">Sample cause groupings</h2>
-            <table className="mt-4 w-full border-t border-line text-left">
-              <caption className="sr-only">Illustrative cause groupings and shares. Not a published classification.</caption>
-              <thead>
-                <tr className="border-b border-line text-sm text-slate">
-                  <th scope="col" className="py-3 font-medium">Grouping</th>
-                  <th scope="col" className="py-3 text-right font-medium">Share</th>
-                </tr>
-              </thead>
-              <tbody>
-                {causeSamples.map((cause) => (
-                  <tr key={cause.name} className="border-b border-line">
-                    <th scope="row" className="py-3 font-normal text-ink">{cause.name}</th>
-                    <td className="font-data py-3 text-right text-navy">{cause.share}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-3 text-sm text-slate">Shares are parts of this sample only. They are not percentages of real deaths.</p>
+        <section className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="border border-line p-7">
+            <p className="text-sm text-gold-deep">Data status</p>
+            <h2 className="mt-2 text-2xl text-navy">No mortality dataset is connected.</h2>
+            <p className="mt-3 leading-relaxed">There are no figures, rankings, charts, or cause-of-death comparisons to report at this stage. We will not manufacture sample shares or present illustrative values as evidence.</p>
+            <div className="mt-7"><Provenance /></div>
           </div>
-          <aside className="border border-line p-5">
-            <h2 className="text-xl text-navy">Preventable mortality</h2>
-            <p className="mt-3 leading-relaxed">
-              Withheld. Preventable, potentially avoidable, and not avoidable are scientific categories. This preview will not classify a death without a cited method.
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-slate">
-              Life expectancy and a Human Survival Index are also withheld. No method or weighting has been reviewed.
-            </p>
-          </aside>
-        </div>
-        <div className="mt-10">
-          <Provenance />
-        </div>
+          <div>
+            <h2 className="text-2xl text-navy">Questions the observatory is being designed to examine</h2>
+            <ul className="mt-4 space-y-3 leading-relaxed">
+              <li>How do mortality patterns differ by age, place, period, and documented cause?</li>
+              <li>Where are the largest gaps in registration and cause-of-death information?</li>
+              <li>How should uncertainty and changes in classification be represented?</li>
+              <li>Which deaths may be considered preventable under a clearly cited and appropriate method?</li>
+              <li>How can evidence inform prevention without overstating what the data can establish?</li>
+            </ul>
+          </div>
+        </section>
+        <section className="mt-12 border-t border-line pt-8">
+          <h2 className="text-2xl text-navy">No single number tells the whole story</h2>
+          <p className="mt-3 max-w-3xl leading-relaxed">Life expectancy, healthy life expectancy, cause-specific mortality, and preventable mortality measure different things. Any future publication must state its population, period, denominator, classification, estimation method, uncertainty, and limitations. Preventability must never be inferred from a cause label alone.</p>
+        </section>
       </div>
     </main>
   );

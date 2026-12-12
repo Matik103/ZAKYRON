@@ -1,80 +1,29 @@
-"use client";
-
-import { useState } from "react";
-import type { RegionSample } from "@/lib/content";
 import { Provenance } from "@/components/provenance";
 
-export function AtlasExplorer({ regions }: { regions: RegionSample[] }) {
-  const [selectedId, setSelectedId] = useState(regions[0]?.id ?? "");
-  const selected = regions.find((region) => region.id === selectedId) ?? regions[0];
-
-  if (!selected) {
-    return <p>No illustrative region is available.</p>;
-  }
-
+export function AtlasExplorer() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-      <div>
-        <div
-          className="relative min-h-64 overflow-hidden bg-navy"
-          aria-hidden="true"
-        >
-          <div className="absolute inset-0 opacity-80">
-            {Array.from({ length: 48 }, (_, index) => (
-              <span
-                key={index}
-                className="absolute size-1 rounded-full bg-gold"
-                style={{
-                  left: `${(index * 17) % 92 + 4}%`,
-                  top: `${(index * 29) % 84 + 8}%`,
-                  opacity: 0.35 + (index % 5) * 0.12,
-                }}
-              />
-            ))}
-          </div>
+    <section aria-labelledby="atlas-data-heading" className="grid gap-8 lg:grid-cols-[1fr_1fr]">
+      <div className="flex min-h-64 flex-col justify-between bg-navy p-7 text-ivory">
+        <p className="text-sm tracking-[0.14em] text-gold">The atlas is being prepared</p>
+        <div>
+          <h2 id="atlas-data-heading" className="text-3xl">A map should tell the truth about what is known.</h2>
+          <p className="mt-3 max-w-md leading-relaxed text-ivory/80">
+            No geographic dataset is connected yet. We will not fill this space with invented population dots, borders, totals, or trends.
+          </p>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate">
-          These marks are a texture, not people and not a map. A public light in the finished atlas would represent an aggregate pattern only.
-        </p>
+        <p className="text-xs text-ivory/65">No people or locations are plotted.</p>
       </div>
-      <div>
-        <ul className="border-t border-line" aria-label="Illustrative regions">
-          {regions.map((region) => {
-            const current = region.id === selected.id;
-            return (
-              <li key={region.id} className="border-b border-line">
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full items-center justify-between py-3 text-left"
-                  aria-pressed={current}
-                  onClick={() => setSelectedId(region.id)}
-                >
-                  <span className="text-navy">{region.name}</span>
-                  <span className="text-sm text-teal">{current ? "Selected" : "Show"}</span>
-                </button>
-              </li>
-            );
-          })}
+      <div className="flex flex-col justify-center border border-line p-7">
+        <h2 className="text-2xl text-navy">What a published atlas view will include</h2>
+        <ul className="mt-4 space-y-3 text-sm leading-relaxed">
+          <li>Geography and reporting period, stated clearly.</li>
+          <li>Source institution, dataset version, and retrieval date.</li>
+          <li>Definitions, estimation method, and uncertainty.</li>
+          <li>Coverage gaps, revisions, and known limitations.</li>
+          <li>Aggregated results only, with safeguards against identifying individuals.</li>
         </ul>
-        <h2 className="mt-8 text-3xl text-navy">{selected.name}</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Figure label="Living population" value={selected.living} />
-          <Figure label="Births" value={selected.births} />
-          <Figure label="Deaths" value={selected.deaths} />
-        </dl>
-        <div className="mt-8">
-          <Provenance />
-        </div>
+        <div className="mt-6"><Provenance /></div>
       </div>
-    </div>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-slate">{label}</dt>
-      <dd className="font-data mt-1 text-2xl text-navy">{value}</dd>
-    </div>
+    </section>
   );
 }
