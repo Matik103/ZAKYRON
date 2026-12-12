@@ -14,7 +14,7 @@ export default function LibraryPage() {
         <p className="mt-3 max-w-xl leading-relaxed">Uploads are disabled. Do not submit private documents, photographs, voice recordings, or family information through this preview.</p>
       </section>
       <section className="mt-10 grid gap-6 md:grid-cols-3">
-        <article><h2 className="text-xl text-navy">Stories and writing</h2><p className="mt-2 text-sm leading-relaxed">Personal accounts, letters, reflections, and memories in the contributor&apos;s own words.</p></article>
+        <article><h2 className="text-xl text-navy">Stories and writing</h2><p className="mt-2 text-sm leading-relaxed">Personal accounts, letters, reflections, and memories in the contributor's own words.</p></article>
         <article><h2 className="text-xl text-navy">Photographs and documents</h2><p className="mt-2 text-sm leading-relaxed">Selected images and records with clear ownership, context, and permissions.</p></article>
         <article><h2 className="text-xl text-navy">Voice and video</h2><p className="mt-2 text-sm leading-relaxed">Recorded material kept distinct from any later AI-generated interpretation.</p></article>
       </section>

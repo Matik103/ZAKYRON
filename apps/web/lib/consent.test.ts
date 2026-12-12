@@ -1,22 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { causeSamples, regions, samplePerson } from "./content";
+import { previewNotice, provenance } from "./content";
 import { defaultConsent, setConsent } from "./consent";
 
-describe("preview content", () => {
-  it("keeps every atlas figure marked illustrative", () => {
-    expect(regions.every((region) => region.illustrative)).toBe(true);
+describe("public preview content", () => {
+  it("clearly states that the project is not operational", () => {
+    expect(previewNotice).toContain("in development");
+    expect(previewNotice).toContain("No personal records");
   });
 
-  it("does not attach a government identifier or health record to the sample", () => {
-    expect(samplePerson.governmentId).toBeNull();
-    expect(samplePerson.healthRecords).toHaveLength(0);
-    expect(samplePerson.displayName).toBe("Sample person");
-  });
-
-  it("labels cause groupings as samples and keeps shares as text", () => {
-    expect(causeSamples.every((cause) => cause.name.includes("sample") || cause.name.includes("unspecified"))).toBe(
-      true,
-    );
+  it("does not imply a dataset, reporting period, or method is connected", () => {
+    expect(provenance.source).toBe("No source connected");
+    expect(provenance.period).toBe("No reporting period");
+    expect(provenance.method).toContain("No analytical method");
+    expect(provenance.limitations).toContain("No figures are displayed");
   });
 });
 

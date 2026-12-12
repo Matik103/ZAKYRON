@@ -16,7 +16,7 @@ export default function ResearchPage() {
         <div>
           <p className="text-sm tracking-[0.14em] text-gold-deep">Research and insights</p>
           <h1 className="mt-3 text-4xl text-navy md:text-5xl">Evidence that respects the people behind it.</h1>
-          <p className="mt-4 text-lg leading-relaxed">ZAKYRON&apos;s proposed research environment is intended to support careful study of population change, mortality, health, longevity, and inequalities. Research access would be purpose-limited, reviewed, logged, and separated from private personal archives.</p>
+          <p className="mt-4 text-lg leading-relaxed">ZAKYRON's proposed research environment is intended to support careful study of population change, mortality, health, longevity, and inequalities. Research access would be purpose-limited, reviewed, logged, and separated from private personal archives.</p>
           <ul className="mt-8 divide-y divide-line border-y border-line">
             <li className="py-4"><Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link><p className="mt-1 text-sm">Explore the questions, definitions, and standards required for responsible mortality analysis.</p></li>
             <li className="py-4"><Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link><p className="mt-1 text-sm">Understand the planned public view of sourced and aggregated population information.</p></li>

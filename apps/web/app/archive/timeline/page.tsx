@@ -15,7 +15,7 @@ export default function TimelinePage() {
       </section>
       <section className="mt-10">
         <h2 className="text-2xl text-navy">How an event should be described</h2>
-        <ul className="mt-4 space-y-2 leading-relaxed"><li><strong>What happened:</strong> the person&apos;s account, without forcing a predefined narrative.</li><li><strong>When:</strong> exact, approximate, a range, or unknown.</li><li><strong>Evidence:</strong> self-reported, reported by another source, or independently documented.</li><li><strong>Audience:</strong> private by default, with item-level sharing if chosen.</li></ul>
+        <ul className="mt-4 space-y-2 leading-relaxed"><li><strong>What happened:</strong> the person's account, without forcing a predefined narrative.</li><li><strong>When:</strong> exact, approximate, a range, or unknown.</li><li><strong>Evidence:</strong> self-reported, reported by another source, or independently documented.</li><li><strong>Audience:</strong> private by default, with item-level sharing if chosen.</li></ul>
       </section>
     </main>
   );
