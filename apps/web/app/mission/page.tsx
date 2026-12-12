@@ -28,10 +28,10 @@ export default function MissionPage() {
         <li>Private personal histories are not public research material by default.</li>
         <li>Evidence, uncertainty, and missing information must be described honestly.</li>
         <li>Scientific independence and public accountability must be protected.</li>
-        <li>No generation owns humanity's memory; each is a temporary custodian.</li>
+        <li>No generation owns humanity&apos;s memory; each is a temporary custodian.</li>
       </ul>
       <h2 className="pt-4 text-2xl text-navy">What this mission does not promise</h2>
-      <p>ZAKYRON cannot promise that every human life will be recorded, that every record can be verified, or that digital storage can guarantee permanence. It does not claim that an AI-generated representation preserves a person's consciousness. These limits must remain visible as the work develops.</p>
+      <p>ZAKYRON cannot promise that every human life will be recorded, that every record can be verified, or that digital storage can guarantee permanence. It does not claim that an AI-generated representation preserves a person&apos;s consciousness. These limits must remain visible as the work develops.</p>
     </DocumentPage>
   );
 }
