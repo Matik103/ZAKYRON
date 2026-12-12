@@ -30,8 +30,8 @@ export default function GovernancePage() {
       <p>Future research publications should disclose sources, methods, uncertainty, limitations, funding, and conflicts of interest. Material corrections should be visible. Research access should be purpose-limited and reviewed, and individual archive content should remain outside research access unless a separate lawful basis and appropriate permission exist.</p>
       <h2 className="pt-4 text-2xl text-navy">Continuity across generations</h2>
       <p>Long-term preservation requires documented succession, multiple independent copies, tested restoration, portable formats, cryptographic key governance, vendor exit plans, and periodic review. A promise to preserve information is not credible without a plan to recover it when systems or organisations fail.</p>
-      <h2 className="pt-4 text-2xl text-navy">Current status</h2>
-      <p>There is no legal entity, board, trust, independent ethics committee, certification, or institutional partnership to claim at this stage. These structures must be created, funded, and made accountable before ZAKYRON accepts sensitive personal records or offers research access.</p>
+      <h2 className="pt-4 text-2xl text-navy">What has not been constituted</h2>
+      <p>There is not yet a board, a trust, an independent ethics body, or a partnership that could carry this duty. Those structures have to be created and made accountable before sensitive records are accepted or research access is offered. Until then, the principle stands without the office that must eventually enforce it.</p>
     </DocumentPage>
   );
 }

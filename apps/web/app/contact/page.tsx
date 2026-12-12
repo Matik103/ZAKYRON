@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
-import { LocalNoticeForm } from "@/components/local-notice-form";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "A local demonstration of the proposed ZAKYRON institutional inquiry form.",
+  description: "How to understand ZAKYRON's correspondence while the institution is still being formed.",
 };
 
 export default function ContactPage() {
   return (
-    <main className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-[0.9fr_1.1fr]">
-      <div>
-        <p className="text-sm tracking-[0.14em] text-gold-deep">Contact and inquiries</p>
-        <h1 className="mt-3 text-4xl text-navy md:text-5xl">Start a thoughtful conversation.</h1>
-        <p className="mt-4 text-lg leading-relaxed">ZAKYRON is being developed as a long-term human archive and research initiative. The areas below describe the kinds of conversations that may become relevant as the project develops.</p>
-        <div className="mt-8 space-y-5">
-          <section><h2 className="text-lg text-navy">Research and data methodology</h2><p className="mt-1 text-sm leading-relaxed">Ideas about responsible population statistics, mortality research, data quality, and scientific collaboration.</p></section>
-          <section><h2 className="text-lg text-navy">Archives and preservation</h2><p className="mt-1 text-sm leading-relaxed">Experience in oral history, public archives, digital preservation, and community-led memory work.</p></section>
-          <section><h2 className="text-lg text-navy">Governance and rights</h2><p className="mt-1 text-sm leading-relaxed">Privacy, ethics, legal structure, child protection, accessibility, and long-term institutional stewardship.</p></section>
-          <section><h2 className="text-lg text-navy">Technical infrastructure</h2><p className="mt-1 text-sm leading-relaxed">Security, resilient storage, open standards, interoperability, and responsible data systems.</p></section>
-        </div>
-      </div>
-      <section className="border border-line bg-white/50 p-6">
-        <h2 className="text-2xl text-navy">Inquiry form preview</h2>
-        <p className="mt-2 text-sm leading-relaxed">This form is local to your browser session. It does not send email, create a ticket, or store a message on a server. Do not enter confidential or sensitive personal information.</p>
-        <div className="mt-6">
-          <LocalNoticeForm
-            submitLabel="Preview inquiry"
-            heldMessage="Nothing was sent or stored. The ZAKYRON contact workflow is not connected yet."
-            fields={[
-              { name: "name", label: "Display name (optional; use an example only)" },
-              { name: "email", label: "Contact email (example only; no message will be sent)", type: "email" },
-              { name: "message", label: "General area of interest (do not include confidential details)", multiline: true },
-            ]}
-          />
-        </div>
-      </section>
+    <main>
+      <article className="mx-auto max-w-3xl px-6 py-16">
+        <p className="text-sm tracking-[0.14em] text-gold-deep">Contact</p>
+        <h1 className="mt-3 text-4xl text-navy md:text-5xl">Correspondence will open when it can be answered properly.</h1>
+        <p className="mt-5 text-lg leading-relaxed">ZAKYRON does not yet have a public inbox. A message typed into this website would not reach a person, and this page will not pretend that it does. When the institution can receive research, archival, and governance correspondence with care, a real route will be published here.</p>
+
+        <h2 className="pt-10 text-2xl text-navy">The conversations that matter</h2>
+        <p>The work will eventually need people who know civil registration and mortality statistics, people who have kept community memory, people who can design oversight that outlasts a founder, and people who can build storage that still opens in fifty years. Those are the conversations worth having. They are not served by a form that stores nothing and replies to no one.</p>
+
+        <h2 className="pt-8 text-2xl text-navy">Until then</h2>
+        <p>The public argument of the institution is on this site. The <Link href="/mission" className="text-navy underline decoration-gold underline-offset-4">mission</Link>, the <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">standard of evidence</Link>, and the <Link href="/governance" className="text-navy underline decoration-gold underline-offset-4">approach to stewardship</Link> are the right places to understand what ZAKYRON intends to become.</p>
+        <p>Please do not send identity documents, health information, or family histories to an address that does not exist. There is nothing here that can hold them safely.</p>
+      </article>
     </main>
   );
 }

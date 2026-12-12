@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { previewNotice, provenance } from "./content";
+import { developmentStatus } from "./content";
 import { defaultConsent, setConsent } from "./consent";
 
 describe("public preview content", () => {
-  it("clearly states that the project is not operational", () => {
-    expect(previewNotice).toContain("in development");
-    expect(previewNotice).toContain("No personal records");
-  });
-
-  it("does not imply a dataset, reporting period, or method is connected", () => {
-    expect(provenance.source).toBe("No source connected");
-    expect(provenance.period).toBe("No reporting period");
-    expect(provenance.method).toContain("No analytical method");
-    expect(provenance.limitations).toContain("No figures are displayed");
+  it("describes the institution as in development, without an operating service", () => {
+    expect(developmentStatus).toContain("in development");
+    expect(developmentStatus).toContain("not yet an operating archive");
+    expect(developmentStatus).not.toMatch(/\d|%|sample person|dataset is connected/i);
   });
 });
 

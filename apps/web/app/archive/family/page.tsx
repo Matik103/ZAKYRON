@@ -1,28 +1,21 @@
 import type { Metadata } from "next";
-import { LocalNoticeForm } from "@/components/local-notice-form";
 
-export const metadata: Metadata = { title: "Family and connections" };
+export const metadata: Metadata = {
+  title: "Family and connections",
+  description: "Why a family relationship is context, not a right to open another person's archive.",
+};
 
 export default function FamilyPage() {
   return (
     <main>
-      <p className="text-sm text-gold-deep">Family and connections</p>
-      <h1 className="mt-3 text-4xl text-navy">A relationship is not permission.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">Family connections may help preserve context across generations, but they must never create automatic access to another person&apos;s private record. Every shared item needs a clear owner, audience, and permission that can be reviewed.</p>
-      <section className="mt-8 border border-dashed border-line p-7">
-        <p className="text-sm text-gold-deep">No connections</p>
-        <h2 className="mt-2 text-2xl text-navy">No family members are linked.</h2>
-        <p className="mt-3 leading-relaxed">There is no account or relationship record in this preview. No invitation can be sent and no other person&apos;s information should be entered here.</p>
-      </section>
-      <section className="mt-10 max-w-xl">
-        <h2 className="text-2xl text-navy">Family access principles</h2>
-        <ul className="mt-3 space-y-2 leading-relaxed"><li>Being related does not grant access by default.</li><li>Permissions apply to selected items, not an entire person&apos;s life.</li><li>Children require age-appropriate protections and a path to control their own records.</li><li>Disputes and corrections must have a fair review process.</li></ul>
-      </section>
-      <section className="mt-10 max-w-xl">
-        <h2 className="text-2xl text-navy">Invitation interface preview</h2>
-        <p className="mt-2 text-sm leading-relaxed">This local form does not send or store an invitation.</p>
-        <div className="mt-4"><LocalNoticeForm submitLabel="Preview invitation" heldMessage="No invitation was sent. Family access is not operational." fields={[{ name: "name", label: "Display name (do not enter a real person's details)" }, { name: "relation", label: "Relationship (illustrative only)" }]} /></div>
-      </section>
+      <p className="text-sm tracking-[0.14em] text-gold-deep">Family and connections</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-navy">A family is part of a life. It is not a key to it.</h1>
+      <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
+        <p>People are intelligible through the people beside them. A human archive that ignored kinship, partnership, and care would be a thinner record of a life. The mistake is to treat that kinship as permission. Being someone&apos;s child, parent, spouse, or sibling does not open their private history.</p>
+        <p>Sharing, if it exists, would be item by item. A letter might be shown and a medical note withheld. A photograph might be kept for one person and closed to another. The owner of the material would be able to see who has access and to change it. Disputes would need a way to be heard without handing the archive to whoever speaks first.</p>
+        <p>Children require a stricter rule. A guardian may have a duty of care, but a child is not a parent&apos;s content. Age-appropriate limits, and a path for the child to take hold of their own record, are part of the design rather than a later patch. No one in a vulnerable position should be pressed to contribute so that a family story looks complete.</p>
+        <p>There is no invitation to send from this page, and no place to enter another person&apos;s name. The principle has to be clear before any mechanism exists to act on it.</p>
+      </div>
     </main>
   );
 }

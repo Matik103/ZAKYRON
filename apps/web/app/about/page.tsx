@@ -24,8 +24,7 @@ export default function AboutPage() {
       <p>ZAKYRON is the current working name. It is a coined name with a conceptual association to remembrance and time, not a literal translation or established ancient word. Trademark and domain clearance have not been completed. The emblem and visual system are working design assets, not a registered mark or claim of institutional status.</p>
       <h2 className="pt-4 text-2xl text-navy">A long horizon requires humility</h2>
       <p>A project intended to serve future generations cannot depend on one founder, one software vendor, one storage provider, or one generation&apos;s assumptions. Its eventual governance, legal structure, independent oversight, succession, funding, and preservation strategy must be established before it can responsibly hold sensitive personal histories at scale.</p>
-      <p>For now, this website communicates the intended purpose and design. No personal archive, population dataset, research service, or institutional partnership is being represented as operational.</p>
-      <p><Link href="/governance" className="text-navy underline decoration-gold underline-offset-4">Read the proposed governance principles</Link> or <Link href="/contact" className="text-navy underline decoration-gold underline-offset-4">make a general inquiry</Link>.</p>
+      <p>The <Link href="/governance" className="text-navy underline decoration-gold underline-offset-4">governance principles</Link> describe the stewardship that has to exist before sensitive histories can be held. Correspondence itself is described on the <Link href="/contact" className="text-navy underline decoration-gold underline-offset-4">contact</Link> page.</p>
     </DocumentPage>
   );
 }

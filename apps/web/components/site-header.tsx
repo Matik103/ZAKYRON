@@ -36,7 +36,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-3 xl:flex">
-          <Link href="/archive" className="text-sm text-navy">Archive preview</Link>
+          <Link href="/archive" className="text-sm text-navy">Human Archive</Link>
           <Link href="/atlas" className="inline-flex min-h-11 items-center bg-navy px-4 text-sm text-ivory transition-colors hover:bg-[#1b344f]">Explore atlas</Link>
         </div>
         <button type="button" className="inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen((value) => !value)}>
@@ -51,7 +51,7 @@ export function SiteHeader() {
                 <Link href={link.href} aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined} className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>{link.label}</Link>
               </li>
             ))}
-            <li><Link href="/archive" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Archive preview</Link></li>
+            <li><Link href="/archive" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Human Archive</Link></li>
           </ul>
         </nav>
       ) : null}

@@ -4,7 +4,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
   return (
     <main className="mx-auto max-w-3xl px-6 py-20">
       <h1 className="text-4xl text-navy">This page could not be shown.</h1>
-      <p className="mt-4 leading-relaxed">The preview failed to render this view. Nothing personal was involved, because this site stores no personal records.</p>
+      <p className="mt-4 leading-relaxed">Something interrupted this page. You can try again.</p>
       <button
         type="button"
         onClick={reset}

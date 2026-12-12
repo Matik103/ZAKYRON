@@ -1,31 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-export const metadata: Metadata = { title: "Human Archive" };
-
-const destinations = [
-  { href: "/archive/record", title: "My human record", body: "Understand what a personal record would contain, how its evidence status is described, and how a person could request a correction." },
-  { href: "/archive/timeline", title: "Life timeline", body: "Explore a considered structure for recording life events while keeping uncertain dates and sources visible." },
-  { href: "/archive/library", title: "Personal archive", body: "Learn how stories, photographs, documents, and recordings would be kept apart from public research." },
-  { href: "/archive/family", title: "Family and connections", body: "Understand how relationships and item-specific permissions would work without granting automatic access." },
-  { href: "/archive/consent", title: "Consent and privacy", body: "Review the separate choices that would govern identity, archive, research, health information, media, and legacy." },
-  { href: "/archive/legacy", title: "Digital legacy", body: "Explore optional memory preservation and the distinction between recorded material and generated representations." },
-];
+export const metadata: Metadata = {
+  title: "Human Archive",
+  description: "The idea of a private human archive: a life kept in a person's own words, with permissions that remain theirs.",
+};
 
 export default function ArchiveOverviewPage() {
   return (
     <main>
-      <p className="text-sm text-gold-deep">Human Archive · product preview</p>
-      <h1 className="mt-3 text-4xl text-navy">A place for the parts of a life that deserve to be remembered.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">The Human Archive is being designed as a private, person-controlled space for life records, stories, and selected memories. Account creation, record storage, verification, and uploads are not available in this preview. No sample person or fictional life is shown.</p>
-      <div className="mt-8 border border-gold/60 bg-[#f3ead4] p-5">
-        <h2 className="text-lg text-navy">No personal record exists here</h2>
-        <p className="mt-2 text-sm leading-relaxed">You are viewing the product design, not an account. Do not enter sensitive personal, family, identity, or health information into this preview.</p>
+      <p className="text-sm tracking-[0.14em] text-gold-deep">Human Archive</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">A life should be able to outlast the people who remember it.</h1>
+      <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
+        <p>Most of what a person was does not enter an official file. The work of a day, the voice of a parent, the reason a family moved, the name of a place that no longer exists: these are the materials of a human archive. ZAKYRON is being designed so that a person can keep them, and decide what happens to them.</p>
+        <p>The archive is private. It is not a profile, a feed, or a public memorial created by someone else. A record would begin as the person&apos;s own account. Evidence could later be added, disputed, or left uncertain. A missing document would not be treated as a missing life, and a government paper would not be required before a person was allowed to speak.</p>
+        <p>Around that centre sit the parts of a life that need their own care. A <em>human record</em> describes who is known and how that knowledge is held. A <em>timeline</em> keeps events without forcing every date to look exact. A <em>personal archive</em> holds words, images, and recordings apart from any public study. <em>Family</em> is context, not a right to open someone else&apos;s life. <em>Consent</em> is a set of separate choices. <em>Legacy</em> is what a person deliberately leaves, and nothing more.</p>
+        <p>The pages beside this one explain those ideas. They are not an account, and they do not ask you to place a life into them.</p>
       </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
-        {destinations.map((item) => <Link key={item.href} href={item.href} className="block border border-line p-5 transition-colors hover:border-navy"><h2 className="text-xl text-navy">{item.title}</h2><p className="mt-2 text-sm leading-relaxed">{item.body}</p><span className="mt-5 inline-block text-sm text-navy underline decoration-gold underline-offset-4">Explore this area</span></Link>)}
-      </div>
-      <p className="mt-10 max-w-3xl text-sm leading-relaxed text-slate">A provisional record would not require a government identity document to begin. Evidence would be described honestly, and a provisional record would never be presented as legally verified identity. A missing record would never mean that a person did not exist.</p>
     </main>
   );
 }

@@ -1,27 +1,20 @@
 import type { Metadata } from "next";
-import { ConsentPanel } from "@/components/consent-panel";
 
-export const metadata: Metadata = { title: "Digital legacy" };
+export const metadata: Metadata = {
+  title: "Digital legacy",
+  description: "What it means to leave original memories, and why a generated likeness is a different and heavier decision.",
+};
 
 export default function LegacyPage() {
   return (
     <main>
-      <p className="text-sm text-gold-deep">Digital legacy</p>
-      <h1 className="mt-3 text-4xl text-navy">Preserve what someone chose to leave—not a claim that they remain.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">Digital legacy is an optional part of the proposed archive. A person may choose to preserve selected stories, photographs, documents, or recordings and decide who may access them later. It is separate from ordinary archive storage and from research consent.</p>
-      <section className="mt-8 grid gap-6 md:grid-cols-2">
-        <article className="border border-line p-5"><h2 className="text-2xl text-navy">Preserve</h2><p className="mt-2 leading-relaxed">Keep selected original material under clearly stated retention and access rules, subject to applicable law and the person&apos;s choices.</p></article>
-        <article className="border border-line p-5"><h2 className="text-2xl text-navy">Remember</h2><p className="mt-2 leading-relaxed">Allow designated people to open specific memories later, only where the contributor gave clear permission.</p></article>
-      </section>
-      <section className="mt-8 border border-dashed border-line p-6">
-        <p className="text-sm text-gold-deep">Not available</p>
-        <h2 className="mt-2 text-2xl text-navy">No recordings, legacy files, or AI representations exist in this preview.</h2>
-        <p className="mt-3 leading-relaxed">If a generated representation is ever considered, it must be separately and explicitly consented to, clearly labelled as generated, and governed by safeguards against deception and misuse. It is not the person&apos;s consciousness, identity, or survival after death.</p>
-      </section>
-      <div className="mt-10 max-w-2xl">
-        <h2 className="text-2xl text-navy">Separate legacy permissions</h2>
-        <p className="mt-2 text-sm leading-relaxed">The controls are illustrative only. They do not save consent or create a legacy instruction.</p>
-        <div className="mt-4"><ConsentPanel /></div>
+      <p className="text-sm tracking-[0.14em] text-gold-deep">Digital legacy</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-navy">Leave what you chose to leave. Do not leave a counterfeit of yourself.</h1>
+      <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
+        <p>Legacy, in this archive, means original material that a person deliberately sets aside for a later time: a story, a photograph, a document, a recording, and a named sense of who may open it. It is optional. It is not the same as ordinary safekeeping, and it is not a research donation.</p>
+        <p>Two decisions sit inside that idea, and they should never be collapsed. To preserve is to keep the original under rules the person understood. To remember is to let designated people open particular pieces later. Both can be declined. Neither creates a speaking stand-in for the dead.</p>
+        <p>A generated likeness, if it is ever considered, would be a third decision, made in plain language, labelled as generated wherever it appeared, and bound by limits that prevent deception. It would not be consciousness, identity, or survival. ZAKYRON does not offer it. The refusal is part of the design, not a feature waiting to be switched on.</p>
+        <p>The hardest part of legacy is time. Promises about storage have to survive changes of company, law, and staff. A wish that cannot be carried out should not be collected. Until the institution can say, credibly, how a memory will be kept and who can still reach it, this remains a principle rather than a service.</p>
       </div>
     </main>
   );

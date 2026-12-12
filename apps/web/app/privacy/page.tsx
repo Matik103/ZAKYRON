@@ -31,8 +31,7 @@ export default function PrivacyPage() {
       <p>Preserving original material and allowing later access are separate decisions. Any future AI-generated representation would require its own explicit and informed consent, clear labelling, limits on use, and safeguards against deception. It would not be the person&apos;s consciousness or proof of survival after death.</p>
       <h2 className="pt-4 text-2xl text-navy">No sale of personal memories</h2>
       <p>The intended institutional principle is that personal memories and identity records are not commodities to be sold. This statement is a design commitment under consideration, not a binding contract or an assertion about an operational service.</p>
-      <h2 className="pt-4 text-2xl text-navy">Current status</h2>
-      <p>This preview does not create accounts, accept uploads, or operate a personal archive. No sensitive personal, family, identity, or health information should be submitted through the demonstration forms.</p>
+      <p>This statement describes the privacy the institution intends to practice. It is not a notice of processing, because no personal archive is being operated from these pages.</p>
     </DocumentPage>
   );
 }

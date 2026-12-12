@@ -27,8 +27,8 @@ export default function MethodologyPage() {
       <p>Aggregated information can still reveal identities when geographic areas or population groups are small or when tables are combined. Future public outputs should use disclosure review, suitable aggregation thresholds, suppression where needed, and controls against differencing attacks. Exact personal locations and identifiable records do not belong in the public atlas.</p>
       <h2 className="pt-4 text-2xl text-navy">Corrections and reproducibility</h2>
       <p>Material errors should be corrected transparently, with a record of what changed and why. Methods and code should be documented sufficiently for independent scrutiny where licensing, privacy, and security allow. Independent review should be sought for high-impact measures and novel methods.</p>
-      <h2 className="pt-4 text-2xl text-navy">Current publication status</h2>
-      <p>No population or mortality dataset is connected to this preview, and no ZAKYRON research findings are being published here. These principles describe the intended standard, not a completed methodology approval or a claim of scientific validation.</p>
+      <h2 className="pt-4 text-2xl text-navy">A standard before a result</h2>
+      <p>These principles are the condition of publication, not a completed scientific approval. ZAKYRON will not present population or mortality findings until a source and a method can stand beside them.</p>
     </DocumentPage>
   );
 }

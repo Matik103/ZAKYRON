@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { ConsentPanel } from "@/components/consent-panel";
+import Link from "next/link";
 
-export const metadata: Metadata = { title: "Consent and privacy" };
+export const metadata: Metadata = {
+  title: "Consent and privacy",
+  description: "Why each use of a personal archive would require its own understandable choice.",
+};
 
 export default function ConsentPage() {
   return (
     <main>
-      <p className="text-sm text-gold-deep">Consent and privacy</p>
-      <h1 className="mt-3 text-4xl text-navy">Each use must be a separate, understandable choice.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">Consent should be informed, specific, freely given, and possible to withdraw. Agreeing to preserve a personal story must not also authorize research, family access, health processing, public display, or digital legacy.</p>
-      <div className="mt-8 max-w-2xl border border-gold/60 bg-[#f3ead4] p-5"><h2 className="text-lg text-navy">Preview only</h2><p className="mt-2 text-sm leading-relaxed">The controls below demonstrate separate categories. They do not save a preference, create legal consent, or change access to any record.</p></div>
-      <div className="mt-8 max-w-2xl"><ConsentPanel /></div>
-      <section className="mt-10 max-w-2xl">
-        <h2 className="text-2xl text-navy">Consent is an ongoing relationship</h2>
-        <p className="mt-3 leading-relaxed">A future service must explain who can access information, for what purpose, for how long, and under which legal basis. It must provide accessible ways to review permissions, withdraw optional consent, request correction, and understand any retention that law or legitimate archival obligations may require.</p>
-      </section>
+      <p className="text-sm tracking-[0.14em] text-gold-deep">Consent and privacy</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-navy">One yes should not unlock a life.</h1>
+      <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
+        <p>People agree to things they do not understand when the choices are bundled. An archive that asks for a single permission is asking for too much. Keeping a private history, letting a relative see a letter, allowing a study, holding a health detail, saving a recording, and deciding what remains after death are different acts. Each needs its own explanation and its own answer.</p>
+        <p>Those answers would start as no. Research would not be inferred from the decision to preserve. A wish to be remembered by one&apos;s family would not authorise a generated likeness. Health information would never ride along with a story. Withdrawal of an optional choice has to be possible, and the person has to be told, before they contribute, what deletion can and cannot undo.</p>
+        <p>Consent is also not the whole of the law. Some duties of an archive may rest on other grounds, and those grounds have to be named rather than disguised as agreement. The fuller account of that duty is on the <Link href="/privacy" className="text-navy underline decoration-gold underline-offset-4">privacy</Link> page. This page is only the shape of the choice: separate, specific, and capable of being refused.</p>
+      </div>
     </main>
   );
 }

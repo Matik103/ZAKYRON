@@ -1,36 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IllustrativeBanner } from "@/components/illustrative-banner";
-import { LocalNoticeForm } from "@/components/local-notice-form";
 
 export const metadata: Metadata = {
   title: "Research",
-  description: "The proposed research environment. No datasets or researcher access are connected yet.",
+  description: "The research responsibilities ZAKYRON intends to accept, and the boundaries around personal memory.",
 };
 
 export default function ResearchPage() {
   return (
     <main>
-      <IllustrativeBanner />
-      <div className="mx-auto grid max-w-6xl gap-14 px-6 py-14 lg:grid-cols-[1.1fr_0.9fr]">
-        <div>
-          <p className="text-sm tracking-[0.14em] text-gold-deep">Research and insights</p>
-          <h1 className="mt-3 text-4xl text-navy md:text-5xl">Evidence that respects the people behind it.</h1>
-          <p className="mt-4 text-lg leading-relaxed">ZAKYRON&apos;s proposed research environment is intended to support careful study of population change, mortality, health, longevity, and inequalities. Research access would be purpose-limited, reviewed, logged, and separated from private personal archives.</p>
-          <ul className="mt-8 divide-y divide-line border-y border-line">
-            <li className="py-4"><Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link><p className="mt-1 text-sm">Explore the questions, definitions, and standards required for responsible mortality analysis.</p></li>
-            <li className="py-4"><Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link><p className="mt-1 text-sm">Understand the planned public view of sourced and aggregated population information.</p></li>
-          </ul>
-          <h2 className="mt-10 text-2xl text-navy">Research boundaries</h2>
-          <p className="mt-3 leading-relaxed">A research purpose does not justify access to names, voice recordings, family stories, precise personal locations, or identifiable health records. Any future dataset must have a documented legal basis, defined scope, minimum necessary fields, review conditions, retention rules, and an auditable export process.</p>
-          <p className="mt-4 leading-relaxed">No researcher accounts, datasets, or exports are available in this preview.</p>
-        </div>
-        <section className="border border-line bg-white/50 p-6">
-          <h2 className="text-2xl text-navy">Institutional inquiries</h2>
-          <p className="mt-2 text-sm leading-relaxed">This local form demonstrates the intended inquiry fields. It does not submit, store, or transmit a request. Please do not enter confidential research or personal information.</p>
-          <div className="mt-6"><LocalNoticeForm submitLabel="Preview inquiry" heldMessage="Nothing was sent. Institutional and research access workflows are not operational." fields={[{ name: "institution", label: "Institution name (illustrative only)" }, { name: "purpose", label: "Area of interest (do not include confidential information)", multiline: true }]} /></div>
-        </section>
-      </div>
+      <article className="mx-auto max-w-3xl px-6 py-16">
+        <p className="text-sm tracking-[0.14em] text-gold-deep">Research</p>
+        <h1 className="mt-3 text-4xl text-navy md:text-5xl">Knowledge about humanity has to be earned.</h1>
+        <p className="mt-5 text-lg leading-relaxed">ZAKYRON&apos;s research responsibility is to study how people live, move, age, and die, and to publish that study in a form other people can trust. The work is scientific. It is also moral, because the material is human life.</p>
+
+        <h2 className="pt-10 text-2xl text-navy">What the institution would study</h2>
+        <p>Population change. Mortality and its causes. Longevity. Inequality in health and in the chance of being counted at all. The quality of the records on which those questions depend. These are not separate hobbies. A society that cannot see how its people die is poorly placed to protect the people still living.</p>
+        <p>The first expression of that work is the <Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link>. The public geographic expression is the <Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link>.</p>
+
+        <h2 className="pt-8 text-2xl text-navy">A standard, not a dashboard</h2>
+        <p>Research here is not a login, a chart with no source, or a number offered because a page looked empty. A result, when one exists, should carry its source, its period, its definitions, its uncertainty, and its limits. Methods that cannot be explained should not be published. Findings that cannot survive a correction should not be defended.</p>
+        <p>The <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">methodology</Link> sets that expectation before any figure is allowed to stand.</p>
+
+        <h2 className="pt-8 text-2xl text-navy">Memory and research are not the same door</h2>
+        <p>A person who keeps a private history is not, by that act, a research subject. Names, family stories, voice, photographs, precise locations, and identifiable health records are not a researcher&apos;s starting point. If research use is ever appropriate, it would be a separate decision: a defined purpose, the minimum information that purpose requires, a limited time, a written record of access, and a real chance to say no.</p>
+        <p>Affiliation with a university or a ministry would not be a key. The question is the work, the safeguard, and the person whose life is involved.</p>
+
+        <h2 className="pt-8 text-2xl text-navy">Who the work is for</h2>
+        <p>Researchers, public institutions, communities, and anyone trying to reduce preventable harm. The aim is not to rank countries for spectacle or to assign blame to the dead. It is to make the evidence clear enough that protection can be argued from something sturdier than impression.</p>
+        <p>That work has not opened. There is no application to file and no dataset to receive. The pages here describe the duty, so that the institution is built to meet it.</p>
+      </article>
     </main>
   );
 }

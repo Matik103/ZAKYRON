@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { EarthGlobe } from "@/components/earth-globe";
+import { developmentStatus } from "@/lib/content";
 
 export default function HomePage() {
   return (
@@ -19,7 +20,7 @@ export default function HomePage() {
               <Link href="/atlas" className="inline-flex min-h-12 items-center bg-ivory px-5 text-sm font-medium text-navy transition-colors hover:bg-white">Explore the Human Atlas</Link>
               <Link href="/mission" className="inline-flex min-h-12 items-center border border-ivory/50 px-5 text-sm transition-colors hover:border-gold hover:text-gold">Our mission</Link>
             </div>
-            <p className="mt-8 max-w-lg text-sm leading-relaxed text-ivory/65">ZAKYRON is in development. This website explains the proposed institution; it is not yet an operating archive, research service, or population registry.</p>
+            <p className="mt-8 max-w-lg text-sm leading-relaxed text-ivory/65">{developmentStatus}</p>
           </div>
           <div className="relative z-[1] -my-6 md:-my-12">
             <EarthGlobe />
@@ -38,9 +39,9 @@ export default function HomePage() {
 
       <section className="border-y border-line">
         <div className="mx-auto grid max-w-6xl md:grid-cols-3">
-          <HomeBand kicker="Human Atlas" title="Understand humanity beyond borders." body="A public view of carefully sourced, aggregated population information, with gaps and uncertainty made visible. No dataset is connected yet." href="/atlas" action="Explore the atlas" />
-          <HomeBand kicker="Human Archive" title="Preserve the stories that make a life." body="A private, person-controlled archive for life records and memories. Accounts, storage, and verification are not yet available." href="/archive" action="Explore the archive" />
-          <HomeBand kicker="Mortality Observatory" title="Study loss with scientific care." body="A research environment for mortality, longevity, and preventable harm. No mortality dataset or analytical method is connected yet." href="/research/mortality" action="Explore the observatory" />
+          <HomeBand kicker="Human Atlas" title="See humanity in place and time." body="A public account of how people are distributed, how populations change, and where the record of that change is thin. The Atlas is meant to show what can be known, and what is still missing." href="/atlas" action="Read about the Atlas" />
+          <HomeBand kicker="Human Archive" title="Keep a life from disappearing." body="A private place for a person to hold their own history: events, words, images, and the relationships that give them meaning. What is kept, and who may see it, would remain a personal decision." href="/archive" action="Read about the archive" />
+          <HomeBand kicker="Mortality Observatory" title="Learn from the lives that end." body="A research setting for death, longevity, and the harms that might have been prevented. Its purpose is understanding, not a ranking of lives, and not a claim made before the evidence exists." href="/research/mortality" action="Read about the observatory" />
         </div>
       </section>
 
@@ -48,18 +49,14 @@ export default function HomePage() {
         <div>
           <p className="text-sm tracking-[0.14em] text-gold-deep">Trust before scale</p>
           <h2 className="mt-3 text-3xl text-navy">A human archive must respect the people it represents.</h2>
-          <p className="mt-4 leading-relaxed">Personal records would be private by default. Consent for archive, family access, health information, research, media, and digital legacy would be separate. Public research would use appropriately aggregated or de-identified information, with safeguards against re-identification.</p>
+          <p className="mt-4 leading-relaxed">A life entrusted to an archive is not raw material for a map or a study. Personal histories would stay private unless a person chose otherwise, and each choice—family, research, health, memory, legacy—would stand on its own. Public knowledge would be built from sources that can be named, checked, and questioned.</p>
           <Link href="/privacy" className="mt-6 inline-flex min-h-11 items-center text-sm text-navy underline decoration-gold underline-offset-4">Read the privacy principles</Link>
         </div>
-        <div className="border border-line bg-white/40 p-6">
-          <p className="text-sm text-gold-deep">Current status</p>
-          <ul className="mt-4 space-y-3 text-sm leading-relaxed">
-            <li>No personal accounts or records are being created.</li>
-            <li>No births or deaths are being verified.</li>
-            <li>No population or mortality dataset is connected.</li>
-            <li>No institutional partnerships or certifications are claimed.</li>
-            <li>No personal memories or health information should be submitted through this preview.</li>
-          </ul>
+        <div>
+          <p className="text-sm tracking-[0.14em] text-gold-deep">Across generations</p>
+          <h2 className="mt-3 text-3xl text-navy">Memory is a duty, not a possession.</h2>
+          <p className="mt-4 leading-relaxed">No generation owns the story of the people who came before it. The work of an archive is to carry that story forward without flattening it: to keep names from becoming only numbers, and numbers from pretending to be complete.</p>
+          <Link href="/governance" className="mt-6 inline-flex min-h-11 items-center text-sm text-navy underline decoration-gold underline-offset-4">Read about stewardship</Link>
         </div>
       </section>
 
@@ -67,7 +64,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-4xl px-6 py-16 text-center">
           <h2 className="text-3xl text-navy">Remember humanity. Understand humanity. Help protect humanity.</h2>
           <p className="mt-4 leading-relaxed">The work begins with honesty about what is known, what is missing, and what must be protected.</p>
-          <Link href="/mission" className="mt-7 inline-flex min-h-11 items-center bg-navy px-5 text-sm text-ivory">Read the mission</Link>
+          <Link href="/how-it-works" className="mt-7 inline-flex min-h-11 items-center bg-navy px-5 text-sm text-ivory">See how the work is organised</Link>
         </div>
       </section>
     </main>

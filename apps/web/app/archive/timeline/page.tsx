@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Life timeline" };
+export const metadata: Metadata = {
+  title: "Life timeline",
+  description: "How a life timeline can hold events without pretending every date is exact.",
+};
 
 export default function TimelinePage() {
   return (
     <main>
-      <p className="text-sm text-gold-deep">Life timeline</p>
-      <h1 className="mt-3 text-4xl text-navy">A life is more than a list of dates.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">The timeline is intended to let a person preserve meaningful events in their own words. Dates may be exact, approximate, remembered, reported, or unknown. The interface must never turn uncertainty into false precision.</p>
-      <section className="mt-10 border border-dashed border-line p-7">
-        <p className="text-sm text-gold-deep">No events recorded</p>
-        <h2 className="mt-2 text-2xl text-navy">Your timeline is empty because no record exists.</h2>
-        <p className="mt-3 max-w-xl leading-relaxed">When the archive is operational, a person could add a birth or arrival, a move, a relationship, a learning experience, a contribution, or any other event they choose to preserve. Each item would have its own source, date confidence, and audience setting.</p>
-      </section>
-      <section className="mt-10">
-        <h2 className="text-2xl text-navy">How an event should be described</h2>
-        <ul className="mt-4 space-y-2 leading-relaxed"><li><strong>What happened:</strong> the person&apos;s account, without forcing a predefined narrative.</li><li><strong>When:</strong> exact, approximate, a range, or unknown.</li><li><strong>Evidence:</strong> self-reported, reported by another source, or independently documented.</li><li><strong>Audience:</strong> private by default, with item-level sharing if chosen.</li></ul>
-      </section>
+      <p className="text-sm tracking-[0.14em] text-gold-deep">Life timeline</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-navy">A life is not a list of dates. Some of the dates are not even known.</h1>
+      <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
+        <p>A timeline is a way to keep the sequence of a life without sanding off the parts that memory cannot date. A birth, a crossing, a marriage, a loss, a piece of work, a return: each can matter whether or not a calendar day survives.</p>
+        <p>An event worth keeping has four qualities. What happened, in the person&apos;s own account rather than a template. When it happened, which may be a day, a season, a span of years, or unknown. How it is known: remembered, reported, or documented. And who may see it. The last of these begins as private. Sharing would be a later choice, attached to that event, not to the whole life.</p>
+        <p>The danger of a timeline is false precision. A system that demands a day will invent one. ZAKYRON&apos;s timeline is meant to refuse that demand, so that an uncertain memory is not laundered into a fact.</p>
+      </div>
     </main>
   );
 }

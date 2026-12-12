@@ -24,8 +24,7 @@ export default function HowItWorksPage() {
       <p>Events may be reported by the person, a family member, an institution, or a historical source. Each source and its reliability should be described. A death report must not automatically change a person&apos;s status to deceased; an authorised review and appropriate evidence would be required. ZAKYRON would not issue legal certificates or replace civil authorities.</p>
       <h2 className="pt-4 text-2xl text-navy">5. Digital legacy is optional</h2>
       <p>A person could make separate choices about preserving selected original material and allowing designated people to access it later. Any future AI-generated representation would be an entirely separate decision, clearly labelled as generated, and never described as the person&apos;s consciousness or survival.</p>
-      <h2 className="pt-4 text-2xl text-navy">What is available today</h2>
-      <p>This website is an information and design preview. It does not create personal accounts, store memories, verify life events, provide researcher access, or connect live population and mortality datasets. No sensitive information should be entered into its demonstration forms.</p>
+      <p>The paths above are the design of the institution. They are not yet open to participation. The pages of this site explain them so the safeguards are visible before any life is asked to enter.</p>
     </DocumentPage>
   );
 }
