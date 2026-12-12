@@ -8,6 +8,7 @@ const migration = readFileSync(join(root, "../../supabase/migrations/20261212000
 const auditFix = readFileSync(join(root, "../../supabase/migrations/20261212000400_audit_delete_fix.sql"), "utf8");
 const ownerBoundaries = readFileSync(join(root, "../../supabase/migrations/20261212000500_owner_record_boundaries.sql"), "utf8");
 const tableGrants = readFileSync(join(root, "../../supabase/migrations/20261212000600_authenticated_table_grants.sql"), "utf8");
+const contactInsert = readFileSync(join(root, "../../supabase/migrations/20261212000700_contact_service_insert.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -49,6 +50,11 @@ describe("ZAKYRON database security contract", () => {
     expect(tableGrants).toContain("grant select, insert, update on public.human_records to authenticated");
     expect(tableGrants).toContain("grant select, insert on public.consent_grants to authenticated");
     expect(tableGrants).toContain("revoke all on public.archive_items from anon, authenticated");
+  });
+
+  it("lets only the service role store contact inquiries", () => {
+    expect(contactInsert).toContain("grant insert on public.contact_inquiries to service_role");
+    expect(foundation).toContain("revoke all on public.contact_inquiries from anon, authenticated");
   });
 
   it("excludes privileged verification fields from client create types", () => {

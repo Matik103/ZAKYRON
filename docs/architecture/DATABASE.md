@@ -8,6 +8,7 @@
 4. `20261212000400_audit_delete_fix.sql` — corrects the audit trigger's handling of DELETE operations on human records.
 5. `20261212000500_owner_record_boundaries.sql` — one record per owner, immutable record identity, honest date precision, and no self-granted generated likeness.
 6. `20261212000600_authenticated_table_grants.sql` — signed-in table privileges for the private archive. Anonymous access and uploads stay revoked.
+7. `20261212000700_contact_service_insert.sql` — lets the contact function store an inquiry. Anonymous and signed-in clients still have no access.
 
 ## Data domains
 
