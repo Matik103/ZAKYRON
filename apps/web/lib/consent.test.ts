@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { developmentStatus } from "./content";
+import { brandStatement } from "./content";
 import { defaultConsent, setConsent } from "./consent";
 
-describe("public preview content", () => {
-  it("describes the institution as in development, without an operating service", () => {
-    expect(developmentStatus).toContain("in development");
-    expect(developmentStatus).toContain("not yet an operating archive");
-    expect(developmentStatus).not.toMatch(/\d|%|sample person|dataset is connected/i);
+describe("public brand language", () => {
+  it("uses the approved ZAKYRON mission language", () => {
+    expect(brandStatement).toContain("Every life is part of humanity's story");
+    expect(brandStatement).toContain("protect the future");
+    expect(brandStatement).not.toMatch(/in development|sample person|placeholder|mock data/i);
   });
 });
 

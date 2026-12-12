@@ -2,71 +2,66 @@
 
 **Every life is part of humanity's story.**
 
-ZAKYRON is a proposed global human archive and human-development intelligence institution. Its intended mission is to help preserve human histories and contributions, understand how people live and die, and support better decisions that protect future generations.
+ZAKYRON is a global human archive and human-development intelligence initiative. Its mission is to preserve human histories and contributions, understand how people live and die, and help make that knowledge useful in protecting future generations.
 
-## Status
+## The institution
 
-`main` is the integration branch. The product specification is [Blueprint v0.1](docs/product/PRD.md). The implementation order is the [build plan](docs/product/BUILD-PLAN.md).
+ZAKYRON connects three responsibilities:
 
-The public website is implemented as an editorial and design preview in `apps/web`. The archive, Human Atlas data, and research environment remain proposed capabilities: there are no live personal records, connected population or mortality datasets, researcher accounts, or institutional services. Legal, scientific, medical, and governance statements in this repository are proposals until reviewed and formally adopted. ZAKYRON is a working name; trademark clearance remains outstanding.
+- **Remember humanity:** preserve individual histories, stories, knowledge, and contributions with dignity.
+- **Understand humanity:** study population change, mortality, longevity, health inequalities, and the quality of the records behind those insights.
+- **Help protect humanity:** make reliable evidence more accessible to researchers, communities, and institutions working to reduce preventable suffering.
 
-## Product ecosystem (proposed)
+The public website is live. The wider platform is being prepared in stages, with separate safeguards for the Human Archive, Human Atlas data, and research access. A live website must not be confused with a claim that every archive or research capability is already operational.
 
-Three experiences, specified in the PRD:
+## Product ecosystem
 
-- **Public ZAKYRON:** institutional website and the public Human Atlas.
-- **ZAKYRON Archive:** private individual and family records, timelines, stories, media, and permissions.
-- **ZAKYRON Intelligence:** mortality research, longevity, and other approved aggregate analysis.
+- **Public ZAKYRON:** institutional website, Human Atlas, research mission, methodology, governance, and contact.
+- **ZAKYRON Archive:** private individual and family records, timelines, stories, media, and granular permissions.
+- **ZAKYRON Intelligence:** mortality, longevity, population, and other approved aggregate analysis.
 
-Digital legacy is an optional later layer, not the public purpose. These capabilities are proposals, not claims that the services currently exist.
+Digital legacy is an optional later layer, not the public purpose. Personal memories are not commodities. An AI-generated representation is never a person's consciousness or proof of survival after death.
 
 ## Foundational principles
 
 Human dignity; informed and granular consent; privacy by design; data minimisation; truthful provenance; scientific integrity; inclusion; accountability; correction and contestability; secure preservation; and intergenerational stewardship.
 
-No sale of personal memories or identity records is an intended operating principle. No public identification or exact personal location is the default. AI-generated representations must never be described as the person's consciousness or as proof that a person survives death.
+No public identification or exact personal location is the default. Missing data is not evidence that a person did not exist. Estimates are labelled as estimates. A death report is not a verified death.
 
 ## Proposed technology direction
 
 - Web: Next.js, React, TypeScript
 - Mobile: Expo and React Native
 - Data: PostgreSQL and Supabase, with Row Level Security and PostGIS where appropriate
-- UI: Tailwind CSS and shadcn/ui
-- Hosting: Vercel (subject to deployment review)
+- UI: Tailwind CSS
+- Hosting: Vercel, subject to deployment review
 - Tests: Vitest and Playwright
-
-The stack is provisional. Security, legal, research, residency, and operating requirements must inform final decisions.
 
 ## Repository map
 
-Start with the [product requirements](docs/product/PRD.md) and the [build plan](docs/product/BUILD-PLAN.md).
+Start with the [product requirements](docs/product/PRD.md) and [build plan](docs/product/BUILD-PLAN.md). The [database foundation](docs/architecture/DATABASE.md) describes the initial schema, access boundaries, and deployment gates.
 
 Supporting documents: [founding charter](docs/vision/FOUNDING-CHARTER.md), [product overview](docs/product/PRODUCT-OVERVIEW.md), [system architecture](docs/architecture/SYSTEM-ARCHITECTURE.md), [decision register](docs/architecture/DECISIONS.md), [engineering roadmap](docs/architecture/ENGINEERING-ROADMAP.md), [security foundations](docs/security/SECURITY-FOUNDATIONS.md), [privacy principles](docs/privacy/PRIVACY-PRINCIPLES.md), and [governance](docs/governance/INSTITUTIONAL-GOVERNANCE.md).
 
-The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron-working-emblem.png). It is a visual reference, not a cleared trademark.
+The working emblem is [docs/brand/zakyron-working-emblem.png](docs/brand/zakyron-working-emblem.png). It is a visual asset; trademark clearance remains a separate legal task.
 
 ## Development status
 
-The current web application is an editorial preview. It communicates the proposed institution and its safeguards; it does not create accounts, store personal records, verify births or deaths, or provide live research results. The Human Atlas and Mortality Observatory do not yet have connected datasets.
+The public website is live. The current backend milestone establishes a protected database foundation and a public correspondence intake. Personal archive uploads, family access, identity and death verification, health-data collection, and researcher data access remain gated capabilities. They require separate permission models, legal review, security testing, and operating procedures before they can accept real personal data.
 
-The Supabase CLI configuration is local and gitignored. Any future authentication, archive storage, or research processing requires a completed threat model, security review, privacy/legal review, and tested access controls before real personal data is accepted.
-
-No production user records, health data, identity documents, biometrics, or secrets belong in this repository. Do not store personal data in the website preview.
+No production user records, health data, identity documents, biometrics, or secrets belong in this repository.
 
 ## Local development
-
-The Next.js preview is in `apps/web`.
 
 ```bash
 npm install --prefix apps/web
 npm run dev --prefix apps/web
 npm test --prefix apps/web
+npm run lint --prefix apps/web
 npm run build --prefix apps/web
 ```
 
-The current preview does not create accounts or store personal records. Tests cover the public preview content, consent model, and public Supabase configuration validation.
-
-Never commit real credentials, personal records, or health data.
+The Supabase CLI configuration is local and gitignored. Apply migrations only after reviewing the target project and taking a verified backup. See the database deployment guide.
 
 ## Working agreement
 

@@ -1,26 +1,35 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ContactForm } from "@/components/contact-form";
+import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
-  title: "Contact",
-  description: "How to understand ZAKYRON's correspondence while the institution is still being formed.",
+  title: "Contact ZAKYRON",
+  description: "Contact ZAKYRON about research, institutional partnerships, human history, governance, and the work of preserving humanity's story.",
 };
 
 export default function ContactPage() {
   return (
-    <main>
-      <article className="mx-auto max-w-3xl px-6 py-16">
-        <p className="text-sm tracking-[0.14em] text-gold-deep">Contact</p>
-        <h1 className="mt-3 text-4xl text-navy md:text-5xl">Correspondence will open when it can be answered properly.</h1>
-        <p className="mt-5 text-lg leading-relaxed">ZAKYRON does not yet have a public inbox. A message typed into this website would not reach a person, and this page will not pretend that it does. When the institution can receive research, archival, and governance correspondence with care, a real route will be published here.</p>
+    <DocumentPage
+      kicker="Contact ZAKYRON"
+      title="The work of preserving humanity is bigger than any one institution."
+      lede="We welcome thoughtful conversations with researchers, archivists, public institutions, community organisations, technologists, and people who believe that every human life belongs in our shared history."
+    >
+      <p>Humanity's story cannot be preserved by technology alone. It requires people who understand communities, public health, civil registration, history, ethics, data, and the responsibility that comes with holding another person's story. ZAKYRON is building relationships across those fields so that the work is shaped by knowledge and experience from the beginning.</p>
 
-        <h2 className="pt-10 text-2xl text-navy">The conversations that matter</h2>
-        <p>The work will eventually need people who know civil registration and mortality statistics, people who have kept community memory, people who can design oversight that outlasts a founder, and people who can build storage that still opens in fifty years. Those are the conversations worth having. They are not served by a form that stores nothing and replies to no one.</p>
+      <h2 className="pt-4 text-2xl text-navy">Start a conversation</h2>
+      <p>Use the form to introduce yourself and tell us what brings you here. Whether you are exploring a research collaboration, an institutional partnership, contributing archival knowledge, or asking about the mission, your message will help us understand where a meaningful conversation can begin.</p>
+      <ContactForm />
 
-        <h2 className="pt-8 text-2xl text-navy">Until then</h2>
-        <p>The public argument of the institution is on this site. The <Link href="/mission" className="text-navy underline decoration-gold underline-offset-4">mission</Link>, the <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">standard of evidence</Link>, and the <Link href="/governance" className="text-navy underline decoration-gold underline-offset-4">approach to stewardship</Link> are the right places to understand what ZAKYRON intends to become.</p>
-        <p>Please do not send identity documents, health information, or family histories to an address that does not exist. There is nothing here that can hold them safely.</p>
-      </article>
-    </main>
+      <h2 className="pt-10 text-2xl text-navy">The conversations we are especially interested in</h2>
+      <ul className="list-disc space-y-2 pl-6">
+        <li>Population, mortality, longevity, and the quality of health and civil-registration data.</li>
+        <li>Community archives, oral history, cultural memory, and the preservation of ordinary lives.</li>
+        <li>Public-health institutions, universities, libraries, museums, and responsible civil-society partnerships.</li>
+        <li>Privacy engineering, data stewardship, digital preservation, and accountable governance.</li>
+        <li>Ways to make reliable knowledge useful to communities and the people working to protect human life.</li>
+      </ul>
+      <h2 className="pt-4 text-2xl text-navy">A note on privacy</h2>
+      <p>This contact channel is for professional and general correspondence. Please do not submit personal archive material, identity documents, health information, or another person's private history. Those materials require a separate, purpose-built and protected process.</p>
+    </DocumentPage>
   );
 }

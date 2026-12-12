@@ -1,3 +1,3 @@
-/** The single development statement shown in the approved homepage hero. */
-export const developmentStatus =
-  "ZAKYRON is in development. This website explains the proposed institution; it is not yet an operating archive, research service, or population registry.";
+/** Shared public-facing brand language. Never use this file to imply a service is operational. */
+export const brandStatement =
+  "Every life is part of humanity's story. Remembering the past. Understanding the present. Helping protect the future.";

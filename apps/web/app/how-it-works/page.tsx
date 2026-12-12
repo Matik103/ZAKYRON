@@ -2,29 +2,29 @@ import type { Metadata } from "next";
 import { DocumentPage } from "@/components/document-page";
 
 export const metadata: Metadata = {
-  title: "How it works",
-  description: "How the proposed ZAKYRON archive, atlas, and research environment are intended to relate.",
+  title: "How ZAKYRON works",
+  description: "How the Human Archive, Human Atlas, and research responsibilities fit together.",
 };
 
 export default function HowItWorksPage() {
   return (
     <DocumentPage
       kicker="How it works"
-      title="Three connected responsibilities. Separate permissions and safeguards."
-      lede="ZAKYRON is being designed around a personal archive, a public Human Atlas, and a research environment. They share a mission, but they should not share unrestricted access to the same personal information."
+      title="One mission. Three connected responsibilities. Clear boundaries between them."
+      lede="ZAKYRON brings together a personal human archive, a public Human Atlas, and a research environment. They share a purpose, but they do not share unrestricted access to personal information."
     >
-      <h2 className="pt-4 text-2xl text-navy">1. A person controls their archive</h2>
-      <p>A future participant could create a provisional human record and choose whether to preserve life events, stories, documents, photographs, or recordings. A government identity document would not automatically be required to begin. The record would state what is self-reported, reported by another source, institutionally verified, or historically documented.</p>
-      <p>Personal archive content would be private by default. A person would be able to choose an audience for individual items, review permissions, request corrections, and understand the limits of retention and deletion before contributing.</p>
-      <h2 className="pt-4 text-2xl text-navy">2. The Human Atlas presents protected aggregates</h2>
-      <p>The Atlas is intended to bring together population and related indicators from credible public and institutional sources. It would not expose personal names, private stories, precise locations, or individual records. Every published view would explain its source, period, definitions, method, uncertainty, and coverage limitations.</p>
-      <h2 className="pt-4 text-2xl text-navy">3. Research access is separately governed</h2>
-      <p>Researchers would apply for a defined purpose and receive only the minimum approved information needed for that work. Access would be time-limited, logged, reviewed, and separated from personal media and private archive content. Research participation would not be inferred from ordinary archive participation.</p>
-      <h2 className="pt-4 text-2xl text-navy">4. Birth, life, and death information need evidence</h2>
-      <p>Events may be reported by the person, a family member, an institution, or a historical source. Each source and its reliability should be described. A death report must not automatically change a person&apos;s status to deceased; an authorised review and appropriate evidence would be required. ZAKYRON would not issue legal certificates or replace civil authorities.</p>
-      <h2 className="pt-4 text-2xl text-navy">5. Digital legacy is optional</h2>
-      <p>A person could make separate choices about preserving selected original material and allowing designated people to access it later. Any future AI-generated representation would be an entirely separate decision, clearly labelled as generated, and never described as the person&apos;s consciousness or survival.</p>
-      <p>The paths above are the design of the institution. They are not yet open to participation. The pages of this site explain them so the safeguards are visible before any life is asked to enter.</p>
+      <h2 className="pt-4 text-2xl text-navy">The Human Archive: a person's story, held with care</h2>
+      <p>The Human Archive is centred on the person. It is designed to hold a life record, a timeline, stories, documents, photographs, and recordings in a way that respects the individual's choices. A person should be able to begin a provisional record without a government identity document. Evidence and uncertainty are recorded honestly; a missing document is never treated as proof that a life did not exist.</p>
+      <p>Personal material is private by default. Each item has its own audience and permissions. A family relationship does not automatically grant access to another person's history.</p>
+      <h2 className="pt-4 text-2xl text-navy">The Human Atlas: a view of humanity, not a map of individuals</h2>
+      <p>The Atlas brings together population and related indicators from credible public and institutional sources. It is designed to show patterns across places and time while protecting the people represented. It does not expose names, private stories, precise homes, or individual records. Every published view must explain its source, period, definitions, method, uncertainty, and coverage.</p>
+      <h2 className="pt-4 text-2xl text-navy">ZAKYRON Intelligence: research with boundaries</h2>
+      <p>Research is governed by a defined purpose and a reviewed scope. Access should be limited to the minimum information required, time-bound, logged, and subject to safeguards against re-identification. A researcher's institutional affiliation is not permission to inspect private archives.</p>
+      <h2 className="pt-4 text-2xl text-navy">Birth, life, and death require evidence</h2>
+      <p>Information may be reported by an individual, a family member, an institution, or a historical source. The source and evidence class must remain visible. A death report does not automatically change a person's status to deceased. Review and appropriate evidence are required. ZAKYRON does not issue legal certificates or replace civil authorities.</p>
+      <h2 className="pt-4 text-2xl text-navy">Digital legacy is a separate choice</h2>
+      <p>Preserving original material, allowing designated people to access it later, and creating an AI-generated representation are three different decisions. None is implied by ordinary archive participation. Any generated representation must be labelled as generated and must never be described as a person's consciousness or survival.</p>
+      <p>Across every part of the system, the governing idea is the same: a person's life is not a resource to be taken. It is a history entrusted under clear conditions.</p>
     </DocumentPage>
   );
 }

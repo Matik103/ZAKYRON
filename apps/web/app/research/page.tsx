@@ -2,33 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Research",
-  description: "The research responsibilities ZAKYRON intends to accept, and the boundaries around personal memory.",
+  title: "Research and insights",
+  description: "ZAKYRON's research mission: population change, mortality, longevity, and the evidence needed to protect human life.",
 };
 
 export default function ResearchPage() {
   return (
     <main>
       <article className="mx-auto max-w-3xl px-6 py-16">
-        <p className="text-sm tracking-[0.14em] text-gold-deep">Research</p>
+        <p className="text-sm tracking-[0.14em] text-gold-deep">Research and insights</p>
         <h1 className="mt-3 text-4xl text-navy md:text-5xl">Knowledge about humanity has to be earned.</h1>
-        <p className="mt-5 text-lg leading-relaxed">ZAKYRON&apos;s research responsibility is to study how people live, move, age, and die, and to publish that study in a form other people can trust. The work is scientific. It is also moral, because the material is human life.</p>
-
-        <h2 className="pt-10 text-2xl text-navy">What the institution would study</h2>
-        <p>Population change. Mortality and its causes. Longevity. Inequality in health and in the chance of being counted at all. The quality of the records on which those questions depend. These are not separate hobbies. A society that cannot see how its people die is poorly placed to protect the people still living.</p>
-        <p>The first expression of that work is the <Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link>. The public geographic expression is the <Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link>.</p>
-
-        <h2 className="pt-8 text-2xl text-navy">A standard, not a dashboard</h2>
-        <p>Research here is not a login, a chart with no source, or a number offered because a page looked empty. A result, when one exists, should carry its source, its period, its definitions, its uncertainty, and its limits. Methods that cannot be explained should not be published. Findings that cannot survive a correction should not be defended.</p>
-        <p>The <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">methodology</Link> sets that expectation before any figure is allowed to stand.</p>
-
-        <h2 className="pt-8 text-2xl text-navy">Memory and research are not the same door</h2>
-        <p>A person who keeps a private history is not, by that act, a research subject. Names, family stories, voice, photographs, precise locations, and identifiable health records are not a researcher&apos;s starting point. If research use is ever appropriate, it would be a separate decision: a defined purpose, the minimum information that purpose requires, a limited time, a written record of access, and a real chance to say no.</p>
-        <p>Affiliation with a university or a ministry would not be a key. The question is the work, the safeguard, and the person whose life is involved.</p>
-
-        <h2 className="pt-8 text-2xl text-navy">Who the work is for</h2>
-        <p>Researchers, public institutions, communities, and anyone trying to reduce preventable harm. The aim is not to rank countries for spectacle or to assign blame to the dead. It is to make the evidence clear enough that protection can be argued from something sturdier than impression.</p>
-        <p>That work has not opened. There is no application to file and no dataset to receive. The pages here describe the duty, so that the institution is built to meet it.</p>
+        <p className="mt-5 text-lg leading-relaxed">ZAKYRON's research mission is to understand how people live, move, age, and die—and to make that understanding useful to the people working to protect life. The questions are scientific. The responsibility is human.</p>
+        <h2 className="pt-10 text-2xl text-navy">Questions that matter</h2>
+        <p>Population change. Mortality and its causes. Longevity. Inequality in health and in the chance of being counted at all. The quality of the records on which those questions depend. A society that cannot see how its people die is poorly placed to protect the people still living.</p>
+        <p>The <Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link> focuses on patterns of death, longevity, and preventable harm. The <Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link> provides the geographic lens through which population and change can be understood.</p>
+        <h2 className="pt-8 text-2xl text-navy">A standard, not just a dashboard</h2>
+        <p>A chart without a source is not evidence. A number without a definition can mislead. Every research result must carry its source, period, definitions, method, uncertainty, and limitations. Findings must be open to correction and scrutiny.</p>
+        <p>Our <Link href="/methodology" className="text-navy underline decoration-gold underline-offset-4">methodology</Link> sets the standard for evidence and publication.</p>
+        <h2 className="pt-8 text-2xl text-navy">Memory and research are separate</h2>
+        <p>A person who preserves a private history does not thereby become a research subject. Names, family stories, voice, photographs, precise locations, and identifiable health records are not a researcher's starting point. Research requires a separate purpose, lawful basis, appropriate review, minimum necessary information, and safeguards that can be independently examined.</p>
+        <h2 className="pt-8 text-2xl text-navy">Who this work serves</h2>
+        <p>Researchers, public institutions, communities, and people trying to reduce preventable harm. The aim is not to rank countries for spectacle or assign blame to the dead. It is to make evidence clear enough that protection can be argued from something sturdier than impression.</p>
+        <p className="pt-8">Research partnerships and institutional inquiries are welcome through our <Link href="/contact" className="text-navy underline decoration-gold underline-offset-4">contact page</Link>.</p>
       </article>
     </main>
   );
