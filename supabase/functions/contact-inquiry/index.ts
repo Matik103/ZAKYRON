@@ -59,5 +59,50 @@ Deno.serve(async (request) => {
     body: JSON.stringify({ full_name, email, organisation: organisation || null, inquiry_type, message }),
   });
   if (!saved.ok) return responseJson({ error: "We could not save your inquiry. Please try again later." }, 503);
+  await notifyInquiry({ full_name, email, organisation, inquiry_type, message });
   return responseJson({ received: true }, 201);
 });
+
+const inquiryLabels: Record<string, string> = {
+  general: "General correspondence",
+  research: "Research and scientific collaboration",
+  institutional: "Institutional partnership",
+  archive: "Human archive and community history",
+  governance: "Governance, ethics, and stewardship",
+  media: "Media and speaking",
+};
+
+async function notifyInquiry(inquiry: {
+  full_name: string;
+  email: string;
+  organisation: string;
+  inquiry_type: string;
+  message: string;
+}) {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
+  if (!apiKey) {
+    console.error("Contact notification skipped because the mail key is not configured.");
+    return;
+  }
+  const from = Deno.env.get("RESEND_FROM") ?? "ZAKYRON <notifications@zakyron.org>";
+  const topic = inquiryLabels[inquiry.inquiry_type] ?? inquiry.inquiry_type;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: ["contact@zakyron.org"],
+      reply_to: inquiry.email,
+      subject: `New inquiry: ${topic}`,
+      text: [
+        `Name: ${inquiry.full_name}`,
+        `Email: ${inquiry.email}`,
+        `Organisation: ${inquiry.organisation || "Not provided"}`,
+        `Topic: ${topic}`,
+        "",
+        inquiry.message,
+      ].join("\n"),
+    }),
+  }).catch(() => null);
+  if (!response?.ok) console.error("Contact notification could not be sent.", response?.status ?? "network");
+}
