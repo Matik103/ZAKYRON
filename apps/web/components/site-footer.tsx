@@ -1,10 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import { footerNavigation } from "@/lib/site-nav";
+
+const groups = [
+  ["Explore", footerNavigation.explore],
+  ["Institution", footerNavigation.institution],
+  ["Policies", footerNavigation.policies],
+  ["Connect", footerNavigation.connect],
+] as const;
 
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line bg-ivory">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-12 lg:grid-cols-[minmax(16rem,1.15fr)_minmax(0,3fr)]">
         <div>
           <Link href="/" className="inline-flex items-center gap-3" aria-label="ZAKYRON home">
             <Image src="/emblem.png" alt="" width={48} height={48} className="h-12 w-12 rounded-full object-contain" />
@@ -13,32 +21,28 @@ export function SiteFooter() {
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink">Remembering the past. Understanding the present. Helping protect the future.</p>
           <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate">A global human archive and human-development intelligence institution, guided by dignity, evidence, and intergenerational stewardship.</p>
         </div>
-        <div>
-          <p className="text-sm text-gold-deep">Institution</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/mission" className="hover:underline">Mission</Link></li>
-            <li><Link href="/how-it-works" className="hover:underline">How it works</Link></li>
-            <li><Link href="/about" className="hover:underline">About ZAKYRON</Link></li>
-            <li><Link href="/governance" className="hover:underline">Governance</Link></li>
-            <li><Link href="/privacy" className="hover:underline">Privacy and trust</Link></li>
-            <li><Link href="/contact" className="hover:underline">Contact</Link></li>
-          </ul>
-        </div>
-        <div>
-          <p className="text-sm text-gold-deep">Explore the work</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/atlas" className="hover:underline">Human Atlas</Link></li>
-            <li><Link href="/research" className="hover:underline">Research and insights</Link></li>
-            <li><Link href="/methodology" className="hover:underline">Methodology</Link></li>
-            <li><Link href="/research/mortality" className="hover:underline">Mortality Observatory</Link></li>
-            <li><Link href="/archive" className="hover:underline">Human Archive principles</Link></li>
-          </ul>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+          {groups.map(([title, links]) => (
+            <nav key={title} aria-label={title}>
+              <p className="text-xs tracking-[0.14em] text-gold-deep uppercase">{title}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="text-ink underline-offset-4 transition-colors hover:text-navy hover:underline hover:decoration-gold">{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-5 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
           <p>Every life is part of humanity&apos;s story.</p>
-          <p>© 2026 ZAKYRON</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <a href="https://zakyron.org" className="hover:text-navy hover:underline hover:decoration-gold">zakyron.org</a>
+            <span>© 2026 ZAKYRON</span>
+          </p>
         </div>
       </div>
     </footer>

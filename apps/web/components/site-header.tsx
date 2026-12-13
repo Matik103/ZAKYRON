@@ -3,57 +3,77 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { exploreAtlas, isCurrentPath, primaryNavigation, signIn } from "@/lib/site-nav";
 
-const links = [
-  { href: "/atlas", label: "Human Atlas" },
-  { href: "/research", label: "Research" },
-  { href: "/methodology", label: "Methodology" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/mission", label: "Mission" },
-  { href: "/governance", label: "Governance" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-];
+const linkClass = "text-sm text-ink transition-colors hover:text-navy aria-[current=page]:text-navy aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:underline-offset-8";
+const ctaClass = "inline-flex min-h-11 items-center justify-center bg-navy px-5 text-sm text-ivory transition-colors hover:bg-[#1b344f]";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpenPath(null);
+      menuButton.current?.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-ivory/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3">
+      <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-3">
         <Link href="/" className="flex shrink-0 items-center gap-3 text-navy" aria-label="ZAKYRON home">
           <Image src="/emblem.png" alt="" width={42} height={42} priority className="h-10 w-10 rounded-full object-contain" />
           <span className="font-heading text-lg tracking-[0.12em]">ZAKYRON</span>
         </Link>
-        <nav className="hidden items-center gap-5 xl:flex" aria-label="Primary navigation">
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined} className="text-sm text-ink transition-colors hover:text-navy aria-[current=page]:text-navy aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:underline-offset-8">
+        <nav className="hidden min-w-0 flex-1 items-center gap-6 lg:flex" aria-label="Primary navigation">
+          {primaryNavigation.map((link) => (
+            <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined} className={linkClass}>
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-3 xl:flex">
-          <Link href="/archive" className="text-sm text-navy">Human Archive</Link>
-          <Link href="/account/sign-in" className="text-sm text-navy">Sign in</Link>
-          <Link href="/atlas" className="inline-flex min-h-11 items-center bg-navy px-4 text-sm text-ivory transition-colors hover:bg-[#1b344f]">Explore atlas</Link>
+        <div className="ml-auto hidden items-center gap-5 lg:flex">
+          <Link href={signIn.href} aria-current={isCurrentPath(pathname, signIn.href) ? "page" : undefined} className={linkClass}>
+            {signIn.label}
+          </Link>
+          <Link href={exploreAtlas.href} className={ctaClass}>{exploreAtlas.label}</Link>
         </div>
-        <button type="button" className="inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen((value) => !value)}>
+        <button
+          ref={menuButton}
+          type="button"
+          className="ml-auto inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy lg:hidden"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpenPath(open ? null : pathname)}
+        >
           {open ? "Close menu" : "Menu"}
         </button>
       </div>
       {open ? (
-        <nav id="mobile-navigation" className="border-t border-line px-6 py-4 xl:hidden" aria-label="Mobile navigation">
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {links.map((link) => (
+        <nav id={menuId} className="border-t border-line px-6 py-4 lg:hidden" aria-label="Mobile navigation">
+          <ul className="grid gap-1">
+            {primaryNavigation.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined} className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>{link.label}</Link>
+                <Link href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined} className="block min-h-11 py-3 text-navy" onClick={() => setOpenPath(null)}>
+                  {link.label}
+                </Link>
               </li>
             ))}
-            <li><Link href="/archive" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Human Archive</Link></li>
-            <li><Link href="/account/sign-in" className="block min-h-11 py-3 text-navy" onClick={() => setOpen(false)}>Sign in</Link></li>
+            <li>
+              <Link href={signIn.href} className="block min-h-11 py-3 text-navy" onClick={() => setOpenPath(null)}>{signIn.label}</Link>
+            </li>
+            <li className="pt-2">
+              <Link href={exploreAtlas.href} className={`${ctaClass} w-full`} onClick={() => setOpenPath(null)}>{exploreAtlas.label}</Link>
+            </li>
           </ul>
         </nav>
       ) : null}
