@@ -29,20 +29,20 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-ivory/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-3">
-        <Link href="/" className="flex shrink-0 items-center gap-3 text-navy" aria-label="ZAKYRON home">
+      <div className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
+        <Link href="/" className="relative z-10 flex shrink-0 items-center gap-3 text-navy" aria-label="ZAKYRON home">
           <Image src="/emblem.png" alt="" width={42} height={42} priority className="h-10 w-10 rounded-full object-contain" />
           <span className="font-heading text-lg tracking-[0.12em]">ZAKYRON</span>
         </Link>
-        <nav className="hidden min-w-0 flex-1 items-center gap-6 lg:flex" aria-label="Primary navigation">
+        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex" aria-label="Primary navigation">
           {primaryNavigation.map((link) => (
-            <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined} className={linkClass}>
+            <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-5 lg:flex">
-          <Link href={signIn.href} aria-current={isCurrentPath(pathname, signIn.href) ? "page" : undefined} className={linkClass}>
+        <div className="relative z-10 hidden items-center gap-5 lg:flex">
+          <Link href={signIn.href} aria-current={isCurrentPath(pathname, signIn.href) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
             {signIn.label}
           </Link>
           <Link href={exploreAtlas.href} className={ctaClass}>{exploreAtlas.label}</Link>
@@ -50,7 +50,7 @@ export function SiteHeader() {
         <button
           ref={menuButton}
           type="button"
-          className="ml-auto inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy lg:hidden"
+          className="relative z-10 inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy lg:hidden"
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpenPath(open ? null : pathname)}
