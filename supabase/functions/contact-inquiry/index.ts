@@ -13,10 +13,13 @@ async function hmac(value: string, secret: string) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+const productionOrigins = ["https://zakyron.org", "https://www.zakyron.org", "https://zakyron.vercel.app"];
+
 Deno.serve(async (request) => {
   const origin = request.headers.get("origin") ?? "";
-  const allowed = (Deno.env.get("CONTACT_ALLOWED_ORIGINS") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-  if (!allowed.includes(origin)) return responseJson({ error: "This contact channel is not configured for this website." }, 403);
+  const configured = (Deno.env.get("CONTACT_ALLOWED_ORIGINS") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const allowed = new Set([...productionOrigins, ...configured]);
+  if (!allowed.has(origin)) return responseJson({ error: "This contact channel is not configured for this website." }, 403);
   if (request.method !== "POST") return responseJson({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length") ?? "0") > 12000) return responseJson({ error: "Message is too large." }, 413);
 
