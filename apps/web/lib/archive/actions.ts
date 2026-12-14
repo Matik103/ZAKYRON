@@ -195,6 +195,30 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
   return "Your decision was added to the consent history. Earlier decisions remain.";
 }
 
+export async function reviewLifeEvent(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  if (user.app_metadata?.atlas_reviewer !== true) return "Atlas reviewer permission is required.";
+  const eventId = String(formData.get("eventId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  try {
+    if (!eventId || !/^[0-9a-f-]{36}$/i.test(eventId)) throw new InputError("Choose a valid event.");
+    if (!["under_review", "verified", "rejected"].includes(decision)) throw new InputError("Choose a review decision.");
+    const note = requiredLabel(String(formData.get("reviewNote") ?? ""), 2000);
+    if (note.length < 20) throw new InputError("A review note of at least 20 characters is required.");
+    const result = await supabase.rpc("review_life_event", {
+      p_event_id: eventId,
+      p_decision: decision,
+      p_review_note: note,
+    });
+    if (result.error) return "The review decision could not be recorded. Check the event's evidence and review status.";
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The review decision could not be recorded.";
+  }
+  revalidatePath("/archive/review");
+  revalidatePath("/atlas");
+  return "The review decision was recorded. Approved events may appear in the public Atlas only when the privacy threshold is met.";
+}
+
 export async function requestCorrection(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
   try {
