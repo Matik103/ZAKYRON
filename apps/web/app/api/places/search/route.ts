@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { currentUser } from "@/lib/supabase/server";
 
 
 export async function GET(request: NextRequest) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ results: [], error: "Sign in to search for private archive locations." }, { status: 401 });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim();
   if (query.length < 3 || query.length > 120) {
     return NextResponse.json({ results: [], error: "Enter a place name with 3–120 characters." }, { status: 400 });
