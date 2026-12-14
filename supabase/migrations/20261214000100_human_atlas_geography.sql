@@ -32,7 +32,7 @@ alter table public.life_events
 
 create or replace function public.set_life_event_geography()
 returns trigger language plpgsql set search_path = ''
-as $
+as $$
 begin
   if new.location_latitude is null or new.location_longitude is null then
     new.location_geog := null;
@@ -43,7 +43,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists life_events_set_geography on public.life_events;
 create trigger life_events_set_geography
 before insert or update on public.life_events
@@ -173,7 +173,7 @@ $$;
 revoke all on function public.refresh_public_atlas_aggregates() from public, anon, authenticated;
 grant execute on function public.refresh_public_atlas_aggregates() to service_role, authenticated;
 
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -185,7 +185,7 @@ begin
     alter publication supabase_realtime add table public.public_atlas_aggregates;
   end if;
 end;
-$;
+$$;
 
 comment on column public.life_events.location_geog is
   'Private event geography. Never expose through public Atlas endpoints.';
