@@ -7,7 +7,6 @@ export default function HomePage() {
     <main>
       <section className="home-hero relative isolate overflow-hidden bg-navy text-ivory md:min-h-[calc(100svh-5.5rem)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_48%,rgba(75,155,145,0.12),transparent_42%),linear-gradient(115deg,rgba(16,31,50,0.98),rgba(16,31,50,0.9)_55%,rgba(16,31,50,0.98))]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-ivory/15 to-transparent" />
         <div className="relative mx-auto grid max-w-[88rem] items-center gap-3 px-6 py-10 sm:px-8 md:min-h-[calc(100svh-5.5rem)] md:grid-cols-[1.02fr_0.98fr] md:gap-2 md:px-12 md:py-5 lg:py-6">
           <div className="relative z-[2] max-w-[42rem] py-4 md:py-8">
             <div className="flex items-center gap-3">
@@ -24,7 +23,6 @@ export default function HomePage() {
           </div>
           <div className="relative z-[1] mx-auto w-full max-w-[31rem] py-0 md:-my-2 md:translate-x-3 lg:max-w-[34rem]"><EarthGlobe /></div>
         </div>
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       </section>
 
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 sm:px-8 md:grid-cols-2 md:items-center md:gap-16 md:py-24">
