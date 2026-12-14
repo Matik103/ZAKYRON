@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 import { deleteEvent, saveEvent } from "@/lib/archive/actions";
+import { LocationPicker } from "@/components/location-picker";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
 
@@ -14,6 +15,10 @@ export type TimelineEvent = {
   occurredOn: string;
   datePrecision: DatePrecision;
   place: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationKind?: string;
+  locationPrecision?: string;
 };
 
 export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[]; notice?: string }) {
@@ -28,9 +33,9 @@ export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[];
           {events.map((event) => (
             <li key={event.id} className="border border-line bg-white p-4">
               <p className="font-medium text-navy">{event.title}</p>
-              <p className="mt-1 text-sm text-slate">{event.eventType} · {formatStoredDate(event.datePrecision, event.occurredOn || null)}{event.place ? ` · ${event.place}` : ""}</p>
+              <p className="mt-1 text-sm text-slate">{event.eventType === "death_report" ? "Death reported — under review" : event.eventType} · {formatStoredDate(event.datePrecision, event.occurredOn || null)}{event.place ? ` · ${event.place}` : ""}</p>
               {event.description ? <p className="mt-2 text-sm leading-relaxed">{event.description}</p> : null}
-              <p className="mt-2 text-xs text-slate">Self-confirmed · Private</p>
+              <p className="mt-2 text-xs text-slate">{event.eventType === "death_report" ? "Reported · Under review · Private" : "Self-confirmed · Private"}</p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
                 <EventFields action={save} pending={pending} event={event} />
@@ -82,9 +87,13 @@ function EventFields({
       <label className="block text-sm text-navy">Date <span className="text-slate">(empty if unknown)</span>
         <input name="occurredOn" maxLength={10} defaultValue={event?.occurredOn ?? ""} className={field} />
       </label>
-      <label className="block text-sm text-navy">Place label <span className="text-slate">(optional)</span>
-        <input name="place" maxLength={160} defaultValue={event?.place ?? ""} className={field} />
-      </label>
+      <LocationPicker
+        place={event?.place ?? ""}
+        latitude={event?.latitude ?? null}
+        longitude={event?.longitude ?? null}
+        locationKind={event?.locationKind ?? (event?.eventType === "birth" ? "birthplace" : event?.eventType === "death_report" ? "deathplace" : "event_place")}
+        locationPrecision={event?.locationPrecision ?? "city"}
+      />
       <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
   );
