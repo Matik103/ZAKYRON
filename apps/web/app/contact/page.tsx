@@ -14,7 +14,7 @@ export default function ContactPage() {
       title="The work of preserving humanity is bigger than any one institution."
       lede="ZAKYRON welcomes thoughtful correspondence from researchers, archivists, public institutions, community organisations, technologists, and people who believe that every human life belongs in our shared history."
     >
-      <p>Humanity&apos;s story cannot be preserved by technology alone. It requires people who understand communities, public health, civil registration, history, ethics, data, and the responsibility that comes with holding another person&apos;s story. ZAKYRON is building relationships across those fields so that the work is shaped by knowledge and experience from the beginning.</p>
+      <p>Preserving human memory and improving our understanding of human life cannot be accomplished by technology alone. The work needs knowledge of communities, public health, civil registration, history, ethics, research, privacy, and long-term data stewardship.</p>
 
       <h2 className="pt-4 text-2xl text-navy">Start a conversation</h2>
       <p>Introduce yourself and explain the subject of your inquiry. This is an exploratory correspondence channel; submitting an inquiry does not create a formal partnership, research agreement, archive submission, or commitment to provide a service.</p>
@@ -29,7 +29,7 @@ export default function ContactPage() {
         <li>Ways to make reliable knowledge useful to communities and the people working to protect human life.</li>
       </ul>
       <h2 className="pt-4 text-2xl text-navy">A note on privacy</h2>
-      <p>This contact channel is for professional and general correspondence. Please do not submit personal archive material, identity documents, health information, or another person&apos;s private history. Those materials require a separate, purpose-built and protected process.</p>
+      <p>This form is for professional and general correspondence only. Do not submit personal archive material, identity documents, health information, passwords, or another person&apos;s private history. ZAKYRON does not accept those materials through this channel. The form stores inquiries for review; it does not promise a response time or establish a confidential professional relationship.</p>
     </DocumentPage>
   );
 }
