@@ -10,12 +10,14 @@ export function LocationPicker({
   longitude = null,
   locationKind = "event_place",
   locationPrecision = "city",
+  enableCoordinates = false,
 }: {
   place?: string;
   latitude?: number | null;
   longitude?: number | null;
   locationKind?: string;
   locationPrecision?: string;
+  enableCoordinates?: boolean;
 }) {
   const [query, setQuery] = useState(place);
   const [selected, setSelected] = useState<Place | null>(
@@ -62,7 +64,7 @@ export function LocationPicker({
         Place name
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input value={query} onChange={(event) => { setQuery(event.target.value); setSelected(null); }} maxLength={240} placeholder="City, region, or country" className="min-h-12 min-w-0 flex-1 border border-line bg-white px-3 text-ink" />
-          <button type="button" onClick={search} disabled={pending} className="min-h-12 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Searching…" : "Find place"}</button>
+          {enableCoordinates ? <button type="button" onClick={search} disabled={pending} className="min-h-12 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Searching…" : "Find place"}</button> : null}
         </div>
       </label>
       {results.length > 0 ? (
@@ -77,7 +79,7 @@ export function LocationPicker({
         </ul>
       ) : null}
       {message ? <p role="status" className="text-xs leading-relaxed text-slate">{message}</p> : null}
-      {selected ? <p className="text-xs text-teal">Selected geographic point · {selected.lat.toFixed(3)}, {selected.lon.toFixed(3)} (private)</p> : <p className="text-xs text-slate">Choose a search result to attach coordinates. A place label can be saved without coordinates.</p>}
+      {selected ? <p className="text-xs text-teal">Selected geographic point · {selected.lat.toFixed(3)}, {selected.lon.toFixed(3)} (private)</p> : <p className="text-xs text-slate">{enableCoordinates ? "Choose a search result to attach private coordinates. A place label can also be saved without coordinates." : "Place labels are available. Geographic coordinate capture will appear when the Atlas database migration is enabled."}</p>}
       <label className="block text-sm text-navy">What does this place represent?
         <select name="locationKind" defaultValue={locationKind} className="mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink">
           <option value="birthplace">Birthplace</option>
@@ -96,9 +98,11 @@ export function LocationPicker({
         </select>
       </label>
       <input type="hidden" name="place" value={selected?.label ?? query} />
-      <input type="hidden" name="latitude" value={selected?.lat ?? ""} />
-      <input type="hidden" name="longitude" value={selected?.lon ?? ""} />
-      <input type="hidden" name="geocodingProvider" value={selected && selected.id !== "saved" ? "geoapify" : selected ? "geoapify" : ""} />
+      {enableCoordinates ? <>
+        <input type="hidden" name="latitude" value={selected?.lat ?? ""} />
+        <input type="hidden" name="longitude" value={selected?.lon ?? ""} />
+        <input type="hidden" name="geocodingProvider" value={selected ? "geoapify" : ""} />
+      </> : null}
     </fieldset>
   );
 }
