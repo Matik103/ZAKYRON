@@ -13,10 +13,14 @@ const links = [
   { href: "/archive/legacy", label: "Digital legacy" },
 ];
 
-export function ArchiveNav({ atlasReviewer = false }: { atlasReviewer?: boolean }) {
+export function ArchiveNav({ atlasReviewer = false, deathReportingEnabled = false }: { atlasReviewer?: boolean; deathReportingEnabled?: boolean }) {
   const pathname = usePathname();
 
-  const visibleLinks = atlasReviewer ? [...links, { href: "/archive/review", label: "Atlas review" }] : links;
+  const visibleLinks = [
+    ...links,
+    ...(deathReportingEnabled ? [{ href: "/archive/death-report", label: "Report a death" }] : []),
+    ...(atlasReviewer ? [{ href: "/archive/review", label: "Atlas review" }] : []),
+  ];
 
   return (
     <nav aria-label="Archive" className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
