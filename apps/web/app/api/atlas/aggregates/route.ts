@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { publicSupabaseConfig } from "@/lib/supabase/config";
 
-export const dynamic = "force-dynamic";
 
 export async function GET() {
   const config = await publicSupabaseConfig();
