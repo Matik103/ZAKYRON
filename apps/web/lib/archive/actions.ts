@@ -88,6 +88,8 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
       const precision = String(formData.get("locationPrecision") ?? "unknown");
       if (!["birthplace", "deathplace", "residence", "event_place"].includes(kind)) throw new InputError("Choose a valid location type.");
       if (!["exact", "city", "region", "country", "unknown"].includes(precision)) throw new InputError("Choose a valid location precision.");
+      if (precision === "exact" && latitude === null) throw new InputError("Select an exact geographic point before choosing exact precision.");
+      if (precision === "unknown" && latitude !== null) throw new InputError("Choose a known precision for a selected geographic point.");
       row.location_kind = kind;
       row.location_precision = precision;
       row.location_label = place;
