@@ -38,9 +38,7 @@ create table public.death_reports (
   constraint death_reports_geocoder_allowlist
     check (geocoding_provider is null or geocoding_provider in ('geoapify','manual')),
   constraint death_reports_review_note_length
-    check (review_note is null or char_length(review_note) <= 2000),
-  constraint death_reports_geocoder_allowlist
-    check (geocoding_provider is null or geocoding_provider in ('geoapify','manual'))
+    check (review_note is null or char_length(review_note) <= 2000)
 );
 create index death_reports_target_idx on public.death_reports(target_record_id, submitted_at desc);
 create index death_reports_reporter_idx on public.death_reports(reported_by, submitted_at desc);
