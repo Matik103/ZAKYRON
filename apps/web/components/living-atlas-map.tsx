@@ -36,6 +36,32 @@ const CONTINENTS = [
   { name: "Oceania", center: [137, -25] as [number, number], zoom: 1.8 },
 ];
 
+
+function pointInRing(point: [number, number], ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const intersects = yi > point[1] !== yj > point[1]
+      && point[0] < ((xj - xi) * (point[1] - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInCountry(point: [number, number], geometry: GeoJSON.Geometry): boolean {
+  if (geometry.type === "Polygon") {
+    const [outer, ...holes] = geometry.coordinates as number[][][];
+    return Boolean(outer && pointInRing(point, outer) && !holes.some((ring) => pointInRing(point, ring)));
+  }
+  if (geometry.type === "MultiPolygon") {
+    return (geometry.coordinates as number[][][][]).some(([outer, ...holes]) =>
+      Boolean(outer && pointInRing(point, outer) && !holes.some((ring) => pointInRing(point, ring))),
+    );
+  }
+  return false;
+}
+
 function toCollection(data: Aggregate[]): FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -61,7 +87,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedContinent, setSelectedContinent] = useState("");
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
-  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
+  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);\n  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -77,6 +103,18 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
 
   const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => b - a), [data]);
+  const selectedCountrySummary = useMemo(() => {
+    if (!selectedCountryGeometry) return null;
+    const rows = data.filter((item) => {
+      if (selectedYear !== "all" && item.period_year !== Number(selectedYear)) return false;
+      return pointInCountry([item.center_lon, item.center_lat], selectedCountryGeometry);
+    });
+    return {
+      births: rows.filter((item) => item.event_type === "birth").reduce((sum, item) => sum + item.event_count, 0),
+      deaths: rows.filter((item) => item.event_type === "death_report").reduce((sum, item) => sum + item.event_count, 0),
+      cells: rows.length,
+    };
+  }, [data, selectedCountryGeometry, selectedYear]);
 
   const loadAggregates = useCallback(async () => {
     try {
@@ -517,7 +555,22 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                   <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>
                   {selectedCountry?.CONTINENT ? <p>{selectedCountry.CONTINENT}{selectedCountry.ISO_A3 ? ` · ${selectedCountry.ISO_A3}` : ""}</p> : null}
                   <p>{selectedPoint[1].toFixed(4)}° latitude, {selectedPoint[0].toFixed(4)}° longitude</p>
-                  <p className="leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
+                  {selectedCountry && selectedCountrySummary ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="border border-[#D5B77A]/40 bg-[#D5B77A]/10 p-2">
+                        <p className="text-[10px] uppercase tracking-wide text-slate">Birth aggregates</p>
+                        <p className="mt-1 text-lg font-medium text-navy">{selectedCountrySummary.births.toLocaleString()}</p>
+                      </div>
+                      <div className="border border-[#4B9B91]/40 bg-[#4B9B91]/10 p-2">
+                        <p className="text-[10px] uppercase tracking-wide text-slate">Verified deaths</p>
+                        <p className="mt-1 text-lg font-medium text-navy">{selectedCountrySummary.deaths.toLocaleString()}</p>
+                      </div>
+                      <p className="col-span-2 text-[10px] text-slate">{selectedCountrySummary.cells} privacy-protected cells · {selectedYear === "all" ? "All available years" : selectedYear}</p>
+                    </div>
+                  ) : selectedCountry ? (
+                    <p className="mt-2 leading-relaxed">No published ZAKYRON aggregate cells are available for this country and period. This does not mean no births or deaths occurred here.</p>
+                  ) : null}
+                  <p className="mt-2 leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
                 </div>
               ) : <p className="mt-2 text-xs leading-relaxed text-slate">Choose a continent, click a country, search for a place, or click the ocean to select a coordinate.</p>}
             </div>
