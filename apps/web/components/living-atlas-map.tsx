@@ -637,11 +637,25 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                         </div>
                         <p className="mt-1 text-sm font-medium text-navy">{comparisonCountry.name}</p>
                         <p className="text-[10px] text-slate">{comparisonCountry.continent} · {comparisonCountry.period} · {comparisonCountry.cells} protected cells</p>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                          <div className="bg-[#D5B77A]/10 p-2"><p className="text-[9px] text-slate">Births</p><p className="font-data text-sm text-navy">{comparisonCountry.births.toLocaleString()}</p></div>
-                          <div className="bg-[#4B9B91]/10 p-2"><p className="text-[9px] text-slate">Verified deaths</p><p className="font-data text-sm text-navy">{comparisonCountry.deaths.toLocaleString()}</p></div>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <div className="border border-[#D5B77A]/30 p-2">
+                            <p className="text-[9px] uppercase tracking-wide text-slate">Birth aggregates</p>
+                            <p className="mt-1 font-data text-sm text-navy">{comparisonCountry.births.toLocaleString()}</p>
+                            <p className="mt-1 text-[9px] text-slate">Baseline · {comparisonCountry.name}</p>
+                            <p className="mt-2 font-data text-xs text-navy">{selectedCountrySummary.births.toLocaleString()}</p>
+                            <p className="text-[9px] text-slate">Selected · {selectedCountry.ADMIN}</p>
+                            <p className="mt-2 border-t border-line pt-2 text-[10px] text-navy">{selectedCountrySummary.births - comparisonCountry.births > 0 ? "+" : ""}{(selectedCountrySummary.births - comparisonCountry.births).toLocaleString()} difference</p>
+                          </div>
+                          <div className="border border-[#4B9B91]/30 p-2">
+                            <p className="text-[9px] uppercase tracking-wide text-slate">Verified deaths</p>
+                            <p className="mt-1 font-data text-sm text-navy">{comparisonCountry.deaths.toLocaleString()}</p>
+                            <p className="mt-1 text-[9px] text-slate">Baseline · {comparisonCountry.name}</p>
+                            <p className="mt-2 font-data text-xs text-navy">{selectedCountrySummary.deaths.toLocaleString()}</p>
+                            <p className="text-[9px] text-slate">Selected · {selectedCountry.ADMIN}</p>
+                            <p className="mt-2 border-t border-line pt-2 text-[10px] text-navy">{selectedCountrySummary.deaths - comparisonCountry.deaths > 0 ? "+" : ""}{(selectedCountrySummary.deaths - comparisonCountry.deaths).toLocaleString()} difference</p>
+                          </div>
                         </div>
-                        <p className="mt-2 text-[9px] leading-relaxed text-slate">Compare these published totals with {selectedCountry.ADMIN}. Values reflect the selected reference period and available archive coverage, not population rates.</p>
+                        <p className="mt-2 text-[9px] leading-relaxed text-slate">Absolute differences in published archive-event totals only. These figures are not adjusted for population, reporting coverage, or completeness and must not be interpreted as comparative birth or mortality rates.</p>
                       </div>
                     ) : null}
                     </>
