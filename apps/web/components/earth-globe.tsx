@@ -20,7 +20,7 @@ export function EarthGlobe({ compact = false, className = "" }: EarthGlobeProps)
         <div className="earth-atmosphere absolute inset-[-1.5%] rounded-full" />
       </div>
       <div className="earth-caption absolute bottom-[3%] left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/75">
-        NASA BLACK MARBLE · 2016 NIGHTTIME-LIGHT BASELINE
+        ONE HUMAN STORY · MANY GENERATIONS
       </div>
     </div>
   );
