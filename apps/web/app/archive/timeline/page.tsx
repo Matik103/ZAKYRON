@@ -41,7 +41,7 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
   const eventResult = supabase && record
     ? await supabase.from("life_events").select(eventColumns).eq("record_id", record.id).order("occurred_on", { ascending: true, nullsFirst: false })
     : { data: [] };
-  const events = (eventResult.data ?? []) as Array<{
+  const events = (eventResult.data ?? []) as unknown as Array<{
     id: string; event_type: string; title: string; description: string | null;
     occurred_on: string | null; date_precision: string; place_label: string | null;
     location_latitude?: number | null; location_longitude?: number | null;
