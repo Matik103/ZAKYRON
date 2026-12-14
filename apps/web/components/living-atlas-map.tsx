@@ -214,6 +214,21 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         </p>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. Basemap © OpenStreetMap contributors · OpenFreeMap.</p>
+      <details className="mt-4 border-t border-line pt-3 text-sm">
+        <summary className="cursor-pointer text-navy">Data sources and methodology</summary>
+        {data.length ? (
+          <div className="mt-3 space-y-3 text-xs leading-relaxed text-slate">
+            {Array.from(new Map(data.map((item) => [item.source_label + item.methodology, item])).values()).map((item) => (
+              <div key={item.source_label + item.methodology}>
+                <p className="font-medium text-navy">{item.source_label}</p>
+                <p>{item.methodology}</p>
+                <p>Reference years: {Array.from(new Set(data.map((entry) => entry.period_year))).sort((a, b) => a - b).join(", ")}</p>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-3 text-xs leading-relaxed text-slate">No ZAKYRON event aggregates are published. When data is available, this section will identify its source, reference period, aggregation method, and update time. The basemap is © OpenStreetMap contributors / OpenFreeMap.</p>}
+      </details>
+
 
       </> : null}
       {compact ? <p className="earth-caption mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p> : null}
