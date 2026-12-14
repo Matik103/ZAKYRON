@@ -19,7 +19,7 @@ export function SiteFooter() {
             <span className="font-heading text-lg tracking-[0.12em] text-navy">ZAKYRON</span>
           </Link>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink">Remembering the past. Understanding the present. Helping protect the future.</p>
-          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate">A global human archive and human-development intelligence institution, guided by dignity, evidence, and intergenerational stewardship.</p>
+          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate">A developing global human archive and human-development research initiative, guided by dignity, evidence, and responsible stewardship.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
           {groups.map(([title, links]) => (
