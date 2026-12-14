@@ -88,7 +88,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
-  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);
+  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);\n  const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; births: number; deaths: number; cells: number } | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -116,6 +116,25 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       cells: rows.length,
     };
   }, [data, selectedCountryGeometry, selectedYear]);
+
+  const countryHistory = useMemo(() => {
+    if (!selectedCountryGeometry) return [];
+    return years.map((year) => {
+      const rows = data.filter((item) => item.period_year === year && pointInCountry([item.center_lon, item.center_lat], selectedCountryGeometry));
+      return {
+        year,
+        births: rows.filter((item) => item.event_type === "birth").reduce((sum, item) => sum + item.event_count, 0),
+        deaths: rows.filter((item) => item.event_type === "death_report").reduce((sum, item) => sum + item.event_count, 0),
+      };
+    }).sort((a, b) => a.year - b.year);
+  }, [data, selectedCountryGeometry, years]);
+
+  function changeReferenceYear(direction: -1 | 1) {
+    if (!years.length) return;
+    const currentIndex = selectedYear === "all" ? (direction < 0 ? 0 : years.length - 1) : years.indexOf(Number(selectedYear));
+    const nextIndex = Math.max(0, Math.min(years.length - 1, currentIndex + direction));
+    setSelectedYear(String(years[nextIndex]));
+  }
 
   const loadAggregates = useCallback(async () => {
     try {
@@ -546,11 +565,15 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91]" /> Verified death aggregates
                 </label>
               </div>
-              <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Reference year</label>
-              <select id="atlas-year" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)} className="mt-1 min-h-10 w-full border border-line bg-white px-3 text-xs text-ink">
-                <option value="all">All available years</option>
-                {years.map((year) => <option key={year} value={year}>{year}</option>)}
-              </select>
+              <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Historical reference year</label>
+              <div className="mt-1 flex items-center gap-2">
+                <button type="button" onClick={() => changeReferenceYear(-1)} disabled={!years.length || selectedYear === String(years[0])} aria-label="Move to previous year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">←</button>
+                <select id="atlas-year" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)} className="min-h-10 min-w-0 flex-1 border border-line bg-white px-3 text-xs text-ink">
+                  <option value="all">All available years</option>
+                  {years.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+                <button type="button" onClick={() => changeReferenceYear(1)} disabled={!years.length || selectedYear === String(years[years.length - 1])} aria-label="Move to next year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">→</button>
+              </div>
               <p className="mt-3 text-[11px] leading-relaxed text-slate">Gold marks indicate approved birth aggregates. Teal marks indicate verified death aggregates. Markers represent grouped events, never individual people.</p>
             </div>
 
@@ -562,6 +585,26 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                   {selectedCountry?.CONTINENT ? <p>{selectedCountry.CONTINENT}{selectedCountry.ISO_A3 ? ` · ${selectedCountry.ISO_A3}` : ""}</p> : null}
                   <p>{selectedPoint[1].toFixed(4)}° latitude, {selectedPoint[0].toFixed(4)}° longitude</p>
                   {selectedCountry && selectedCountrySummary ? (
+                    <>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[10px] uppercase tracking-[0.12em] text-gold-deep">Country record history</p>
+                      <button type="button" onClick={() => setComparisonCountry({ name: selectedCountry.ADMIN ?? "Selected country", continent: selectedCountry.CONTINENT ?? "", ...selectedCountrySummary })} className="min-h-8 border border-[#D5B77A]/60 px-2 text-[10px] text-navy hover:bg-[#D5B77A]/10">Set comparison baseline</button>
+                    </div>
+                    {countryHistory.length ? (
+                      <div className="mt-2 space-y-2" aria-label="Historical aggregate trend">
+                        {countryHistory.map((row) => {
+                          const max = Math.max(1, ...countryHistory.map((item) => Math.max(item.births, item.deaths)));
+                          return <div key={row.year} className="grid grid-cols-[2.5rem_1fr] items-center gap-2">
+                            <span className="font-data text-[10px] text-slate">{row.year}</span>
+                            <div className="space-y-1">
+                              <div className="h-1.5 overflow-hidden rounded-full bg-[#D5B77A]/15"><div className="h-full rounded-full bg-[#B9924E]" style={{ width: `${(row.births / max) * 100}%` }} /></div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-[#4B9B91]/15"><div className="h-full rounded-full bg-[#4B9B91]" style={{ width: `${(row.deaths / max) * 100}%` }} /></div>
+                            </div>
+                          </div>;
+                        })}
+                        <p className="text-[9px] text-slate">Gold: births · Teal: verified deaths. Bar lengths share one scale.</p>
+                      </div>
+                    ) : <p className="mt-2 text-xs text-slate">No historical aggregate series is available for this country.</p>}
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div className="border border-[#D5B77A]/40 bg-[#D5B77A]/10 p-2">
                         <p className="text-[10px] uppercase tracking-wide text-slate">Birth aggregates</p>
@@ -573,6 +616,22 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                       </div>
                       <p className="col-span-2 text-[10px] text-slate">{selectedCountrySummary.cells} privacy-protected cells · {selectedYear === "all" ? "All available years" : selectedYear}</p>
                     </div>
+                    {comparisonCountry ? (
+                      <div className="col-span-2 mt-3 border-t border-line pt-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] uppercase tracking-[0.12em] text-gold-deep">Country comparison baseline</p>
+                          <button type="button" onClick={() => setComparisonCountry(null)} className="text-[10px] text-slate underline">Clear</button>
+                        </div>
+                        <p className="mt-1 text-sm font-medium text-navy">{comparisonCountry.name}</p>
+                        <p className="text-[10px] text-slate">{comparisonCountry.continent} · {comparisonCountry.cells} protected cells</p>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <div className="bg-[#D5B77A]/10 p-2"><p className="text-[9px] text-slate">Births</p><p className="font-data text-sm text-navy">{comparisonCountry.births.toLocaleString()}</p></div>
+                          <div className="bg-[#4B9B91]/10 p-2"><p className="text-[9px] text-slate">Verified deaths</p><p className="font-data text-sm text-navy">{comparisonCountry.deaths.toLocaleString()}</p></div>
+                        </div>
+                        <p className="mt-2 text-[9px] leading-relaxed text-slate">Compare these published totals with {selectedCountry.ADMIN}. Values reflect the selected reference period and available archive coverage, not population rates.</p>
+                      </div>
+                    ) : null}
+                    </>
                   ) : selectedCountry ? (
                     <p className="mt-2 leading-relaxed">No published ZAKYRON aggregate cells are available for this country and period. This does not mean no births or deaths occurred here.</p>
                   ) : null}
