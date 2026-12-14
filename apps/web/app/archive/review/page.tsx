@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { ReviewEventForm } from "@/components/review-event-form";
 import { ReviewDeathReportForm } from "@/components/review-death-report-form";
 
 export const metadata: Metadata = { title: "Atlas event review" };
 
-export default async function AtlasReviewPage() {
+export default function AtlasReviewPage() {
+  return <Suspense fallback={<p className="text-sm">Loading restricted review queue…</p>}><AtlasReviewSession /></Suspense>;
+}
+
+async function AtlasReviewSession() {
   const user = await currentUser();
   if (!user || user.app_metadata?.atlas_reviewer !== true) notFound();
   const supabase = await createSupabaseServerClient();
