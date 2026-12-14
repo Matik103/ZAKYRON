@@ -143,6 +143,16 @@ begin
     raise exception 'Enter a plausible death date';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+  insert into public.death_report_attempts(reporter_user_id) values (auth.uid());
+  select count(*) into v_recent_count
+  from public.death_report_attempts
+  where reporter_user_id = auth.uid()
+    and attempted_at > now() - interval '24 hours';
+  if v_recent_count > 10 then
+    return 'The daily report limit has been reached. Please try again later.';
+  end if;
+
   select id, owner_user_id into v_record_id, v_owner_id
   from public.human_records
   where record_code = p_record_code
@@ -152,15 +162,6 @@ begin
   -- account-enumeration oracle. A subject's own account cannot report its death.
   if v_record_id is null or v_owner_id = auth.uid() then
     return 'If a matching eligible record exists, the report has been received for review.';
-  end if;
-
-  insert into public.death_report_attempts(reporter_user_id) values (auth.uid());
-  select count(*) into v_recent_count
-  from public.death_report_attempts
-  where reporter_user_id = auth.uid()
-    and attempted_at > now() - interval '24 hours';
-  if v_recent_count > 10 then
-    return 'The daily report limit has been reached. Please try again later.';
   end if;
 
   insert into public.death_reports (
@@ -246,12 +247,7 @@ begin
       v_report.location_latitude, v_report.location_longitude, v_report.geocoding_provider,
       'verified', now(), auth.uid(), trim(p_review_note),
       'private',
-      case v_report.source_type
-        when 'institutional_record' then 'institutionally_verified'::public.record_evidence_class
-        when 'document' then 'historically_documented'::public.record_evidence_class
-        when 'historical_source' then 'historically_documented'::public.record_evidence_class
-        else 'self_confirmed'::public.record_evidence_class
-      end,
+      'provisional'::public.record_evidence_class,
       v_report.reported_by
     ) returning id into v_event_id;
 
