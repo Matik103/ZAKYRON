@@ -33,11 +33,12 @@ Proposed decisions only. Record context, alternatives, consequences, owner, and 
 - **Consequence:** Documents and early UI may show the working name. Brand registration and public launch wait.
 - **Review:** Trademark opinion and registrar confirmation. Detail is in the PRD naming section.
 
-## ADR-006 — Public lights are aggregates
-- **Status:** Proposed
-- **Decision:** The public globe shows anonymous population patterns. Persistent individual identity stays in the private archive.
-- **Consequence:** The first atlas must not render one light per identifiable person.
-- **Review:** If a later memorial layer is proposed, it needs its own consent design.
+## ADR-006 — Living Globe: beginnings, continuity, and remembrance
+- **Status:** Selected product direction; implementation and release gates remain open
+- **Context:** The founder wants the globe to express both the beginning of life and the ending of life, while preserving the original privacy boundary.
+- **Decision:** The public globe shows anonymous, privacy-protected aggregates. Approved birth events create a warm gold emergence pulse. Authoritatively verified death events transition the corresponding aggregate representation into a persistent remembrance state; lights are never deleted as if the life had no history. Living population, births, and verified deaths remain distinguishable measures. A new archive account or a record for an already-living person is not a birth.
+- **Consequence:** No public one-light-per-person rendering. Individual identity and evidence remain private. Public event effects pass through a restricted event ledger and a privacy-reviewed aggregate projection. Any identifiable memorial is a separate, explicit opt-in experience with separate legal, consent, and governance review.
+- **Review:** Before public release, approve evidence authority, geographic/time aggregation, suppression thresholds, dataset licences, provenance, and API isolation. See [LIVING-GLOBE.md](LIVING-GLOBE.md).
 
 ## ADR-007 — Provisional records without government ID
 - **Status:** Proposed
