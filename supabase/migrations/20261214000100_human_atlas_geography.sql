@@ -10,6 +10,8 @@ alter table public.life_events
   add column if not exists location_precision text not null default 'unknown'
     check (location_precision in ('exact','city','region','country','unknown')),
   add column if not exists location_label text,
+  add column if not exists location_latitude double precision,
+  add column if not exists location_longitude double precision,
   add column if not exists location_geog extensions.geography(Point,4326),
   add column if not exists geocoding_provider text,
   add column if not exists verification_status text not null default 'unreviewed'
@@ -24,7 +26,29 @@ alter table public.life_events
   add constraint life_events_review_note_length
     check (review_note is null or char_length(review_note) <= 2000),
   add constraint life_events_geocoder_allowlist
-    check (geocoding_provider is null or geocoding_provider in ('geoapify','manual'));
+    check (geocoding_provider is null or geocoding_provider in ('geoapify','manual')),
+  add constraint life_events_location_coordinate_pair
+    check ((location_latitude is null and location_longitude is null) or (location_latitude between -90 and 90 and location_longitude between -180 and 180));
+
+create or replace function public.set_life_event_geography()
+returns trigger language plpgsql set search_path = ''
+as $
+begin
+  if new.location_latitude is null or new.location_longitude is null then
+    new.location_geog := null;
+  else
+    new.location_geog := extensions.ST_SetSRID(
+      extensions.ST_MakePoint(new.location_longitude, new.location_latitude), 4326
+    )::extensions.geography;
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists life_events_set_geography on public.life_events;
+create trigger life_events_set_geography
+before insert or update of location_latitude, location_longitude on public.life_events
+for each row execute function public.set_life_event_geography();
+revoke all on function public.set_life_event_geography() from public, anon, authenticated;
 
 create index if not exists life_events_location_geog_idx
   on public.life_events using gist (location_geog);
