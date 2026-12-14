@@ -21,7 +21,7 @@ export default function TermsPage() {
       <h2 className="pt-4 text-2xl text-navy">Your responsibility</h2>
       <p>Do not submit another person&apos;s private history, health information, or identity documents through account registration or the contact form. Keep the password to yourself. The sign-in service stores the credential. ZAKYRON does not copy it into an archive table.</p>
       <h2 className="pt-4 text-2xl text-navy">Use the service responsibly</h2>
-      <p>Use only an account you are authorised to control. Do not attempt to access another person's account or records, interfere with the website, bypass access controls, submit malicious code, or use the service to violate another person's rights. Do not submit material you do not have permission to provide.</p>
+      <p>Use only an account you are authorised to control. Do not attempt to access another person&apos;s account or records, interfere with the website, bypass access controls, submit malicious code, or use the service to violate another person&apos;s rights. Do not submit material you do not have permission to provide.</p>
       <h2 className="pt-4 text-2xl text-navy">What the service does not provide</h2>
       <p>ZAKYRON is not a civil registry, medical service, emergency service, or authority that determines legal identity or certifies births and deaths. The public website explains the initiative and its developing work. Archive capabilities are limited to the functions actually made available in the signed-in service. Photographs, recordings, health information, family access, and generated likenesses are not accepted through registration.</p>
       <h2 className="pt-4 text-2xl text-navy">Changes and service limitations</h2>
