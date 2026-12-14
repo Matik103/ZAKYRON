@@ -37,6 +37,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapInstance | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const [data, setData] = useState<Aggregate[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [showBirths, setShowBirths] = useState(true);
@@ -63,6 +64,14 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   }, [loadAggregates]);
 
   useEffect(() => {
+    const stylesheetId = "maplibre-gl-stylesheet";
+    if (!document.getElementById(stylesheetId)) {
+      const link = document.createElement("link");
+      link.id = stylesheetId;
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css";
+      document.head.appendChild(link);
+    }
     if (!scriptReady || !container.current || !window.maplibregl || map.current) return;
     const instance = new window.maplibregl.Map({
       container: container.current,
@@ -110,8 +119,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           "circle-stroke-opacity": 0.65,
         },
       });
+      setMapLoaded(true);
     });
-    return () => { instance.remove(); map.current = null; };
+    return () => { instance.remove(); map.current = null; setMapLoaded(false); };
   }, [scriptReady]);
 
   useEffect(() => {
@@ -125,13 +135,13 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         properties: { event_type: item.event_type, event_count: item.event_count, period_year: item.period_year },
       })),
     });
-  }, [data, scriptReady]);
+  }, [data, mapLoaded]);
 
   useEffect(() => {
     if (!map.current) return;
     map.current.setLayoutProperty("zakyron-birth-cells", "visibility", showBirths ? "visible" : "none");
     map.current.setLayoutProperty("zakyron-death-cells", "visibility", showDeaths ? "visible" : "none");
-  }, [showBirths, showDeaths, data, scriptReady]);
+  }, [showBirths, showDeaths, data, mapLoaded]);
 
   const onReady = useCallback(() => setScriptReady(true), []);
   const count = data.reduce((sum, item) => sum + item.event_count, 0);
@@ -143,7 +153,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         strategy="afterInteractive"
         onReady={onReady}
       />
-      <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" />
+      
       <div className={`relative isolate overflow-hidden rounded-sm border border-white/10 bg-[#071321] ${compact ? "h-[21rem] sm:h-[25rem]" : "h-[30rem] md:h-[42rem]"}`}>
         <div ref={container} className="absolute inset-0" aria-label="Interactive globe showing privacy-protected ZAKYRON birth and death event aggregates" />
         {status === "ready" && data.length === 0 ? (
@@ -172,6 +182,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         </p>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. Basemap © OpenStreetMap contributors · OpenFreeMap.</p>
+      {compact ? <p className="earth-caption mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p> : null}
     </section>
   );
 }
