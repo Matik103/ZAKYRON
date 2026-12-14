@@ -124,8 +124,9 @@ as $$
 declare
   v_rows integer;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
-    raise exception 'Only the authorised aggregation service may publish Atlas aggregates';
+  if coalesce(auth.role(), '') <> 'service_role'
+     and coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true' then
+    raise exception 'Only an authorised Atlas reviewer or service may publish aggregates';
   end if;
 
   delete from public.public_atlas_aggregates;
@@ -170,7 +171,7 @@ begin
 end;
 $$;
 revoke all on function public.refresh_public_atlas_aggregates() from public, anon, authenticated;
-grant execute on function public.refresh_public_atlas_aggregates() to service_role;
+grant execute on function public.refresh_public_atlas_aggregates() to service_role, authenticated;
 
 do $
 begin
