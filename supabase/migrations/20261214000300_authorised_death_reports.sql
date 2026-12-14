@@ -35,6 +35,8 @@ create table public.death_reports (
     check (evidence_reference is null or char_length(evidence_reference) <= 500),
   constraint death_reports_place_length
     check (place_label is null or char_length(place_label) <= 240),
+  constraint death_reports_geocoder_allowlist
+    check (geocoding_provider is null or geocoding_provider in ('geoapify','manual')),
   constraint death_reports_review_note_length
     check (review_note is null or char_length(review_note) <= 2000),
   constraint death_reports_geocoder_allowlist
@@ -139,8 +141,8 @@ begin
   if p_date_precision <> 'unknown' and p_occurred_on is null and p_date_precision <> 'approximate' then
     raise exception 'The selected date precision requires a date';
   end if;
-  if p_occurred_on is not null and p_occurred_on > current_date then
-    raise exception 'A death date cannot be in the future';
+  if p_occurred_on is not null and (p_occurred_on > current_date or p_occurred_on < date '1800-01-01') then
+    raise exception 'Enter a plausible death date';
   end if;
 
   select id, owner_user_id into v_record_id, v_owner_id
