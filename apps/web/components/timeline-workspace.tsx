@@ -21,7 +21,7 @@ export type TimelineEvent = {
   locationPrecision?: string;
 };
 
-export function TimelineWorkspace({ events, notice, allowDeathReports }: { events: TimelineEvent[]; notice?: string; allowDeathReports: boolean }) {
+export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoordinates }: { events: TimelineEvent[]; notice?: string; allowDeathReports: boolean; enableCoordinates: boolean }) {
   const [message, save, pending] = useActionState(saveEvent, "");
   return (
     <section className="mt-10 max-w-2xl border-t border-line pt-8">
@@ -96,6 +96,7 @@ function EventFields({
         longitude={event?.longitude ?? null}
         locationKind={event?.locationKind ?? (event?.eventType === "birth" ? "birthplace" : event?.eventType === "death_report" ? "deathplace" : "event_place")}
         locationPrecision={event?.locationPrecision ?? "city"}
+        enableCoordinates={enableCoordinates}
       />
       <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
