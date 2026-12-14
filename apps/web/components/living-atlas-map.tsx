@@ -22,7 +22,7 @@ type FeatureCollection = {
   type: "FeatureCollection";
   features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { event_type: string; event_count: number; period_year: number } }>;
 };
-type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };
+type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };\ntype CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string };\ntype CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const CONTINENTS = [
@@ -58,7 +58,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [selectedContinent, setSelectedContinent] = useState("");
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
-  const [selectedLabel, setSelectedLabel] = useState("");
+  const [selectedLabel, setSelectedLabel] = useState("");\n  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -170,6 +170,22 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           instance.resize();
           instance.setSky(earthSky);
           instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: toCollection(dataRef.current) });
+          instance.addSource("zakyron-countries", {
+            type: "geojson",
+            data: "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+            promoteId: "ADM0_A3",
+          });
+          instance.addLayer({
+            id: "zakyron-country-fill", type: "fill", source: "zakyron-countries",
+            paint: {
+              "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#D5B77A", "#DCE6E8"],
+              "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.2, 0.025],
+            },
+          });
+          instance.addLayer({
+            id: "zakyron-country-borders", type: "line", source: "zakyron-countries",
+            paint: { "line-color": "#D5B77A", "line-opacity": 0.48, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 0.8, 6, 1.15] },
+          });
           instance.addLayer({
             id: "zakyron-birth-cells", type: "circle", source: "zakyron-atlas-aggregates",
             filter: ["all", ["==", ["get", "event_type"], "birth"]],
@@ -220,6 +236,28 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               `<div class="atlas-popup-content"><strong>${type === "birth" ? "Birth records" : "Verified death records"}</strong><p>${count.toLocaleString()} approved events in this protected geographic cell.</p><span>Reference year: ${year}</span><small>Aggregated data only. No individual records are displayed.</small></div>`,
             ).addTo(instance);
           };
+          instance.on("click", "zakyron-country-fill", (event) => {
+            const feature = event.features?.[0] as CountryFeature | undefined;
+            const properties = feature?.properties;
+            if (!feature || !properties?.ADMIN || feature.id === undefined) return;
+            const previous = instance.getFeatureState({ source: "zakyron-countries", id: (instance as unknown as { __selectedCountryId?: string | number }).__selectedCountryId });
+            void previous;
+            const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
+            if (mapWithSelection.__selectedCountryId !== undefined) {
+              instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+            }
+            mapWithSelection.__selectedCountryId = feature.id;
+            instance.setFeatureState({ source: "zakyron-countries", id: feature.id }, { selected: true });
+            setSelectedCountry(properties);
+            setSelectedContinent(properties.CONTINENT ?? "");
+            setSelectedLabel(properties.ADMIN);
+            setSelectedPoint([event.lngLat.lng, event.lngLat.lat]);
+            popup.current?.setLngLat(event.lngLat).setHTML(
+              `<div class="atlas-popup-content"><strong>${String(properties.ADMIN).replace(/[&<>"]/g, "")}</strong><p>${String(properties.CONTINENT ?? "World region")}</p><small>Country boundary reference from Natural Earth. No ZAKYRON person-level records are shown.</small></div>`,
+            ).addTo(instance);
+          });
+          instance.on("mouseenter", "zakyron-country-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
+          instance.on("mouseleave", "zakyron-country-fill", () => { instance.getCanvas().style.cursor = ""; });
           instance.on("click", "zakyron-birth-cells", (event) => showAggregate(event, "birth"));
           instance.on("click", "zakyron-death-cells", (event) => showAggregate(event, "death_report"));
           instance.on("mouseenter", "zakyron-birth-cells", () => { instance.getCanvas().style.cursor = "pointer"; });
@@ -228,7 +266,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           instance.on("mouseleave", "zakyron-death-cells", () => { instance.getCanvas().style.cursor = ""; });
 
           instance.on("click", (event: MapMouseEvent) => {
-            const hits = instance.queryRenderedFeatures(event.point, { layers: ["zakyron-birth-cells", "zakyron-death-cells"] });
+            const hits = instance.queryRenderedFeatures(event.point, { layers: ["zakyron-country-fill", "zakyron-birth-cells", "zakyron-death-cells"] });
             if (hits.length) return;
             const coordinates: [number, number] = [Number(event.lngLat.lng.toFixed(5)), Number(event.lngLat.lat.toFixed(5))];
             setSelectedPoint(coordinates);
@@ -386,7 +424,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           </div>
           {!compact && mode === "map" ? (
             <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-sm border border-white/10 bg-[#101F32]/85 px-3 py-2 text-[11px] text-[#F5F1E8]/80 backdrop-blur">
-              Drag to explore <span className="px-1 text-[#D5B77A]">·</span> Scroll to zoom <span className="px-1 text-[#D5B77A]">·</span> Click to select
+              Drag to explore <span className="px-1 text-[#D5B77A]">·</span> Scroll to zoom <span className="px-1 text-[#D5B77A]">·</span> Select a country
             </div>
           ) : null}
         </div>
@@ -448,11 +486,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <p className="text-sm font-medium text-navy">Selected area</p>
               {selectedPoint ? (
                 <div className="mt-2 space-y-1 text-xs text-slate">
-                  <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>
+                  <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>\n                  {selectedCountry?.CONTINENT ? <p>{selectedCountry.CONTINENT}{selectedCountry.ISO_A3 ? ` · ${selectedCountry.ISO_A3}` : ""}</p> : null}
                   <p>{selectedPoint[1].toFixed(4)}° latitude, {selectedPoint[0].toFixed(4)}° longitude</p>
                   <p className="leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
                 </div>
-              ) : <p className="mt-2 text-xs leading-relaxed text-slate">Choose a continent, search for a place, or click anywhere on the globe to select a location.</p>}
+              ) : <p className="mt-2 text-xs leading-relaxed text-slate">Choose a continent, click a country, search for a place, or click the ocean to select a coordinate.</p>}
             </div>
           </aside>
         ) : null}
@@ -470,7 +508,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           {sourcesOpen ? <div className="mt-3 border border-line bg-white/70 p-4 text-xs leading-relaxed text-slate">
             <p>{sourceNote}</p>
             <p className="mt-2">Public event markers use one-degree geographic cells and are published only when the database privacy threshold is met. Individual names, exact locations, record identifiers, and event dates are not exposed.</p>
-            <p className="mt-2">Basemap and geographic data attribution is retained here and in the map&apos;s source documentation. Public basemap terms and source notices remain applicable.</p>
+            <p className="mt-2">Country outlines and region names: Natural Earth, 1:110m Admin-0 Countries (public domain; boundaries reflect the dataset’s de facto boundary conventions). Basemap imagery: NASA Blue Marble. Public source terms remain applicable.</p>
             {data.length ? <p className="mt-2">Reference years: {years.join(", ")}</p> : <p className="mt-2">No ZAKYRON event aggregates are currently published.</p>}
           </div> : null}
         </>
