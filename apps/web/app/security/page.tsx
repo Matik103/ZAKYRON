@@ -21,7 +21,7 @@ export default function SecurityPage() {
       <p>If you believe you have found a security weakness in a ZAKYRON website or service, contact <a className="text-navy underline decoration-gold underline-offset-4" href="mailto:security@zakyron.org">security@zakyron.org</a>. Include a concise description, the affected page or component, the potential impact, and safe steps to reproduce the issue where possible.</p>
       <h2 className="pt-4 text-2xl text-navy">Please protect people while reporting</h2>
       <ul className="list-disc space-y-2 pl-6">
-        <li>Do not access, alter, download, or disclose another person's information.</li>
+        <li>Do not access, alter, download, or disclose another person&apos;s information.</li>
         <li>Do not perform destructive testing, denial-of-service activity, phishing, or social engineering.</li>
         <li>Do not publish details that could enable exploitation while a report is being assessed.</li>
         <li>Do not include passwords, authentication codes, private records, or unnecessary personal data in your report.</li>
