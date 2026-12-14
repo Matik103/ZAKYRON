@@ -144,6 +144,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+  delete from public.death_report_attempts where attempted_at < now() - interval '24 hours';
   insert into public.death_report_attempts(reporter_user_id) values (auth.uid());
   select count(*) into v_recent_count
   from public.death_report_attempts
