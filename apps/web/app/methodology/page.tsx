@@ -13,7 +13,6 @@ export default function MethodologyPage() {
       title="Show the evidence. Explain the uncertainty. Never hide the gaps."
       lede="A number is only as useful as the evidence and method behind it. ZAKYRON's research standard is built around provenance, comparability, uncertainty, and the right of readers to question a finding."
     >
-      <aside className="border-l-2 border-gold bg-[#eee8dc] px-5 py-4"><p className="font-medium text-navy">Current status</p><p className="mt-2 text-sm leading-relaxed">This page defines the standard that future ZAKYRON research publications must meet. It is not evidence that a completed dataset, validated indicator catalogue, or independent scientific review programme is already operating. No result should be published until its source, method, rights to use the data, and limitations have been checked.</p></aside>
       <h2 className="pt-4 text-2xl text-navy">Every measure needs provenance</h2>
       <p>Published indicators must identify the source institution, dataset or publication, version where available, retrieval date, reporting period, geographic coverage, population definition, denominator, and transformations applied. When multiple sources contribute to a result, their roles must be described.</p>
       <h2 className="pt-4 text-2xl text-navy">Observation is not estimation</h2>
