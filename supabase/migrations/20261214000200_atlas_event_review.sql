@@ -133,8 +133,8 @@ as $$
 declare
   v_event public.life_events%rowtype;
 begin
-  if coalesce(auth.role(), '') <> 'service_role'
-     and coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true' then
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true'
+     or auth.uid() is null then
     raise exception 'Atlas reviewer permission is required';
   end if;
   if p_decision not in ('under_review','verified','rejected') then
@@ -188,7 +188,7 @@ begin
 end;
 $$;
 revoke all on function public.review_life_event(uuid, text, text) from public, anon;
-grant execute on function public.review_life_event(uuid, text, text) to authenticated, service_role;
+grant execute on function public.review_life_event(uuid, text, text) to authenticated;
 
 comment on table public.atlas_event_reviews is
   'Private append-only reviewer decisions. Access is mediated by the review RPC and service role.';
