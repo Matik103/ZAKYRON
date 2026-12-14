@@ -13,7 +13,6 @@ export default function MissionPage() {
       title="Remember humanity. Understand humanity. Help protect humanity."
       lede="Every life is part of humanity&apos;s story. ZAKYRON brings human memory, evidence, and research into one enduring mission: to preserve what matters, understand the conditions shaping human life, and help protect the generations that follow."
     >
-      <aside className="border-l-2 border-gold bg-[#eee8dc] px-5 py-4"><p className="font-medium text-navy">A mission under development</p><p className="mt-2 text-sm leading-relaxed">These statements describe the purpose and standards guiding ZAKYRON&apos;s work. They are commitments to build toward, not a claim that a global archive, complete population record, or operational research institution already exists.</p></aside>
       <h2 className="pt-4 text-2xl text-navy">Remember humanity</h2>
       <p>Preserve individual histories and contributions that might otherwise disappear. Make room for the ordinary lives that rarely enter official archives: the work people do, the knowledge they pass on, the places they leave, the relationships they build, and the memories that give a life its meaning.</p>
       <p>A person&apos;s record must never reduce them to a number, a diagnosis, a government identifier, or a date of death. It must leave room for uncertainty, multiple perspectives, correction, and the dignity of a life that no database can fully contain.</p>
