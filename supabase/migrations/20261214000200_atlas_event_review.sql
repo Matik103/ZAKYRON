@@ -63,6 +63,11 @@ end;
 $$;
 revoke all on function public.protect_record_verification_fields() from public, anon, authenticated;
 
+-- The foundation grant migration intentionally revoked all client evidence
+-- access. Restore only the two statements required by the private owner workflow
+-- and reviewer queue; RLS policies above and in the foundation remain decisive.
+grant select, insert on public.evidence_items to authenticated;
+
 create policy "Atlas reviewers read event review queue"
   on public.life_events for select to authenticated
   using (
