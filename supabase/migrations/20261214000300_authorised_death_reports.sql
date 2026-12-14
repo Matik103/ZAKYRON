@@ -247,7 +247,14 @@ begin
       'deathplace', v_report.location_precision, v_report.place_label,
       v_report.location_latitude, v_report.location_longitude, v_report.geocoding_provider,
       'verified', now(), auth.uid(), trim(p_review_note),
-      'private', 'self_confirmed', v_report.reported_by
+      'private',
+      case v_report.source_type
+        when 'institutional_record' then 'institutionally_verified'::public.record_evidence_class
+        when 'document' then 'historically_documented'::public.record_evidence_class
+        when 'historical_source' then 'historically_documented'::public.record_evidence_class
+        else 'self_confirmed'::public.record_evidence_class
+      end,
+      v_report.reported_by
     ) returning id into v_event_id;
 
     insert into public.evidence_items (
