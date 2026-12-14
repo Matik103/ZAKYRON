@@ -21,7 +21,7 @@ export type TimelineEvent = {
   locationPrecision?: string;
 };
 
-export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[]; notice?: string }) {
+export function TimelineWorkspace({ events, notice, allowDeathReports }: { events: TimelineEvent[]; notice?: string; allowDeathReports: boolean }) {
   const [message, save, pending] = useActionState(saveEvent, "");
   return (
     <section className="mt-10 max-w-2xl border-t border-line pt-8">
@@ -38,7 +38,7 @@ export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[];
               <p className="mt-2 text-xs text-slate">{event.eventType === "death_report" ? "Reported · Under review · Private" : "Self-confirmed · Private"}</p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
-                <EventFields action={save} pending={pending} event={event} />
+                <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} />
               </details>
               <form action={deleteEvent} className="mt-3 flex flex-wrap items-center gap-3">
                 <input type="hidden" name="eventId" value={event.id} />
@@ -50,7 +50,7 @@ export function TimelineWorkspace({ events, notice }: { events: TimelineEvent[];
         </ul>
       )}
       <h2 className="mt-10 text-2xl text-navy">Add an event</h2>
-      <EventFields action={save} pending={pending} />
+      <EventFields action={save} pending={pending} allowDeathReports={allowDeathReports} />
       {message ? <p role="status" className="mt-4 text-sm leading-relaxed">{message}</p> : null}
     </section>
   );
@@ -60,17 +60,19 @@ function EventFields({
   action,
   pending,
   event,
+  allowDeathReports,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   pending: boolean;
   event?: TimelineEvent;
+  allowDeathReports: boolean;
 }) {
   return (
     <form action={action} className="mt-4 space-y-4">
       {event ? <input type="hidden" name="eventId" value={event.id} /> : null}
       <label className="block text-sm text-navy">Type
         <select name="eventType" defaultValue={event?.eventType ?? "other"} className={field}>
-          {EVENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          {EVENT_TYPES.filter((type) => type !== "death_report" || allowDeathReports || event?.eventType === "death_report").map((type) => <option key={type} value={type}>{type === "death_report" ? "Death reported — requires authorised review" : type}</option>)}
         </select>
       </label>
       <label className="block text-sm text-navy">Title
