@@ -88,7 +88,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
-  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);\n  const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
+  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);
+  const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -104,18 +105,30 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
 
   const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => a - b), [data]);
+  const selectedCountryRows = useMemo(() => {
+    if (!selectedCountryGeometry) return [];
+    return data.filter((item) =>
+      (selectedYear === "all" || item.period_year === Number(selectedYear))
+      && pointInCountry([item.center_lon, item.center_lat], selectedCountryGeometry),
+    );
+  }, [data, selectedCountryGeometry, selectedYear]);
+
   const selectedCountrySummary = useMemo(() => {
     if (!selectedCountryGeometry) return null;
-    const rows = data.filter((item) => {
-      if (selectedYear !== "all" && item.period_year !== Number(selectedYear)) return false;
-      return pointInCountry([item.center_lon, item.center_lat], selectedCountryGeometry);
-    });
     return {
-      births: rows.filter((item) => item.event_type === "birth").reduce((sum, item) => sum + item.event_count, 0),
-      deaths: rows.filter((item) => item.event_type === "death_report").reduce((sum, item) => sum + item.event_count, 0),
-      cells: rows.length,
+      births: selectedCountryRows.filter((item) => item.event_type === "birth").reduce((sum, item) => sum + item.event_count, 0),
+      deaths: selectedCountryRows.filter((item) => item.event_type === "death_report").reduce((sum, item) => sum + item.event_count, 0),
+      cells: selectedCountryRows.length,
     };
-  }, [data, selectedCountryGeometry, selectedYear]);
+  }, [selectedCountryGeometry, selectedCountryRows]);
+
+  const countryProfile = useMemo(() => {
+    if (!selectedCountryRows.length) return null;
+    const representedYears = [...new Set(selectedCountryRows.map((item) => item.period_year))].sort((a, b) => a - b);
+    const sourceLabels = [...new Set(selectedCountryRows.map((item) => item.source_label).filter(Boolean))];
+    const methodologies = [...new Set(selectedCountryRows.map((item) => item.methodology).filter(Boolean))];
+    return { representedYears, sourceLabels, methodologies };
+  }, [selectedCountryRows]);
 
   const countryHistory = useMemo(() => {
     if (!selectedCountryGeometry) return [];
@@ -634,6 +647,30 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     </>
                   ) : selectedCountry ? (
                     <p className="mt-2 leading-relaxed">No published ZAKYRON aggregate cells are available for this country and period. This does not mean no births or deaths occurred here.</p>
+                  ) : null}
+                  {selectedCountry && selectedCountrySummary && countryProfile ? (
+                    <div className="mt-3 border-t border-line pt-3">
+                      <p className="text-[10px] uppercase tracking-[0.12em] text-gold-deep">Archive coverage and provenance</p>
+                      <p className="mt-2 text-xs text-navy">{countryProfile.representedYears[0]}–{countryProfile.representedYears[countryProfile.representedYears.length - 1]} represented in published aggregates</p>
+                      <p className="mt-1 text-[10px] leading-relaxed text-slate">This is the span of years represented in the currently published cells, not a claim of continuous or complete national coverage.</p>
+                      {countryProfile.sourceLabels.length ? (
+                        <div className="mt-2">
+                          <p className="text-[10px] font-medium text-navy">Source categories in published cells</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-relaxed text-slate">
+                            {countryProfile.sourceLabels.slice(0, 5).map((label) => <li key={label}>{label}</li>)}
+                          </ul>
+                        </div>
+                      ) : null}
+                      {countryProfile.methodologies.length ? (
+                        <div className="mt-2">
+                          <p className="text-[10px] font-medium text-navy">Aggregation methodology</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-relaxed text-slate">
+                            {countryProfile.methodologies.slice(0, 3).map((method) => <li key={method}>{method}</li>)}
+                          </ul>
+                        </div>
+                      ) : null}
+                      <p className="mt-2 text-[10px] leading-relaxed text-slate">These details describe published aggregate metadata only. They do not establish independent source authenticity or completeness.</p>
+                    </div>
                   ) : null}
                   <p className="mt-2 leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
                 </div>
