@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Aggregate = {
@@ -61,6 +62,36 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     void loadAggregates();
     const timer = window.setInterval(() => void loadAggregates(), 60_000);
     return () => window.clearInterval(timer);
+  }, [loadAggregates]);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+    let client: ReturnType<typeof createClient> | null = null;
+    async function connectRealtime() {
+      try {
+        const response = await fetch("/api/atlas/config", { cache: "no-store" });
+        if (!response.ok) return;
+        const config = await response.json() as { url: string; anonKey: string };
+        if (!active) return;
+        client = createClient(config.url, config.anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        });
+        channel = client
+          .channel("public-atlas-aggregate-updates")
+          .on("postgres_changes", { event: "*", schema: "public", table: "public_atlas_aggregates" }, () => {
+            void loadAggregates();
+          })
+          .subscribe();
+      } catch {
+        // The 60-second refresh remains the fallback when realtime is unavailable.
+      }
+    }
+    void connectRealtime();
+    return () => {
+      active = false;
+      if (client && channel) void client.removeChannel(channel);
+    };
   }, [loadAggregates]);
 
   useEffect(() => {
