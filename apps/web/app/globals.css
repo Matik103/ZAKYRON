@@ -64,7 +64,7 @@ h3 {
 
 .earth-halo {
   z-index: -1;
-  background: radial-gradient(circle, rgba(36,130,194,.28), rgba(20,76,130,.13) 48%, transparent 72%);
+  background: radial-gradient(circle, rgba(75,155,145,.2), rgba(213,183,122,.09) 38%, rgba(16,31,50,.16) 58%, transparent 72%);
   filter: blur(24px);
   animation: halo-breathe 8s ease-in-out infinite;
 }
@@ -73,9 +73,9 @@ h3 {
   background: #020812;
   box-shadow:
     inset -34px -8px 54px rgba(0,0,0,.82),
-    inset 12px 5px 28px rgba(74,151,218,.16),
-    0 0 22px rgba(48,145,220,.2),
-    0 0 64px rgba(20,102,183,.22),
+    inset 12px 5px 28px rgba(75,155,145,.13),
+    0 0 22px rgba(75,155,145,.16),
+    0 0 64px rgba(20,102,130,.2),
     0 28px 70px rgba(0,0,0,.36);
   transform: rotate(-8deg);
 }
@@ -86,7 +86,7 @@ h3 {
   background-size: 200% 100%;
   background-position: 0% center;
   animation: earth-rotation 110s linear infinite;
-  filter: saturate(1.16) brightness(1.16) contrast(1.08);
+  filter: sepia(.2) saturate(1.28) hue-rotate(350deg) brightness(1.2) contrast(1.1);
   transform: scale(1.015);
 }
 
@@ -108,11 +108,11 @@ h3 {
 }
 
 .earth-atmosphere {
-  border: 1px solid rgba(108,190,244,.52);
+  border: 1px solid rgba(117,177,192,.58);
   box-shadow:
-    0 0 8px rgba(89,180,245,.6),
-    0 0 24px rgba(42,142,220,.4),
-    inset 0 0 14px rgba(108,190,244,.15);
+    0 0 8px rgba(75,155,145,.48),
+    0 0 22px rgba(42,120,148,.34),
+    inset 0 0 14px rgba(213,183,122,.12);
   pointer-events: none;
 }
 
