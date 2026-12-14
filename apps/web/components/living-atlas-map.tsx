@@ -87,7 +87,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedContinent, setSelectedContinent] = useState("");
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
-  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);\n  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);
+  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
+  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -288,6 +289,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             mapWithSelection.__selectedCountryId = feature.id;
             instance.setFeatureState({ source: "zakyron-countries", id: feature.id }, { selected: true });
             setSelectedCountry(properties);
+            setSelectedCountryGeometry(feature.geometry ?? null);
             setSelectedContinent(properties.CONTINENT ?? "");
             setSelectedLabel(properties.ADMIN);
             const countryCenter: [number, number] = [Number(properties.LABEL_X ?? event.lngLat.lng), Number(properties.LABEL_Y ?? event.lngLat.lat)];
