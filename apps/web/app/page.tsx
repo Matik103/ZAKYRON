@@ -26,9 +26,13 @@ export default function HomePage() {
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr] md:items-end">
-        <p className="text-sm tracking-[0.14em] text-gold-deep">Why this matters</p>
-        <div>
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-2 md:items-center md:gap-16">
+        <div className="max-w-lg">
+          <p className="text-sm tracking-[0.14em] text-gold-deep">Why this matters</p>
+          <h2 className="mt-5 text-3xl leading-tight text-navy md:text-4xl">History is shaped by people whose names may never be recorded.</h2>
+          <p className="mt-5 leading-relaxed text-slate">A lesson passed between generations. A family rebuilding its life in a new place. A discovery made far from a university or laboratory. These moments shape humanity, even when no official record preserves them.</p>
+        </div>
+        <div className="border-l border-gold/60 pl-7 md:pl-10">
           <h2 className="text-3xl text-navy md:text-4xl">Humanity should not lose its memory.</h2>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed">The history of humanity is not only the history of nations, institutions, and celebrated events. It is also the history of ordinary people: their lives, work, relationships, knowledge, hardships, and contributions. Much of that history is never preserved in a form future generations can learn from.</p>
         </div>
