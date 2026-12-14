@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { EarthGlobe } from "@/components/earth-globe";
+import { LivingAtlasMap } from "@/components/living-atlas-map";
 
 export default function HomePage() {
   return (
@@ -21,7 +21,7 @@ export default function HomePage() {
             </div>
             <p className="mt-8 max-w-lg border-l border-gold/45 pl-4 text-sm leading-[1.75] text-ivory/65">A global effort to preserve human memory, advance understanding, and make the story of humanity more complete.</p>
           </div>
-          <div className="relative z-[1] mx-auto w-full max-w-[31rem] py-0 md:-my-2 md:translate-x-3 lg:max-w-[34rem]"><EarthGlobe /></div>
+          <div className="relative z-[1] mx-auto w-full max-w-[31rem] py-0 md:-my-2 md:translate-x-3 lg:max-w-[34rem]"><LivingAtlasMap compact /></div>
         </div>
       </section>
 
