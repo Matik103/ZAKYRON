@@ -25,6 +25,7 @@ export const footerNavigation = {
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms of Use" },
     { href: "/archive/consent", label: "Consent" },
+    { href: "/security", label: "Security" },
   ],
   connect: [
     { href: "/contact", label: "Contact" },
