@@ -62,11 +62,13 @@ function EventFields({
   pending,
   event,
   allowDeathReports,
+  enableCoordinates,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   pending: boolean;
   event?: TimelineEvent;
   allowDeathReports: boolean;
+  enableCoordinates: boolean;
 }) {
   return (
     <form action={action} className="mt-4 space-y-4">
