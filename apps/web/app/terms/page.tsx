@@ -26,7 +26,7 @@ export default function TermsPage() {
       <p>ZAKYRON is not a civil registry, medical service, emergency service, or authority that determines legal identity or certifies births and deaths. The public website explains the initiative and its developing work. Archive capabilities are limited to the functions actually made available in the signed-in service. Photographs, recordings, health information, family access, and generated likenesses are not accepted through registration.</p>
       <h2 className="pt-4 text-2xl text-navy">Changes and service limitations</h2>
       <p>Website content and available functions may change as the initiative develops. Do not rely on the website as the sole copy of important personal or historical material. The complete terms, including the accountable operator, applicable law, dispute process, service availability, intellectual-property rules, and formal account-closure process, require legal review and publication before these interim terms are treated as final.</p>
-      <p>For information about current data handling, read the <Link href="/privacy" className="text-navy underline decoration-gold underline-offset-4">privacy and website data page</Link>.</p>
+      <p>For information about current data handling, read the <Link href="/privacy" className="text-navy underline decoration-gold underline-offset-4">privacy and website data page</Link>. For account or technical assistance, contact <a href="mailto:support@zakyron.org" className="text-navy underline decoration-gold underline-offset-4">support@zakyron.org</a>.</p>
     </DocumentPage>
   );
 }
