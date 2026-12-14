@@ -19,7 +19,7 @@ describe("site navigation", () => {
     const hrefs = Object.values(footerNavigation).flat().map((link) => link.href);
     expect(footerNavigation.explore.map((link) => link.label)).toEqual(["Human Atlas", "Human Archive", "Research", "How it works"]);
     expect(footerNavigation.institution.map((link) => link.label)).toEqual(["Mission", "Methodology", "Governance", "About"]);
-    expect(footerNavigation.policies.map((link) => link.label)).toEqual(["Privacy", "Terms of Use", "Consent"]);
+    expect(footerNavigation.policies.map((link) => link.label)).toEqual(["Privacy", "Terms of Use", "Consent", "Security"]);
     expect(footerNavigation.connect.map((link) => link.label)).toEqual(["Contact", "Sign in", "Create an account"]);
     expect(hrefs).not.toContain("/data-protection");
     expect(new Set(hrefs).size).toBe(hrefs.length);
