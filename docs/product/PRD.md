@@ -69,20 +69,21 @@ The long-term test is not whether the software survives. It is whether later gen
 
 ## 3. The living archive
 
-The central image is the Earth, with light representing human life.
+The central image is the Earth, with light representing human life across three states: beginning, living, and remembrance.
 
-- A new light appears when a life is recorded or when an aggregate estimate changes.
-- A light remains through a lifetime.
-- When a death is verified, the light changes state. It is not deleted.
-- The public globe shows population patterns. It does not publish who a person is or where they are.
+- An approved birth event produces a warm light and a restrained emergence pulse in the appropriate privacy-protected aggregate.
+- A light remains represented in the living population while the person is living.
+- An authoritatively verified death transitions the representation into a persistent remembrance state; it is not deleted.
+- The globe distinguishes living population, births, and verified deaths. It does not publish who a person is or where they are.
+- Creating an archive account or recording an already-living person is not a birth event. A death report is not a verified death.
 
-**Requirement ATL-01.** In the public product, lights are anonymous representations of population estimates or recorded aggregates. They are not clickable public identities.
+**Requirement ATL-01.** In the public product, lights are anonymous representations of population estimates or privacy-protected aggregates. They are not clickable public identities and must not render one public light per identifiable person.
 
 **Requirement ATL-02.** The public globe must not show a precise location for an identifiable person.
 
-**Requirement ATL-03.** The first public atlas uses established aggregate datasets. It does not track individual births and deaths in real time.
+**Requirement ATL-03.** The first Atlas population baseline uses established, licensed aggregate datasets. Separately, newly approved ZAKYRON birth and verified-death events may update a protected aggregate projection in near real time only after evidence, authorisation, and re-identification safeguards pass. The interface must distinguish these event updates from worldwide real-time coverage, which ZAKYRON does not claim.
 
-Individual identity, when it exists, lives in the private archive. An optional memorial may later identify a deceased person only under that person's instructions and applicable law. A living person is not publicly identified by default.
+Individual identity, event evidence, and exact locations remain in the private archive. An optional individually identifiable memorial may be considered only under explicit instructions, separate consent, and applicable law. A living person is not publicly identified by default.
 
 ### What the map may show
 
