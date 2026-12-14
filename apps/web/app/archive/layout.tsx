@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ArchiveNav } from "@/components/archive-nav";
+import { atlasDeathReportingEnabled } from "@/lib/atlas/flags";
 import { currentUser } from "@/lib/supabase/server";
 
 export default function ArchiveLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,7 @@ async function ArchiveNavigation() {
   return (
     <ArchiveNav
       atlasReviewer={user?.app_metadata?.atlas_reviewer === true}
-      deathReportingEnabled={process.env.ATLAS_DEATH_REPORTING_ENABLED === "true"}
+      deathReportingEnabled={atlasDeathReportingEnabled()}
     />
   );
 }

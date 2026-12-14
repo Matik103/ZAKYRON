@@ -27,8 +27,8 @@ Birthplace, place of death, residence, and the place associated with another eve
 Set these only after the migrations below have been applied to the intended ZAKYRON Supabase project:
 
 - `GEOAPIFY_API_KEY`: server-only Geoapify key for place search. The free plan currently includes 3,000 credits/day and requires Geoapify/OpenStreetMap attribution.
-- `ATLAS_GEOGRAPHY_ENABLED=true`: enables private coordinate capture in the timeline. Keep false until migration 001 is applied.
-- `ATLAS_DEATH_REPORTING_ENABLED=true`: set only after all three migrations are applied, reviewer accounts are provisioned out of band, and the death-report page has been tested with authorised test accounts. It enables a separate third-party report workflow; the self-record timeline still does not expose death reporting.
+- `ATLAS_GEOGRAPHY_ENABLED` defaults on and enables private coordinate capture in the timeline. Set it to `false` to close that workflow.
+- `ATLAS_DEATH_REPORTING_ENABLED` defaults on and enables the separate third-party report workflow. The self-record timeline still does not expose death reporting. Reviewer accounts are granted out of band with `app_metadata.atlas_reviewer`. Set the variable to `false` to close the workflow.
 
 No API key is required for the initial OpenFreeMap basemap. Its public service is best-effort; review its terms and arrange self-hosted or contracted tiles before relying on it for institutional-scale availability.
 

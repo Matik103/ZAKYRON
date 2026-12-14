@@ -68,8 +68,7 @@ They are committed but **must not be assumed applied**. Use the existing local S
 - Check duplicate reports, concurrent review attempts, already-deceased records, and idempotent/repeated submissions.
 
 ### Feature flags and environment
-- Keep `ATLAS_GEOGRAPHY_ENABLED=false` until migration 001 is confirmed applied and coordinate capture is tested end-to-end.
-- Keep `ATLAS_DEATH_REPORTING_ENABLED=false` until all three migrations are confirmed applied, reviewer accounts are provisioned out of band, and the reviewer/report workflow passes security tests.
+- `ATLAS_GEOGRAPHY_ENABLED` and `ATLAS_DEATH_REPORTING_ENABLED` default on after the three Atlas migrations. Set either variable to `false` to close that workflow. Reviewer accounts are still granted out of band.
 - Add `GEOAPIFY_API_KEY` only to the local/Vercel server environment when available. Never put it in a `NEXT_PUBLIC_*` variable or commit it.
 - Confirm `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` exist in the actual app environment. Never print their values in logs or commit them. Do not expose the service-role key to browser code.
 - Do not create fake users, fake life events, fake evidence, or fabricated global statistics in production.

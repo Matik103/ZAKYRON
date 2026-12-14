@@ -13,6 +13,7 @@ import {
   optionalLabel,
   requiredLabel,
 } from "@/lib/archive/input";
+import { atlasDeathReportingEnabled, atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function client() {
@@ -72,8 +73,8 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
       date_precision: date.precision,
       place_label: place,
     };
-    const geographyEnabled = process.env.ATLAS_GEOGRAPHY_ENABLED === "true";
-    if (eventType === "death_report" && process.env.ATLAS_DEATH_REPORTING_ENABLED !== "true") {
+    const geographyEnabled = atlasGeographyEnabled();
+    if (eventType === "death_report" && !atlasDeathReportingEnabled()) {
       return "Death reporting is not yet enabled for this archive. Your existing records remain unchanged.";
     }
     if (geographyEnabled) {
@@ -199,7 +200,7 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
 
 export async function submitDeathReport(_state: string, formData: FormData): Promise<string> {
   const { supabase } = await client();
-  if (process.env.ATLAS_DEATH_REPORTING_ENABLED !== "true") return "Death reporting is not enabled yet.";
+  if (!atlasDeathReportingEnabled()) return "Death reporting is not enabled yet.";
   try {
     const recordCode = requiredLabel(String(formData.get("recordCode") ?? ""), 36);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recordCode)) {

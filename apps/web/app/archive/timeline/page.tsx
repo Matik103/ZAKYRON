@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TimelineWorkspace, type TimelineEvent } from "@/components/timeline-workspace";
 import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
+import { atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
   const record = supabase && user
     ? (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data
     : null;
-  const geographyEnabled = process.env.ATLAS_GEOGRAPHY_ENABLED === "true";
+  const geographyEnabled = atlasGeographyEnabled();
   const eventColumns = geographyEnabled
     ? "id, event_type, title, description, occurred_on, date_precision, place_label, location_latitude, location_longitude, location_kind, location_precision"
     : "id, event_type, title, description, occurred_on, date_precision, place_label";

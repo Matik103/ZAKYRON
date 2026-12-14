@@ -41,6 +41,14 @@ describe("page access", () => {
       allow: false,
       redirect: "/account/sign-in?next=%2Farchive%2Ftimeline",
     });
+    expect(accessDecision("/archive/review", false, null)).toEqual({
+      allow: false,
+      redirect: "/account/sign-in?next=%2Farchive%2Freview",
+    });
+    expect(accessDecision("/archive/death-report", false, null)).toEqual({
+      allow: false,
+      redirect: "/account/sign-in?next=%2Farchive%2Fdeath-report",
+    });
   });
 
   it("leaves the library and password recovery public", () => {

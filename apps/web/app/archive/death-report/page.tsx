@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { atlasDeathReportingEnabled } from "@/lib/atlas/flags";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeathReportForm } from "@/components/death-report-form";
 
@@ -12,7 +13,7 @@ export default function DeathReportPage() {
 
 async function DeathReportSession() {
   const user = await currentUser();
-  const enabled = process.env.ATLAS_DEATH_REPORTING_ENABLED === "true";
+  const enabled = atlasDeathReportingEnabled();
   const supabase = user ? await createSupabaseServerClient() : null;
   const { data: reports } = enabled && supabase && user
     ? await supabase.from("death_reports").select("id, status, place_label, submitted_at").eq("reported_by", user.id).order("submitted_at", { ascending: false }).limit(20)
