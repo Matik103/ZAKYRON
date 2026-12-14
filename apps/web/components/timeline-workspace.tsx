@@ -38,7 +38,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
               <p className="mt-2 text-xs text-slate">{event.eventType === "death_report" ? "Reported · Under review · Private" : "Self-confirmed · Private"}</p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
-                <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} />
+                <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} />
               </details>
               <EvidenceFields eventId={event.id} />
               <form action={deleteEvent} className="mt-3 flex flex-wrap items-center gap-3">
@@ -51,7 +51,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
         </ul>
       )}
       <h2 className="mt-10 text-2xl text-navy">Add an event</h2>
-      <EventFields action={save} pending={pending} allowDeathReports={allowDeathReports} />
+      <EventFields action={save} pending={pending} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} />
       {message ? <p role="status" className="mt-4 text-sm leading-relaxed">{message}</p> : null}
     </section>
   );
