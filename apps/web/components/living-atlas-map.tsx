@@ -240,8 +240,6 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             const feature = event.features?.[0] as CountryFeature | undefined;
             const properties = feature?.properties;
             if (!feature || !properties?.ADMIN || feature.id === undefined) return;
-            const previous = instance.getFeatureState({ source: "zakyron-countries", id: (instance as unknown as { __selectedCountryId?: string | number }).__selectedCountryId });
-            void previous;
             const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
             if (mapWithSelection.__selectedCountryId !== undefined) {
               instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
@@ -251,7 +249,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             setSelectedCountry(properties);
             setSelectedContinent(properties.CONTINENT ?? "");
             setSelectedLabel(properties.ADMIN);
-            setSelectedPoint([event.lngLat.lng, event.lngLat.lat]);
+            const countryCenter: [number, number] = [Number(properties.LABEL_X ?? event.lngLat.lng), Number(properties.LABEL_Y ?? event.lngLat.lat)];
+            instance.stop();
+            instance.flyTo({ center: countryCenter, zoom: Math.max(instance.getZoom(), 3.1), duration: 1100, essential: true });
+            setSelectedPoint(countryCenter);
             popup.current?.setLngLat(event.lngLat).setHTML(
               `<div class="atlas-popup-content"><strong>${String(properties.ADMIN).replace(/[&<>"]/g, "")}</strong><p>${String(properties.CONTINENT ?? "World region")}</p><small>Country boundary reference from Natural Earth. No ZAKYRON person-level records are shown.</small></div>`,
             ).addTo(instance);
@@ -272,6 +273,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             setSelectedPoint(coordinates);
             setSelectedLabel("Selected map location");
             setSelectedContinent("");
+            setSelectedCountry(null);
+            const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
+            if (mapWithSelection.__selectedCountryId !== undefined) {
+              instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+              delete mapWithSelection.__selectedCountryId;
+            }
             const source = instance.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
             source?.setData({
               type: "FeatureCollection",
@@ -338,6 +345,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     map.current.stop();
     map.current.flyTo({ center: continent.center, zoom: continent.zoom, duration: 1400, essential: true });
     setSelectedContinent(name);
+    setSelectedCountry(null);
+    const mapWithSelection = map.current as MapLibreMap & { __selectedCountryId?: string | number };
+    if (mapWithSelection.__selectedCountryId !== undefined) {
+      map.current.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+      delete mapWithSelection.__selectedCountryId;
+    }
     setSelectedPoint(continent.center);
     setSelectedLabel(name);
     const source = map.current.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
@@ -352,6 +365,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     map.current?.stop();
     map.current?.flyTo({ center: [18, 12], zoom: compact ? 1.25 : 1.45, duration: 1100, essential: true });
     setSelectedContinent("");
+    setSelectedCountry(null);
+    const mapWithSelection = map.current as (MapLibreMap & { __selectedCountryId?: string | number }) | null;
+    if (mapWithSelection?.__selectedCountryId !== undefined) {
+      map.current?.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+      delete mapWithSelection.__selectedCountryId;
+    }
     setSelectedPoint(null);
     setSelectedLabel("");
     const source = map.current?.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
@@ -388,6 +407,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     setSelectedPoint(coordinates);
     setSelectedLabel(place.label);
     setSelectedContinent("");
+    setSelectedCountry(null);
+    const mapWithSelection = map.current as (MapLibreMap & { __selectedCountryId?: string | number }) | null;
+    if (mapWithSelection?.__selectedCountryId !== undefined) {
+      map.current?.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+      delete mapWithSelection.__selectedCountryId;
+    }
     setSearchResults([]);
     setSearchMessage("Location selected for exploration. This does not create or expose a personal archive record.");
     const source = map.current?.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
