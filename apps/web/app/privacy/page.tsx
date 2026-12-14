@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <DocumentPage
-      kicker="Privacy and trust"
+      kicker="Privacy principles and website data"
       title="A human archive must protect the people whose lives it represents."
-      lede="Trust is not a statement on a page. It is a system of boundaries, controls, accountability, and choices that people can understand and exercise."
+      lede="Trust is not a statement on a page. It is a system of boundaries, controls, accountability, and choices that people can understand and exercise. This page explains ZAKYRON's current privacy principles and the limited information handled by the website as presently built. It is not a complete jurisdiction-specific privacy notice, legal advice, or a compliance certification. A fuller notice identifying the accountable operator, applicable legal bases, service providers, retention periods, and individual rights must be completed before the archive accepts sensitive personal information."
     >
       <h2 className="pt-4 text-2xl text-navy">Private by default</h2>
       <p>Personal records, stories, family relationships, photographs, voice recordings, and precise locations belong to the people they describe. They are not public by default. The Human Atlas is designed for appropriately protected aggregate information—not a directory of individuals or a map of private lives.</p>
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <h2 className="pt-4 text-2xl text-navy">Digital legacy requires its own consent</h2>
       <p>Preserving an original photograph, story, or recording is different from allowing someone to access it later. Both are different from creating an AI-generated representation. Any such representation must be separately authorised, clearly labelled, limited, and never described as the person&apos;s consciousness or proof of survival after death.</p>
       <h2 className="pt-4 text-2xl text-navy">The contact channel</h2>
-      <p>When you contact ZAKYRON, the form collects your name, email address, optional organisation, inquiry category, and message so the team can review and respond. Do not submit identity documents, health records, or private family histories through the contact form. Access to correspondence is restricted to people responsible for handling inquiries. Requests about contact information can be made through the contact page.</p>
+      <p>The contact form asks for your name, email address, optional organisation, inquiry category, and message. The current application forwards inquiries to a Supabase Edge Function for storage in the private contact-inquiries table. The form is not a secure channel for identity documents, health records, or private family histories. Do not include those materials. The website does not currently state a guaranteed response time. The retention period, named operational contact, and full list of service providers must be specified in a complete privacy notice before broader data collection begins.</p>
       <h2 className="pt-4 text-2xl text-navy">No sale of personal memories</h2>
       <p>ZAKYRON&apos;s institutional principle is that personal memories and identity records are not commodities to be sold. Research and public-interest work must have transparent purposes and safeguards; private histories are not a commercial inventory.</p>
       <p>This page explains ZAKYRON&apos;s privacy principles. The exact legal rights and obligations that apply to a person depend on the jurisdiction and the service involved; formal notices must accompany each operational service before it collects personal archive or health information.</p>
