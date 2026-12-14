@@ -75,8 +75,8 @@ h3 {
   box-shadow:
     inset -34px -8px 54px rgba(0,0,0,.82),
     inset 12px 5px 28px rgba(75,155,145,.13),
-    0 0 22px rgba(75,155,145,.16),
-    0 0 64px rgba(20,102,130,.2),
+    0 0 18px rgba(75,155,145,.12),
+    0 0 58px rgba(20,102,130,.16),
     0 28px 70px rgba(0,0,0,.36);
   transform: rotate(-8deg);
 }
@@ -109,11 +109,11 @@ h3 {
 }
 
 .earth-atmosphere {
-  border: 1px solid rgba(130,195,218,.78);
+  border: 0;
   box-shadow:
-    0 0 8px rgba(96,174,224,.62),
-    0 0 24px rgba(42,135,178,.36),
-    inset 0 0 14px rgba(213,183,122,.12);
+    0 0 10px rgba(96,174,224,.22),
+    0 0 28px rgba(42,135,178,.2),
+    inset 0 0 16px rgba(110,183,213,.08);
   pointer-events: none;
 }
 
