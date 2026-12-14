@@ -57,8 +57,8 @@ create index if not exists life_events_atlas_review_idx
   where location_geog is not null;
 
 -- Authenticated owners may submit private, unreviewed events only. Review state
--- is immutable to normal users; only a trusted service-role review workflow can
--- change it. A death report never changes human_records.life_status.
+-- is immutable to normal users; only the authorised reviewer RPC or service role
+-- can change it. A death report never changes human_records.life_status.
 create or replace function public.protect_life_event_review_fields()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -194,4 +194,4 @@ comment on column public.life_events.verification_status is
 comment on table public.public_atlas_aggregates is
   'Public-safe, coarse geographic event aggregates. No individual-level rows.';
 comment on function public.refresh_public_atlas_aggregates() is
-  'Service-role-only materialisation of reviewed event counts into coarse one-degree cells; suppresses cells below 10.';
+  'Authorised reviewer/service materialisation of reviewed event counts into coarse one-degree cells; suppresses cells below 10.';
