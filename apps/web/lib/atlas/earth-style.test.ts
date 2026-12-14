@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { earthStyle } from "./earth-style";
 
 describe("earth basemap", () => {
-  it("paints the Natural Earth shaded-relief raster", () => {
+  it("paints the project-owned graded Earth and starts in globe projection", () => {
     const surface = earthStyle.layers.find((layer) => layer.id === "earth-surface");
     expect(surface?.type).toBe("raster");
-    expect(surface && "source" in surface ? surface.source : "").toBe("ne2");
-    expect(earthStyle.sources.ne2.tiles[0]).toContain("natural_earth/ne2sr");
+    expect(surface && "source" in surface ? surface.source : "").toBe("earth");
+    expect(earthStyle.sources.earth.tiles[0]).toBe("/earth/tiles/{z}/{x}/{y}.jpg");
+    expect(earthStyle.projection.type).toBe("globe");
+    expect(JSON.stringify(earthStyle)).not.toContain("openfreemap");
+    expect(JSON.stringify(earthStyle)).not.toContain("raster-brightness");
   });
 
   it("uses the institutional navy as space, not a near-black fill", () => {

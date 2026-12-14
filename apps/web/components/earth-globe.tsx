@@ -1,13 +1,12 @@
 type EarthGlobeProps = { compact?: boolean; className?: string; showCaption?: boolean };
 
 /**
- * Photorealistic Earth treatment built from NASA's Black Marble 2016
- * global nighttime-light composite. This is a historical satellite
- * imagery baseline, not a live ZAKYRON population or event feed.
+ * The same graded NASA Blue Marble used by the interactive globe.
+ * Night-light imagery is not used here, so this cannot flash a darker Earth.
  */
 export function EarthGlobe({ compact = false, className = "", showCaption = true }: EarthGlobeProps) {
   return (
-    <div className={`mx-auto w-full ${compact ? "max-w-[27rem]" : "max-w-[42rem]"} ${className}`}>
+    <div className={className ? `mx-auto h-full w-full ${className}` : `mx-auto w-full ${compact ? "max-w-[27rem]" : "max-w-[42rem]"}`}>
       <div
         className="earth-stage relative isolate mx-auto aspect-square w-full"
         aria-hidden="true"

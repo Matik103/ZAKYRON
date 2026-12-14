@@ -1,19 +1,21 @@
 /**
- * Natural Earth shaded-relief raster from OpenFreeMap.
- * The OpenFreeMap "dark" style declares this source and then never paints it,
- * so a globe using that style is a near-black disk. This style paints the
- * imagery itself. It is a basemap, not ZAKYRON population or event data.
+ * One graded Earth for every render path.
+ * The texture is NASA Blue Marble (public domain), adjusted once so oceans
+ * stay deep blue and land stays muted. Local tiles avoid a second image and
+ * the OpenFreeMap dark style, which painted a near-black disk.
+ * Globe projection is part of the style so it is not applied after the tiles load.
  */
 export const earthStyle = {
   version: 8 as const,
   name: "ZAKYRON Earth",
+  projection: { type: "globe" as const },
   sources: {
-    ne2: {
+    earth: {
       type: "raster" as const,
-      tiles: ["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"],
+      tiles: ["/earth/tiles/{z}/{x}/{y}.jpg"],
       tileSize: 512,
-      maxzoom: 6,
-      attribution: "© OpenStreetMap contributors · Natural Earth · OpenFreeMap",
+      maxzoom: 2,
+      attribution: "NASA Blue Marble",
     },
   },
   layers: [
@@ -25,13 +27,10 @@ export const earthStyle = {
     {
       id: "earth-surface",
       type: "raster" as const,
-      source: "ne2",
+      source: "earth",
       paint: {
         "raster-opacity": 1,
         "raster-fade-duration": 0,
-        "raster-saturation": 0.18,
-        "raster-contrast": 0.14,
-        "raster-brightness-max": 0.92,
       },
     },
   ],
@@ -39,10 +38,10 @@ export const earthStyle = {
 
 export const earthSky = {
   "sky-color": "#101F32",
-  "horizon-color": "#c4b48a",
-  "fog-color": "#16324a",
-  "sky-horizon-blend": 0.55,
-  "horizon-fog-blend": 0.35,
-  "fog-ground-blend": 0.12,
-  "atmosphere-blend": 0.62,
+  "horizon-color": "#D5B77A",
+  "fog-color": "#101F32",
+  "sky-horizon-blend": 0.72,
+  "horizon-fog-blend": 0.55,
+  "fog-ground-blend": 0,
+  "atmosphere-blend": 0.28,
 };

@@ -45,6 +45,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [showBirths, setShowBirths] = useState(true);
   const [showDeaths, setShowDeaths] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const dataRef = useRef(data);
   const birthsRef = useRef(showBirths);
   const deathsRef = useRef(showDeaths);
@@ -121,10 +122,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           container: container.current,
           style: earthStyle,
           center: [18, 12],
-          zoom: compact ? 1.15 : 1.35,
-          minZoom: 0.85,
-          maxZoom: 5.5,
-          attributionControl: { compact: true },
+          zoom: compact ? 1.55 : 1.7,
+          minZoom: 1.05,
+          maxZoom: 3.2,
+          attributionControl: false,
           renderWorldCopies: false,
           pitchWithRotate: false,
           dragRotate: true,
@@ -142,7 +143,6 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         });
         instance.on("load", () => {
           instance.resize();
-          instance.setProjection({ type: "globe" });
           instance.setSky(earthSky);
           if (!instance.getSource("zakyron-atlas-aggregates")) {
             instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: EMPTY });
@@ -182,7 +182,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           instance.setLayoutProperty("zakyron-birth-cells", "visibility", birthsRef.current ? "visible" : "none");
           instance.setLayoutProperty("zakyron-death-cells", "visibility", deathsRef.current ? "visible" : "none");
         });
-        instance.once("idle", () => {
+        let shown = false;
+        const tryReveal = () => {
+          if (cancelled || shown || !instance.loaded() || !instance.areTilesLoaded()) return;
+          shown = true;
           window.clearTimeout(timeout);
           reveal();
           if (reduced) return;
@@ -207,7 +210,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             frame = window.setTimeout(spin, 9000) as unknown as number;
           };
           frame = window.setTimeout(spin, 1200) as unknown as number;
-        });
+        };
+        instance.on("idle", tryReveal);
         observer = new ResizeObserver(() => instance.resize());
         observer.observe(container.current);
       } catch {
@@ -241,16 +245,19 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const statusText = mode === "map"
     ? "Interactive Earth is ready. Drag to rotate. No individual archive records are shown."
     : mode === "fallback"
-      ? "The interactive map could not be reached. A historical NASA Black Marble image of Earth is shown instead."
+      ? "The interactive map could not be reached. The same graded Earth image is shown instead."
       : "Loading the interactive Earth.";
+  const sourceNote = "Surface imagery is NASA Blue Marble, a public-domain satellite composite graded for ZAKYRON. It is a historical image, not a live population map, and it is not ZAKYRON archive data.";
 
   return (
     <section className="w-full">
       <p className="sr-only" role="status">{statusText}</p>
-      <div className={`zakyron-globe relative isolate overflow-hidden ${compact ? "h-[22rem] bg-transparent sm:h-[28rem] lg:h-[32rem]" : "h-[32rem] border border-white/10 bg-[#101F32] md:h-[44rem]"}`}>
+      <div className={`relative mx-auto aspect-square w-full ${compact ? "max-w-[36rem]" : "max-w-[42rem]"}`}>
+        <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
+        <div className={`zakyron-globe relative h-full w-full ${compact ? "bg-transparent" : "bg-[#101F32]"}`}>
         {mode !== "map" ? (
-          <div className="absolute inset-0 z-[1] flex items-center justify-center px-4">
-            <EarthGlobe compact showCaption={false} className={compact ? "max-w-[20rem] sm:max-w-[24rem]" : "max-w-[28rem]"} />
+          <div className="absolute inset-0 z-[1] flex items-center justify-center">
+            <EarthGlobe compact showCaption={false} className="max-w-none" />
           </div>
         ) : null}
         <div
@@ -259,22 +266,23 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           aria-hidden={mode !== "map"}
           aria-label="Interactive Earth. Drag to rotate. Public markers, when present, are privacy-protected geographic aggregates."
         />
-        {!compact && mode === "fallback" ? (
-          <p className="absolute inset-x-4 bottom-4 z-10 border border-white/10 bg-[#101F32]/95 px-4 py-3 text-center text-xs leading-relaxed text-[#F5F1E8]/80">
-            The interactive map could not be reached. This is NASA Black Marble 2016, a historical night-light image, not a live population map.
-          </p>
-        ) : null}
-        {!compact && mode === "map" && status === "ready" && data.length === 0 ? (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 mx-auto max-w-md border border-white/10 bg-[#101F32]/90 px-4 py-3 text-center text-xs leading-relaxed text-[#F5F1E8]/80 backdrop-blur">
-            The geographic globe is active. No verified, privacy-safe ZAKYRON event aggregates are published yet.
-          </div>
-        ) : null}
-        {!compact && mode === "map" && status === "unavailable" ? (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 border border-white/10 bg-[#101F32]/95 px-4 py-3 text-center text-xs text-[#F5F1E8]/80">
-            Atlas data is temporarily unavailable. The geographic map remains available.
-          </div>
-        ) : null}
+        </div>
       </div>
+      {!compact && mode === "fallback" ? (
+        <p className="mx-auto mt-4 max-w-md border border-white/10 bg-[#101F32]/95 px-4 py-3 text-center text-xs leading-relaxed text-[#F5F1E8]/80">
+          The interactive map could not be reached. The same graded Earth image remains visible.
+        </p>
+      ) : null}
+      {!compact && mode === "map" && status === "ready" && data.length === 0 ? (
+        <p className="mx-auto mt-4 max-w-md px-4 text-center text-xs leading-relaxed text-[#F5F1E8]/75">
+          The geographic globe is active. No verified, privacy-safe ZAKYRON event aggregates are published yet.
+        </p>
+      ) : null}
+      {!compact && mode === "map" && status === "unavailable" ? (
+        <p className="mx-auto mt-4 max-w-md px-4 text-center text-xs leading-relaxed text-[#F5F1E8]/75">
+          Atlas data is temporarily unavailable. The geographic map remains available.
+        </p>
+      ) : null}
       {!compact ? (
         <>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -286,32 +294,39 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#4B9B91]" />Verified deaths
               </button>
             </div>
-            <p className="text-xs text-slate">
+            <p className="text-xs text-[#F5F1E8]/70">
               {status === "loading" ? "Loading Atlas data…" : status === "unavailable" ? "Data connection unavailable" : data.length ? `${data.length} protected geographic cells · ${count.toLocaleString()} approved events` : "Awaiting approved aggregate data"}
               {lastUpdated ? ` · Updated ${new Date(lastUpdated).toLocaleString()}` : ""}
             </p>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. Basemap © OpenStreetMap contributors · Natural Earth · OpenFreeMap.</p>
-          <details className="mt-4 border-t border-line pt-3 text-sm">
-            <summary className="cursor-pointer text-navy">Data sources and methodology</summary>
+          <p className="mt-3 text-xs leading-relaxed text-[#F5F1E8]/75">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. {sourceNote}</p>
+          <details className="mt-4 border-t border-white/15 pt-3 text-sm">
+            <summary className="cursor-pointer text-[#F5F1E8]">Data sources and methodology</summary>
             {data.length ? (
-              <div className="mt-3 space-y-3 text-xs leading-relaxed text-slate">
+              <div className="mt-3 space-y-3 text-xs leading-relaxed text-[#F5F1E8]/75">
                 {Array.from(new Map(data.map((item) => [item.source_label + item.methodology, item])).values()).map((item) => (
                   <div key={item.source_label + item.methodology}>
-                    <p className="font-medium text-navy">{item.source_label}</p>
+                    <p className="font-medium text-[#F5F1E8]">{item.source_label}</p>
                     <p>{item.methodology}</p>
                     <p>Reference years: {Array.from(new Set(data.map((entry) => entry.period_year))).sort((a, b) => a - b).join(", ")}</p>
                   </div>
                 ))}
               </div>
-            ) : <p className="mt-3 text-xs leading-relaxed text-slate">No ZAKYRON event aggregates are published. When data is available, this section will identify its source, reference period, aggregation method, and update time. External population datasets are not mixed with private archive records. The basemap is Natural Earth imagery served by OpenFreeMap.</p>}
+            ) : <p className="mt-3 text-xs leading-relaxed text-[#F5F1E8]/75">No ZAKYRON event aggregates are published. When data is available, this section will identify its source, reference period, aggregation method, and update time. External population datasets are not mixed with private archive records. {sourceNote}</p>}
           </details>
         </>
       ) : (
-        <p className="earth-caption mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">
-          ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS
-          {mode === "fallback" ? <span className="mt-1 block tracking-[0.14em] text-[#d5c59e]/60">NASA Black Marble 2016</span> : null}
-        </p>
+        <>
+          <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">
+            ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS
+          </p>
+          <div className="mt-1 text-center">
+            <button type="button" className="min-h-11 px-3 text-[11px] tracking-[0.14em] text-[#d5c59e]/70 underline-offset-4 hover:text-[#d5c59e] hover:underline" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((open) => !open)}>
+              Imagery sources
+            </button>
+            {sourcesOpen ? <p className="mx-auto max-w-sm px-4 pb-2 text-xs leading-relaxed text-[#F5F1E8]/75">{sourceNote}</p> : null}
+          </div>
+        </>
       )}
     </section>
   );
