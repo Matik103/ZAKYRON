@@ -59,9 +59,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   }, []);
 
   useEffect(() => {
-    void loadAggregates();
+    const initial = window.setTimeout(() => void loadAggregates(), 0);
     const timer = window.setInterval(() => void loadAggregates(), 60_000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
   }, [loadAggregates]);
 
   useEffect(() => {
