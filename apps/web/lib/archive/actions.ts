@@ -63,19 +63,44 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
     const eventType = String(formData.get("eventType") ?? "");
     if (!EVENT_TYPES.includes(eventType as (typeof EVENT_TYPES)[number])) throw new InputError("Choose an event type.");
     const date = normalizeDate(String(formData.get("datePrecision") ?? "unknown"), String(formData.get("occurredOn") ?? ""));
-    const row = {
+    const place = optionalLabel(String(formData.get("place") ?? ""), 240);
+    const row: Record<string, unknown> = {
       event_type: eventType,
       title: requiredLabel(String(formData.get("title") ?? ""), 160),
       description: optionalLabel(String(formData.get("description") ?? ""), 4000),
       occurred_on: date.iso,
       date_precision: date.precision,
-      place_label: optionalLabel(String(formData.get("place") ?? ""), 160),
+      place_label: place,
     };
+    const geographyEnabled = process.env.ATLAS_GEOGRAPHY_ENABLED === "true";
+    if (eventType === "death_report" && !geographyEnabled) {
+      return "Death reporting is not yet enabled for this archive. Your existing records remain unchanged.";
+    }
+    if (geographyEnabled) {
+      const rawLat = String(formData.get("latitude") ?? "").trim();
+      const rawLon = String(formData.get("longitude") ?? "").trim();
+      const latitude = rawLat ? Number(rawLat) : null;
+      const longitude = rawLon ? Number(rawLon) : null;
+      if ((latitude === null) !== (longitude === null)) throw new InputError("Choose a location result or leave its coordinates empty.");
+      if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) throw new InputError("The selected latitude is invalid.");
+      if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) throw new InputError("The selected longitude is invalid.");
+      const kind = String(formData.get("locationKind") ?? "event_place");
+      const precision = String(formData.get("locationPrecision") ?? "unknown");
+      if (!["birthplace", "deathplace", "residence", "event_place"].includes(kind)) throw new InputError("Choose a valid location type.");
+      if (!["exact", "city", "region", "country", "unknown"].includes(precision)) throw new InputError("Choose a valid location precision.");
+      row.location_kind = kind;
+      row.location_precision = precision;
+      row.location_label = place;
+      row.location_latitude = latitude;
+      row.location_longitude = longitude;
+      row.geocoding_provider = latitude === null ? (place ? "manual" : null) : "geoapify";
+    }
     const eventId = String(formData.get("eventId") ?? "");
     const result = eventId
       ? await supabase.from("life_events").update(row).eq("id", eventId).eq("record_id", record.data.id).eq("created_by", user.id)
       : await supabase.from("life_events").insert({
           ...row,
+          ...(geographyEnabled ? { verification_status: eventType === "death_report" ? "reported" : "unreviewed" } : {}),
           record_id: record.data.id,
           created_by: user.id,
           visibility: "private",
