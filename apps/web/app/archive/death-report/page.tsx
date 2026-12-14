@@ -18,7 +18,7 @@ export default async function DeathReportPage() {
       <h1 className="mt-3 text-4xl text-navy">Report a death with care and evidence.</h1>
       <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
         <p>This channel is for a person who has a legitimate relationship or authorised role concerning someone whose ZAKYRON record already exists. The record code must be shared by the person or their authorised custodian. It is not a public search tool.</p>
-        <p>A report is not a verified death. It does not immediately change the person's life status, notify the public, or publish a map marker. An authorised reviewer must examine the submitted source and record a decision. The exact location and source remain private.</p>
+        <p>A report is not a verified death. It does not immediately change the person&apos;s life status, notify the public, or publish a map marker. An authorised reviewer must examine the submitted source and record a decision. The exact location and source remain private.</p>
         <p>Do not submit a report based on rumour, speculation, or an attempt to test whether a record exists. Submissions are rate-limited and false reports may cause harm.</p>
       </div>
       {!user ? (
