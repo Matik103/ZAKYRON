@@ -81,6 +81,45 @@ create policy "Atlas reviewers read submitted event evidence"
     )
   );
 
+create or replace function public.protect_verified_life_event_content()
+returns trigger language plpgsql set search_path = ''
+as $
+begin
+  if tg_op = 'DELETE' then
+    if old.verification_status = 'verified'
+       and coalesce(auth.role(), '') <> 'service_role'
+       and coalesce(current_setting('app.atlas_review_authorized', true), 'false') <> 'true' then
+      raise exception 'A verified Atlas event cannot be deleted directly; request a correction';
+    end if;
+    return old;
+  end if;
+
+  if old.verification_status = 'verified'
+     and coalesce(auth.role(), '') <> 'service_role'
+     and coalesce(current_setting('app.atlas_review_authorized', true), 'false') <> 'true'
+     and (
+       new.event_type is distinct from old.event_type
+       or new.title is distinct from old.title
+       or new.description is distinct from old.description
+       or new.occurred_on is distinct from old.occurred_on
+       or new.date_precision is distinct from old.date_precision
+       or new.place_label is distinct from old.place_label
+       or new.location_kind is distinct from old.location_kind
+       or new.location_precision is distinct from old.location_precision
+       or new.location_latitude is distinct from old.location_latitude
+       or new.location_longitude is distinct from old.location_longitude
+     ) then
+    raise exception 'A verified Atlas event must be corrected through the authorised review process';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists life_events_protect_verified_content on public.life_events;
+create trigger life_events_protect_verified_content
+before update or delete on public.life_events
+for each row execute function public.protect_verified_life_event_content();
+revoke all on function public.protect_verified_life_event_content() from public, anon, authenticated;
+
 create or replace function public.review_life_event(
   p_event_id uuid,
   p_decision text,
