@@ -14,10 +14,7 @@ export default function AtlasPage() {
         <p className="text-sm tracking-[0.14em] text-gold-deep">Human Atlas</p>
         <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">Humanity has a geography. Every generation leaves a trace.</h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed">People are born, move, settle, leave, and die in particular places. The Human Atlas is ZAKYRON&apos;s public lens on that shared geography: a way to understand population, change, and the uneven record of human life without turning people into points on a map.</p>
-        <aside className="mt-8 max-w-3xl border-l-2 border-gold bg-[#eee8dc] px-5 py-4">
-          <p className="font-medium text-navy">About the Atlas today</p>
-          <p className="mt-2 text-sm leading-relaxed">This page introduces the Atlas&apos;s purpose and evidence standards. It does not yet present a live population database, interactive country indicators, or current mortality statistics. ZAKYRON will publish a measure only when its source, period, definitions, coverage, and limitations can be shown alongside it.</p>
-        </aside>
+        
         <section className="mt-12 grid items-center gap-8 overflow-hidden bg-navy px-6 py-10 text-ivory md:grid-cols-[1fr_0.9fr] md:px-10">
           <div>
             <p className="text-sm tracking-[0.14em] text-gold">A shared human home</p>
