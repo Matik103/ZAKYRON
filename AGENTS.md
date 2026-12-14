@@ -2,7 +2,8 @@
 
 The founder confirms that the local development environment and remote Supabase database are already connected. Treat this as an active implementation environment.
 
-- Read `docs/architecture/CURSOR-HANDOFF.md` before making changes.
+- Read `docs/architecture/CURSOR-HANDOFF.md` before archive work.
+- For the Human Atlas visual repair and connected Supabase completion, execute `docs/architecture/CURSOR-ATLAS-SUPABASE-HANDOFF.md` end-to-end.
 - Execute the milestone in code. Do not return only plans, checklists, mockups, or another handoff.
 - Inspect the linked Supabase project and remote migration history before database writes. Verify project identity and backup before applying reviewed migrations.
 - Build and test real authenticated user journeys, server-side authorization, and database RLS. UI-only access control is insufficient.
