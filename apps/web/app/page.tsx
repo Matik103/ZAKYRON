@@ -26,7 +26,6 @@ export default function HomePage() {
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       </section>
 
-      <section className="border-b border-line bg-[#eee8dc]"><div className="mx-auto max-w-6xl px-6 py-5"><p className="text-sm font-medium text-navy">Where the work stands</p><p className="mt-1 max-w-4xl text-sm leading-relaxed text-ink">The public website is live. The Human Atlas and research pages currently explain their purpose and evidence standards; they do not yet publish a live ZAKYRON population database or mortality dataset. Private archive capabilities are being developed in stages, with sensitive submissions kept closed until the required safeguards are ready.</p></div></section>
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr] md:items-end">
         <p className="text-sm tracking-[0.14em] text-gold-deep">Why this matters</p>
         <div>
