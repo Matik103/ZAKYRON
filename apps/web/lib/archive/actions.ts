@@ -73,7 +73,7 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
       place_label: place,
     };
     const geographyEnabled = process.env.ATLAS_GEOGRAPHY_ENABLED === "true";
-    if (eventType === "death_report" && !geographyEnabled) {
+    if (eventType === "death_report" && process.env.ATLAS_DEATH_REPORTING_ENABLED !== "true") {
       return "Death reporting is not yet enabled for this archive. Your existing records remain unchanged.";
     }
     if (geographyEnabled) {
