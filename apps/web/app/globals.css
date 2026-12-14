@@ -137,5 +137,5 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .earth-stage, .earth-stage svg, .earth-halo { animation: none; }
+  .earth-stage, .earth-surface, .earth-halo { animation: none; }
 }
