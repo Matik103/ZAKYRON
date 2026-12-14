@@ -3,7 +3,7 @@
 **Document:** Blueprint v0.1  
 **Status:** Founder working specification. Not a formally adopted policy, privacy notice, medical standard, scientific method, or legal instrument.  
 **Name status:** ZAKYRON is the selected working name. Trademark clearance, domain confirmation, and native-speaker review are outstanding. Do not treat the name as publicly adopted.  
-**Implementation status:** Not started. This document authorizes planning. It does not authorize collection of real personal, health, or legacy data.
+**Implementation status:** Partial public website, authentication, private provisional-record, and timeline foundations are implemented. The interactive Atlas renderer and protected event-aggregation schema are in repository; production migrations, reviewer onboarding, source datasets, and sensitive reporting workflows remain gated. This status does not authorise collection of health data or unrestricted legacy submissions.
 
 The short principle documents under `docs/vision`, `docs/privacy`, `docs/security`, and `docs/governance` remain in force as proposed principles. This PRD is the product specification those principles apply to. The execution sequence is [BUILD-PLAN.md](BUILD-PLAN.md).
 
