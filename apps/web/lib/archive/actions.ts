@@ -198,7 +198,7 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
 }
 
 export async function submitDeathReport(_state: string, formData: FormData): Promise<string> {
-  const { supabase, user } = await client();
+  const { supabase } = await client();
   if (process.env.ATLAS_DEATH_REPORTING_ENABLED !== "true") return "Death reporting is not enabled yet.";
   try {
     const recordCode = requiredLabel(String(formData.get("recordCode") ?? ""), 36);
