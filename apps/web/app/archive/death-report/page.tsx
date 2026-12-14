@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeathReportForm } from "@/components/death-report-form";
 
 export const metadata: Metadata = { title: "Report a death" };
 
-export default async function DeathReportPage() {
+export default function DeathReportPage() {
+  return <Suspense fallback={<p className="text-sm">Loading report access…</p>}><DeathReportSession /></Suspense>;
+}
+
+async function DeathReportSession() {
   const user = await currentUser();
   const enabled = process.env.ATLAS_DEATH_REPORTING_ENABLED === "true";
   const supabase = user ? await createSupabaseServerClient() : null;
