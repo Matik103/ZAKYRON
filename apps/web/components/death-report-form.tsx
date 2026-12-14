@@ -44,7 +44,7 @@ export function DeathReportForm() {
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
       </fieldset>
-      <p className="text-xs leading-relaxed text-slate">Submitting a report does not change the person's life status or publish their location. A reviewer must examine the source and make a separate decision. The report may be rejected or require further information.</p>
+      <p className="text-xs leading-relaxed text-slate">Submitting a report does not change the person&apos;s life status or publish their location. A reviewer must examine the source and make a separate decision. The report may be rejected or require further information.</p>
       <button type="submit" disabled={pending} className="min-h-12 bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Submitting…" : "Submit private death report"}</button>
       {message ? <p role="status" className="text-sm leading-relaxed text-slate">{message}</p> : null}
     </form>
