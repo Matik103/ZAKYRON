@@ -22,7 +22,7 @@ type FeatureCollection = {
   type: "FeatureCollection";
   features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { event_type: string; event_count: number; period_year: number } }>;
 };
-type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };\ntype CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string };\ntype CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
+type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };\ntype CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };\ntype CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const CONTINENTS = [
@@ -172,7 +172,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: toCollection(dataRef.current) });
           instance.addSource("zakyron-countries", {
             type: "geojson",
-            data: "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+            data: "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_110m_admin_0_countries.geojson",
             promoteId: "ADM0_A3",
           });
           instance.addLayer({
