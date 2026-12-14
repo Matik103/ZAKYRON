@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
-import { deleteEvent, saveEvent } from "@/lib/archive/actions";
+import { deleteEvent, saveEvent, submitEventEvidence } from "@/lib/archive/actions";
 import { LocationPicker } from "@/components/location-picker";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
@@ -40,6 +40,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports }: { event
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
                 <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} />
               </details>
+              <EvidenceFields eventId={event.id} />
               <form action={deleteEvent} className="mt-3 flex flex-wrap items-center gap-3">
                 <input type="hidden" name="eventId" value={event.id} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" /> Remove this event</label>
@@ -98,5 +99,34 @@ function EventFields({
       />
       <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
+  );
+}
+
+function EvidenceFields({ eventId }: { eventId: string }) {
+  const [message, submit, pending] = useActionState(submitEventEvidence, "");
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer text-sm text-navy">Add an evidence source</summary>
+      <form action={submit} className="mt-3 space-y-3 border-l-2 border-gold/50 pl-4">
+        <input type="hidden" name="eventId" value={eventId} />
+        <label className="block text-sm text-navy">Source type
+          <select name="sourceType" className={field}>
+            <option value="document">Document</option>
+            <option value="institutional_record">Institutional record</option>
+            <option value="family_witness">Family or witness account</option>
+            <option value="historical_source">Historical source</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label className="block text-sm text-navy">Describe the source
+          <textarea name="sourceDescription" required minLength={20} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
+        </label>
+        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional; no file upload)</span>
+          <input name="sourceReference" maxLength={500} className={field} />
+        </label>
+        <button type="submit" disabled={pending} className="min-h-11 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Submitting…" : "Submit source"}</button>
+        {message ? <p role="status" className="text-xs text-slate">{message}</p> : null}
+      </form>
+    </details>
   );
 }
