@@ -1,5 +1,9 @@
 # Living Globe — Event, Data, and Visual Architecture
 
+## Visual foundation
+
+The initial photorealistic Earth surface uses NASA Earth Observatory's Black Marble 2016 global nighttime-light composite (3600 × 1800, 0.1-degree product): https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/. Credit NASA Earth Observatory / Black Marble team. This is a historical satellite imagery baseline showing observed nighttime illumination, not a live ZAKYRON event feed or current population count. The surface texture is a visual geographic foundation; ZAKYRON birth and verified-death overlays must remain a separate, explicitly sourced data layer.
+
 ## Purpose
 The Living Globe expresses humanity as a continuous story of lives beginning, lives being lived, and lives that have ended. Its visual language must make both arrival and loss visible without turning people into public tracking points.
 
