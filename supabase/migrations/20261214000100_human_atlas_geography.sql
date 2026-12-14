@@ -65,7 +65,8 @@ as $$
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     if tg_op = 'INSERT' then
-      if new.verification_status <> 'unreviewed'
+      if (new.verification_status <> 'unreviewed'
+          and not (new.event_type = 'death_report' and new.verification_status = 'reported'))
          or new.reviewed_at is not null
          or new.reviewed_by is not null
          or new.review_note is not null then
