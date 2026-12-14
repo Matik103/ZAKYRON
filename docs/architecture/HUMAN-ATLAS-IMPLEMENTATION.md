@@ -19,6 +19,7 @@ Birthplace, place of death, residence, and the place associated with another eve
 - Public threshold: a cell is published only when at least 10 approved events exist for that event type and year. Individual coordinates, record IDs, names, and exact event dates are never included.
 - Updates: the client subscribes to Supabase Realtime changes on the aggregate table and also refreshes every 60 seconds as a fallback.
 - Review: accounts require the server-controlled Supabase Auth `app_metadata.atlas_reviewer=true` claim to access `/archive/review` and the review RPC. A user cannot grant this claim to themselves.
+- Third-party death reports: an authenticated reporter supplies the subject's shared record code, relationship, date precision, death location, and source description. Record-code lookup returns a generic response to prevent enumeration. Reports are private, limited to 10 attempts per account per 24 hours, and cannot change life status until an Atlas reviewer verifies them.
 - Death status: a death report starts as reported/unreviewed. It does not change a person's life status until an authorised reviewer verifies it. Death verification requires at least one submitted evidence item and a reasoned review note.
 
 ## Environment configuration
@@ -27,7 +28,7 @@ Set these only after the migrations below have been applied to the intended ZAKY
 
 - `GEOAPIFY_API_KEY`: server-only Geoapify key for place search. The free plan currently includes 3,000 credits/day and requires Geoapify/OpenStreetMap attribution.
 - `ATLAS_GEOGRAPHY_ENABLED=true`: enables private coordinate capture in the timeline. Keep false until migration 001 is applied.
-- `ATLAS_DEATH_REPORTING_ENABLED`: leave unset/false until an authorised custodian reporting workflow for another person's record has been implemented and reviewed. The current self-record timeline intentionally does not expose death reporting.
+- `ATLAS_DEATH_REPORTING_ENABLED=true`: set only after all three migrations are applied, reviewer accounts are provisioned out of band, and the death-report page has been tested with authorised test accounts. It enables a separate third-party report workflow; the self-record timeline still does not expose death reporting.
 
 No API key is required for the initial OpenFreeMap basemap. Its public service is best-effort; review its terms and arrange self-hosted or contracted tiles before relying on it for institutional-scale availability.
 
@@ -36,6 +37,7 @@ No API key is required for the initial OpenFreeMap basemap. Its public service i
 Apply in order:
 1. `20261214000100_human_atlas_geography.sql`
 2. `20261214000200_atlas_event_review.sql`
+3. `20261214000300_authorised_death_reports.sql`
 
 These migrations are forward-only. Before applying to production, verify the Supabase project reference, inspect remote migration history and schema, and confirm a recoverable backup. This repository integration cannot apply or verify a remote Supabase migration.
 
@@ -55,7 +57,7 @@ These migrations are forward-only. Before applying to production, verify the Sup
 - Geoapify place search requires a server-side API key.
 - The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available.
 - The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
-- A separate authorised custodian flow is still required to report another person's death. It must establish authority, protect the subject's record, collect source provenance, and prevent malicious or mistaken reporting.
+- The third-party death-report intake and reviewer decision path is implemented in code but must remain disabled until the migrations and reviewer provisioning are complete. A record code is not proof of authority; reviewers must assess the relationship and source evidence before any status change.
 - A licensed, methodologically documented population baseline has not yet been selected. Do not show population totals or colour countries by invented values.
 - The public 10-event threshold and one-degree grid are an initial conservative control, not a guarantee against re-identification. Privacy review must consider sparse populations, differencing across time, overlapping datasets, and repeated queries before wider release.
 - No evidence file upload is implemented. Evidence is currently a source description and optional reference only.
