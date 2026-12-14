@@ -255,7 +255,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         observer = new ResizeObserver(() => {
           if (!cancelled) instance.resize();
         });
-        observer.observe(host);
+        const resizeTarget = container.current;
+        if (resizeTarget) observer.observe(resizeTarget);
         window.setTimeout(() => { if (!cancelled) instance.resize(); }, 120);
       } catch {
         window.clearTimeout(fallbackTimer);
