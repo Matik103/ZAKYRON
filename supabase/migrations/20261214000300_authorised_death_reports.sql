@@ -73,6 +73,27 @@ create policy "Atlas reviewers read death report queue"
 revoke all on public.death_reports from anon, authenticated;
 grant select on public.death_reports to authenticated;
 
+create table public.death_report_attempts (
+  id bigint generated always as identity primary key,
+  reporter_user_id uuid not null references auth.users(id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+create index death_report_attempts_reporter_time_idx on public.death_report_attempts(reporter_user_id, attempted_at desc);
+alter table public.death_report_attempts enable row level security;
+revoke all on public.death_report_attempts from public, anon, authenticated;
+
+create table public.death_report_reviews (
+  id uuid primary key default gen_random_uuid(),
+  death_report_id uuid not null references public.death_reports(id) on delete restrict,
+  reviewer_user_id uuid references auth.users(id),
+  decision text not null check (decision in ('under_review','verified','rejected')),
+  review_note text not null check (char_length(trim(review_note)) between 20 and 2000),
+  reviewed_at timestamptz not null default now()
+);
+create index death_report_reviews_report_idx on public.death_report_reviews(death_report_id, reviewed_at desc);
+alter table public.death_report_reviews enable row level security;
+revoke all on public.death_report_reviews from public, anon, authenticated;
+
 create or replace function public.submit_death_report(
   p_record_code uuid,
   p_relationship_label text,
@@ -133,11 +154,12 @@ begin
     return 'If a matching eligible record exists, the report has been received for review.';
   end if;
 
+  insert into public.death_report_attempts(reporter_user_id) values (auth.uid());
   select count(*) into v_recent_count
-  from public.death_reports
-  where reported_by = auth.uid()
-    and submitted_at > now() - interval '24 hours';
-  if v_recent_count >= 5 then
+  from public.death_report_attempts
+  where reporter_user_id = auth.uid()
+    and attempted_at > now() - interval '24 hours';
+  if v_recent_count > 10 then
     return 'The daily report limit has been reached. Please try again later.';
   end if;
 
@@ -170,6 +192,7 @@ as $$
 declare
   v_report public.death_reports%rowtype;
   v_event_id uuid;
+  v_updated integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role'
      and coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true' then
@@ -196,11 +219,18 @@ begin
       review_note = trim(p_review_note)
   where id = v_report.id;
 
+  insert into public.death_report_reviews(death_report_id, reviewer_user_id, decision, review_note)
+  values (v_report.id, auth.uid(), p_decision, trim(p_review_note));
+
   if p_decision = 'verified' then
     update public.human_records
     set life_status = 'death_verified'
     where id = v_report.target_record_id
       and life_status = 'living';
+    get diagnostics v_updated = row_count;
+    if v_updated <> 1 then
+      raise exception 'The subject record is no longer eligible for a death-status change';
+    end if;
 
     insert into public.life_events (
       record_id, event_type, title, description, occurred_on, date_precision,
@@ -229,10 +259,6 @@ begin
     values (v_event_id, auth.uid(), 'verified', trim(p_review_note));
 
     perform public.refresh_public_atlas_aggregates();
-  elsif p_decision = 'rejected' then
-    insert into public.atlas_event_reviews(life_event_id, reviewer_user_id, decision, review_note)
-    select id, auth.uid(), 'rejected', trim(p_review_note)
-    from public.life_events where id = v_event_id;
   end if;
 
   return 'The death report review decision was recorded.';
