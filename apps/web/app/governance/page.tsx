@@ -13,7 +13,6 @@ export default function GovernancePage() {
       title="No generation should own the memory of humanity."
       lede="An initiative that hopes to be entrusted with human history must design accountability before it seeks scale. Its promises should be judged by structures and controls people can inspect—not by institutional language alone."
     >
-      <aside className="border-l-2 border-gold bg-[#eee8dc] px-5 py-4"><p className="font-medium text-navy">Status of this framework</p><p className="mt-2 text-sm leading-relaxed">This page describes proposed governance principles and functions for ZAKYRON&apos;s development. It does not represent that a legal entity, board, trustees, independent ethics committee, or formal oversight body has already been established. Legal structure and governance arrangements require qualified advice, consultation, and formal adoption.</p></aside>
       <p>A human archive can become harmful if one founder, company, government, or institution has unchecked power over private histories. ZAKYRON&apos;s governance model is built around distributed responsibility, decisions that can be reviewed, and a mission that must outlast its original builders.</p>
       <h2 className="pt-4 text-2xl text-navy">A temporary custodian</h2>
       <p>No generation owns the memory of humanity. Each generation is a temporary custodian, responsible for preserving it and making it more useful to those who follow. This principle guides access, stewardship, funding, technology choices, and succession.</p>
