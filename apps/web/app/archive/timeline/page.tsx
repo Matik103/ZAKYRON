@@ -63,5 +63,5 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
   const notice = params.notice === "removed" ? "The event was removed from your private timeline." : params.error === "confirm" ? "Confirm the removal before deleting an event." : undefined;
   if (!user) return null;
   if (!record) return <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before adding private events.</p>;
-  return <TimelineWorkspace events={timeline} notice={notice} allowDeathReports={geographyEnabled} />;
+  return <TimelineWorkspace events={timeline} notice={notice} allowDeathReports={false} />;
 }
