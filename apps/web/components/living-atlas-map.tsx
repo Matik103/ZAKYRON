@@ -156,17 +156,18 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       
       <div className={`relative isolate overflow-hidden rounded-sm border border-white/10 bg-[#071321] ${compact ? "h-[21rem] sm:h-[25rem]" : "h-[30rem] md:h-[42rem]"}`}>
         <div ref={container} className="absolute inset-0" aria-label="Interactive globe showing privacy-protected ZAKYRON birth and death event aggregates" />
-        {status === "ready" && data.length === 0 ? (
+        {!compact && status === "ready" && data.length === 0 ? (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 mx-auto max-w-md border border-white/10 bg-[#101F32]/90 px-4 py-3 text-center text-xs leading-relaxed text-[#F5F1E8]/80 backdrop-blur">
             The geographic globe is active. No verified, privacy-safe ZAKYRON event aggregates are published yet. The map will illuminate as approved data becomes available.
           </div>
         ) : null}
-        {status === "unavailable" ? (
+        {!compact && status === "unavailable" ? (
           <div className="absolute inset-x-4 bottom-4 z-10 border border-white/10 bg-[#101F32]/95 px-4 py-3 text-center text-xs text-[#F5F1E8]/80">
             Atlas data is temporarily unavailable. The geographic map remains available.
           </div>
         ) : null}
       </div>
+      {!compact ? <>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={showBirths} onClick={() => setShowBirths((value) => !value)} className={`min-h-10 border px-3 text-xs transition-colors ${showBirths ? "border-[#D5B77A]/70 bg-[#D5B77A]/10 text-[#8A6A31]" : "border-line text-slate"}`}>
@@ -182,6 +183,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         </p>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. Basemap © OpenStreetMap contributors · OpenFreeMap.</p>
+
+      </> : null}
       {compact ? <p className="earth-caption mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p> : null}
     </section>
   );
