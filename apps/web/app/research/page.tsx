@@ -13,10 +13,7 @@ export default function ResearchPage() {
         <p className="text-sm tracking-[0.14em] text-gold-deep">Research and insights</p>
         <h1 className="mt-3 text-4xl text-navy md:text-5xl">Knowledge about humanity has to be earned.</h1>
         <p className="mt-5 text-lg leading-relaxed">ZAKYRON&apos;s research mission is to understand how people live, move, age, and die—and to make that understanding useful to the people working to protect life. The questions are scientific. The responsibility is human.</p>
-        <aside className="mt-8 border-l-2 border-gold bg-[#eee8dc] px-5 py-4">
-          <p className="font-medium text-navy">Research publication status</p>
-          <p className="mt-2 text-sm leading-relaxed">This section describes ZAKYRON&apos;s research priorities and publication standard. It is not a live research portal and does not currently publish an institutional dataset or a catalogue of completed studies. Research findings will be presented with traceable sources, methods, uncertainty, and limitations.</p>
-        </aside>
+        
         <h2 className="pt-10 text-2xl text-navy">Questions that matter</h2>
         <p>Population change. Mortality and its causes. Longevity. Inequality in health and in the chance of being counted at all. The quality of the records on which those questions depend. A society that cannot see how its people die is poorly placed to protect the people still living.</p>
         <p>The <Link href="/research/mortality" className="text-navy underline decoration-gold underline-offset-4">Mortality Observatory</Link> focuses on patterns of death, longevity, and preventable harm. The <Link href="/atlas" className="text-navy underline decoration-gold underline-offset-4">Human Atlas</Link> provides the geographic lens through which population and change can be understood.</p>
