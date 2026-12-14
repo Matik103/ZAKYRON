@@ -197,6 +197,82 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
   return "Your decision was added to the consent history. Earlier decisions remain.";
 }
 
+export async function submitDeathReport(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  if (process.env.ATLAS_DEATH_REPORTING_ENABLED !== "true") return "Death reporting is not enabled yet.";
+  try {
+    const recordCode = requiredLabel(String(formData.get("recordCode") ?? ""), 36);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recordCode)) {
+      throw new InputError("Enter the person's ZAKYRON record code.");
+    }
+    const relationship = requiredLabel(String(formData.get("relationship") ?? ""), 120);
+    const date = normalizeDate(String(formData.get("datePrecision") ?? "unknown"), String(formData.get("occurredOn") ?? ""));
+    const place = optionalLabel(String(formData.get("place") ?? ""), 240);
+    const precision = String(formData.get("locationPrecision") ?? "unknown");
+    if (!["exact", "city", "region", "country", "unknown"].includes(precision)) throw new InputError("Choose a valid location precision.");
+    const rawLat = String(formData.get("latitude") ?? "").trim();
+    const rawLon = String(formData.get("longitude") ?? "").trim();
+    const latitude = rawLat ? Number(rawLat) : null;
+    const longitude = rawLon ? Number(rawLon) : null;
+    if ((latitude === null) !== (longitude === null)) throw new InputError("Choose a location result or leave coordinates empty.");
+    if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) throw new InputError("The selected latitude is invalid.");
+    if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) throw new InputError("The selected longitude is invalid.");
+    if (precision === "exact" && latitude === null) throw new InputError("Select an exact geographic point before choosing exact precision.");
+    if (precision === "unknown" && latitude !== null) throw new InputError("Choose a known precision for a selected geographic point.");
+    const sourceType = String(formData.get("sourceType") ?? "");
+    if (!["document", "institutional_record", "family_witness", "historical_source", "other"].includes(sourceType)) {
+      throw new InputError("Choose an evidence source type.");
+    }
+    const sourceDescription = requiredLabel(String(formData.get("sourceDescription") ?? ""), 2000);
+    if (sourceDescription.length < 20) throw new InputError("Describe the source in at least 20 characters.");
+    const reference = optionalLabel(String(formData.get("sourceReference") ?? ""), 500);
+    const result = await supabase.rpc("submit_death_report", {
+      p_record_code: recordCode,
+      p_relationship_label: relationship,
+      p_occurred_on: date.iso,
+      p_date_precision: date.precision,
+      p_place_label: place,
+      p_location_precision: precision,
+      p_location_latitude: latitude,
+      p_location_longitude: longitude,
+      p_geocoding_provider: latitude === null ? (place ? "manual" : null) : "geoapify",
+      p_source_type: sourceType,
+      p_source_description: sourceDescription,
+      p_evidence_reference: reference,
+    });
+    if (result.error) return "The report could not be submitted. Check the information and try again.";
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The report could not be submitted.";
+  }
+  revalidatePath("/archive/death-report");
+  revalidatePath("/archive/review");
+  return "If a matching eligible record exists, the report has been received for review. A submission is not a verified death.";
+}
+
+export async function reviewDeathReport(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  if (user.app_metadata?.atlas_reviewer !== true) return "Atlas reviewer permission is required.";
+  const reportId = String(formData.get("reportId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  try {
+    if (!reportId || !/^[0-9a-f-]{36}$/i.test(reportId)) throw new InputError("Choose a valid report.");
+    if (!["under_review", "verified", "rejected"].includes(decision)) throw new InputError("Choose a review decision.");
+    const note = requiredLabel(String(formData.get("reviewNote") ?? ""), 2000);
+    if (note.length < 20) throw new InputError("A review note of at least 20 characters is required.");
+    const result = await supabase.rpc("review_death_report", {
+      p_report_id: reportId,
+      p_decision: decision,
+      p_review_note: note,
+    });
+    if (result.error) return "The death-report decision could not be recorded. Check the report and review status.";
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The death-report decision could not be recorded.";
+  }
+  revalidatePath("/archive/review");
+  revalidatePath("/atlas");
+  return "The death-report review decision was recorded.";
+}
+
 export async function reviewLifeEvent(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
   if (user.app_metadata?.atlas_reviewer !== true) return "Atlas reviewer permission is required.";
