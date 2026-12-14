@@ -2,7 +2,7 @@
 
 ## Visual foundation
 
-The initial photorealistic Earth surface uses NASA Earth Observatory's Black Marble 2016 global nighttime-light composite (3600 × 1800, 0.1-degree product): https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/. Credit NASA Earth Observatory / Black Marble team. This is a historical satellite imagery baseline showing observed nighttime illumination, not a live ZAKYRON event feed or current population count. The surface texture is a visual geographic foundation; ZAKYRON birth and verified-death overlays must remain a separate, explicitly sourced data layer.
+The homepage and Human Atlas now use MapLibre GL JS with its genuine globe projection and the OpenFreeMap dark vector basemap. This is a navigable geographic map, not a raster Earth illustration. Basemap attribution is supplied by the style and shown in the map interface. MapLibre renders the geography; it does not provide ZAKYRON population or event data. The public Atlas event overlays come only from the separate privacy-protected aggregate API. Place search is provided server-side by Geoapify when a server-only API key is configured.
 
 ## Purpose
 The Living Globe expresses humanity as a continuous story of lives beginning, lives being lived, and lives that have ended. Its visual language must make both arrival and loss visible without turning people into public tracking points.
@@ -52,11 +52,11 @@ Real time applies to the arrival of newly approved ZAKYRON events into the prote
 - External population datasets remain source-period estimates; they are not animated as if they were live individual events.
 
 ## Initial implementation sequence
-1. Preserve the current globe artwork but replace decorative hardcoded dots with a data-driven rendering layer.
+1. Replace the decorative globe with a real MapLibre globe and an independently sourced geographic basemap.
 2. Define typed aggregate and event contracts. Do not create fake event payloads or sample population figures.
 3. Add a restricted event-ingestion path for reviewed birth and verified-death events; never trigger from account creation.
 4. Build a privacy-reviewed aggregation process and public read-only endpoint.
-5. Connect the globe to the aggregate endpoint and subscribe to safe aggregate changes.
+5. Connect the globe to the aggregate endpoint and subscribe to safe aggregate changes through Supabase Realtime, with periodic refresh as a fallback.
 6. Add layer controls and source/methodology details: Living population, Births, Verified deaths, and Historical change.
 7. Add accessible text summaries, loading, unavailable, stale-data, and empty states. Respect reduced motion.
 8. Add the separately governed memorial layer only after explicit founder approval and its own review.
