@@ -1,0 +1,69 @@
+# Human Atlas — implementation and operations
+
+## Product contract
+
+The Human Atlas is a public geographic view of humanity, not a public directory of people. It separates:
+- external, licensed population estimates and historical demographic series;
+- private ZAKYRON archive records and event evidence;
+- approved, privacy-protected aggregates derived from ZAKYRON events.
+
+Birthplace, place of death, residence, and the place associated with another event are distinct location kinds. Date precision is preserved. Unknown dates and locations remain unknown.
+
+## Current implementation
+
+- Map renderer: MapLibre GL JS 5.6.2, loaded from the pinned unpkg distribution. The map uses MapLibre's globe projection.
+- Basemap: OpenFreeMap dark vector style with OpenStreetMap attribution.
+- Place search: Geoapify forward geocoding through a server-side Next.js route. The API key is never sent to the browser.
+- Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
+- Public event layer: `public_atlas_aggregates`, which contains only one-degree grid cells, calendar year, event type, count, source, methodology, and publication time.
+- Public threshold: a cell is published only when at least 10 approved events exist for that event type and year. Individual coordinates, record IDs, names, and exact event dates are never included.
+- Updates: the client subscribes to Supabase Realtime changes on the aggregate table and also refreshes every 60 seconds as a fallback.
+- Review: accounts require the server-controlled Supabase Auth `app_metadata.atlas_reviewer=true` claim to access `/archive/review` and the review RPC. A user cannot grant this claim to themselves.
+- Death status: a death report starts as reported/unreviewed. It does not change a person's life status until an authorised reviewer verifies it. Death verification requires at least one submitted evidence item and a reasoned review note.
+
+## Environment configuration
+
+Set these only after the migrations below have been applied to the intended ZAKYRON Supabase project:
+
+- `GEOAPIFY_API_KEY`: server-only Geoapify key for place search. The free plan currently includes 3,000 credits/day and requires Geoapify/OpenStreetMap attribution.
+- `ATLAS_GEOGRAPHY_ENABLED=true`: enables private coordinate capture in the timeline. Keep false until migration 001 is applied.
+- `ATLAS_DEATH_REPORTING_ENABLED`: leave unset/false until an authorised custodian reporting workflow for another person's record has been implemented and reviewed. The current self-record timeline intentionally does not expose death reporting.
+
+No API key is required for the initial OpenFreeMap basemap. Its public service is best-effort; review its terms and arrange self-hosted or contracted tiles before relying on it for institutional-scale availability.
+
+## Migrations
+
+Apply in order:
+1. `20261214000100_human_atlas_geography.sql`
+2. `20261214000200_atlas_event_review.sql`
+
+These migrations are forward-only. Before applying to production, verify the Supabase project reference, inspect remote migration history and schema, and confirm a recoverable backup. This repository integration cannot apply or verify a remote Supabase migration.
+
+## Review workflow
+
+1. A private event is submitted by its record owner as self-confirmed/unreviewed.
+2. The owner may add source descriptions and citations; file uploads remain disabled.
+3. An administrator grants the reviewer claim out of band after identity, training, conflict-of-interest, and governance checks.
+4. The reviewer examines the private event and evidence at `/archive/review`, then records `under_review`, `verified`, or `rejected` with a note of at least 20 characters.
+5. Verified birth/death events are grouped into coarse one-degree cells by event type and year.
+6. Cells with fewer than 10 approved events are suppressed. The public API returns only the aggregate table.
+7. The map receives aggregate updates through Supabase Realtime. The source, method, year, and update time remain inspectable in the public view.
+
+## Known limitations and release gates
+
+- The migrations have been committed but are not confirmed applied to the production Supabase project.
+- Geoapify place search requires a server-side API key.
+- The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available.
+- The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
+- A separate authorised custodian flow is still required to report another person's death. It must establish authority, protect the subject's record, collect source provenance, and prevent malicious or mistaken reporting.
+- A licensed, methodologically documented population baseline has not yet been selected. Do not show population totals or colour countries by invented values.
+- The public 10-event threshold and one-degree grid are an initial conservative control, not a guarantee against re-identification. Privacy review must consider sparse populations, differencing across time, overlapping datasets, and repeated queries before wider release.
+- No evidence file upload is implemented. Evidence is currently a source description and optional reference only.
+- No production map SLA is implied by the public OpenFreeMap instance.
+
+## Source documentation
+
+- MapLibre GL JS globe projection: https://maplibre.org/maplibre-gl-js/docs/examples/display-a-globe-with-a-vector-map/
+- Geoapify geocoding: https://apidocs.geoapify.com/docs/geocoding/
+- Geoapify pricing: https://www.geoapify.com/pricing/
+- OpenFreeMap terms: https://openfreemap.org/tos/
