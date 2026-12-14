@@ -114,6 +114,38 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
   return "The private event is saved. It is self-confirmed, not verified.";
 }
 
+export async function submitEventEvidence(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  try {
+    const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+    if (record.error || !record.data) return "Create your provisional record before submitting evidence.";
+    const eventId = requiredLabel(String(formData.get("eventId") ?? ""), 64);
+    const event = await supabase.from("life_events").select("id").eq("id", eventId).eq("record_id", record.data.id).maybeSingle();
+    if (event.error || !event.data) return "That private event could not be found.";
+    const sourceType = String(formData.get("sourceType") ?? "");
+    if (!["document", "institutional_record", "family_witness", "historical_source", "other"].includes(sourceType)) {
+      throw new InputError("Choose an evidence source type.");
+    }
+    const description = requiredLabel(String(formData.get("sourceDescription") ?? ""), 2000);
+    if (description.length < 20) throw new InputError("Describe the source in at least 20 characters.");
+    const reference = optionalLabel(String(formData.get("sourceReference") ?? ""), 500);
+    const result = await supabase.from("evidence_items").insert({
+      record_id: record.data.id,
+      life_event_id: eventId,
+      source_type: sourceType,
+      source_description: description,
+      evidence_reference: reference,
+      submitted_by: user.id,
+    });
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The evidence source could not be saved.";
+  }
+  revalidatePath("/archive/timeline");
+  revalidatePath("/archive/review");
+  return "The evidence source was submitted for review. It is not verified.";
+}
+
 export async function deleteEvent(formData: FormData) {
   const { supabase, user } = await client();
   const eventId = String(formData.get("eventId") ?? "");
