@@ -13,12 +13,14 @@ const links = [
   { href: "/archive/legacy", label: "Digital legacy" },
 ];
 
-export function ArchiveNav() {
+export function ArchiveNav({ atlasReviewer = false }: { atlasReviewer?: boolean }) {
   const pathname = usePathname();
+
+  const visibleLinks = atlasReviewer ? [...links, { href: "/archive/review", label: "Atlas review" }] : links;
 
   return (
     <nav aria-label="Archive" className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
-      {links.map((link) => {
+      {visibleLinks.map((link) => {
         const current = link.href === "/archive" ? pathname === "/archive" : pathname.startsWith(link.href);
         return (
           <Link
