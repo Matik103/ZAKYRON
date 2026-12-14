@@ -18,7 +18,7 @@ export const CONSENT_PURPOSES: { purpose: ConsentPurpose; title: string; detail:
 export const POLICY_VERSION = "2026-12-12";
 export const EXPLANATION_VERSION = "archive-consent-v1";
 
-export const EVENT_TYPES = ["birth", "move", "relationship", "work", "learning", "loss", "contribution", "other"] as const;
+export const EVENT_TYPES = ["birth", "death_report", "move", "relationship", "work", "learning", "loss", "contribution", "other"] as const;
 
 export class InputError extends Error {}
 
