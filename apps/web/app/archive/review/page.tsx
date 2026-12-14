@@ -32,7 +32,7 @@ export default async function AtlasReviewPage() {
       <p className="text-sm tracking-[0.14em] text-gold-deep">Restricted operations</p>
       <h1 className="mt-3 text-4xl text-navy">Atlas event review</h1>
       <p className="mt-4 max-w-2xl leading-relaxed">This queue is available only to accounts explicitly granted the Atlas reviewer claim. Reviewers must examine the submitted source, record a reasoned decision, and preserve uncertainty. Approval does not publish an individual record; only privacy-protected aggregates may enter the public Atlas.</p>
-      <p className="mt-4 text-sm text-slate">{events?.length ?? 0} event(s) awaiting a final decision.</p>
+      <p className="mt-4 text-sm text-slate">{(events?.length ?? 0) + (deathReports?.length ?? 0)} report(s) awaiting a final decision.</p>
       {!events?.length && !deathReports?.length ? <p className="mt-8 border border-line p-6 text-sm">There are no events awaiting review.</p> : null}
       {deathReportsError ? <p className="mt-6 text-sm text-slate">The death-report queue is unavailable until its migration is applied.</p> : null}
       {deathReports?.length ? (
