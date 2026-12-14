@@ -83,7 +83,7 @@ create policy "Atlas reviewers read submitted event evidence"
 
 create or replace function public.protect_verified_life_event_content()
 returns trigger language plpgsql set search_path = ''
-as $
+as $$
 begin
   if tg_op = 'DELETE' then
     if old.verification_status = 'verified'
@@ -113,7 +113,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists life_events_protect_verified_content on public.life_events;
 create trigger life_events_protect_verified_content
 before update or delete on public.life_events
