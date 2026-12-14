@@ -159,8 +159,8 @@ begin
     event_type,
     period_year,
     event_count,
-    extensions.ST_Y(extensions.ST_Centroid(cell_geom)) + 0.5,
-    extensions.ST_X(extensions.ST_Centroid(cell_geom)) + 0.5,
+    extensions.ST_Y(cell_geom),
+    extensions.ST_X(cell_geom),
     'ZAKYRON reviewed archive events',
     'One-degree geographic cells; only reviewed events; minimum cell count 10; calendar-year grouping. No individual identifiers or exact coordinates are published.',
     now()
