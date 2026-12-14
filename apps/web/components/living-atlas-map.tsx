@@ -370,7 +370,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
         <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-[16/10] w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32]"}>
           <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
-          <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-0"}>
+          <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full -translate-x-1/2"}>
             {mode !== "map" ? (
               <div className="absolute inset-0 z-[1] flex items-center justify-center">
                 <EarthGlobe compact showCaption={false} className="max-w-none" />
