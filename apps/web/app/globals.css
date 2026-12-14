@@ -86,15 +86,16 @@ h3 {
   background-repeat: repeat-x;
   background-size: 100% 100%;
   background-position: center;
-  filter: saturate(.94) brightness(1.13) contrast(1.12);
+  filter: hue-rotate(9deg) saturate(.78) brightness(1.17) contrast(1.1);
   transform: scale(1.015);
 }
 
 .earth-cloud-haze {
   background:
-    radial-gradient(ellipse at 30% 18%, rgba(172,207,229,.16), transparent 25%),
-    radial-gradient(ellipse at 72% 62%, rgba(75,155,145,.09), transparent 34%),
-    linear-gradient(115deg, transparent 34%, rgba(95,153,205,.045) 48%, transparent 62%);
+    radial-gradient(ellipse at 30% 18%, rgba(172,207,229,.19), transparent 25%),
+    radial-gradient(ellipse at 72% 62%, rgba(75,155,145,.1), transparent 34%),
+    linear-gradient(115deg, transparent 34%, rgba(95,153,205,.055) 48%, transparent 62%),
+    linear-gradient(180deg, rgba(18,55,83,.08), rgba(8,27,47,.12));
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -108,15 +109,17 @@ h3 {
 }
 
 .earth-atmosphere {
-  border: 1px solid rgba(117,177,192,.72);
+  border: 1px solid rgba(130,195,218,.78);
   box-shadow:
-    0 0 7px rgba(96,174,204,.52),
-    0 0 20px rgba(42,120,148,.3),
-    inset 0 0 12px rgba(213,183,122,.1);
+    0 0 8px rgba(96,174,224,.62),
+    0 0 24px rgba(42,135,178,.36),
+    inset 0 0 14px rgba(213,183,122,.12);
   pointer-events: none;
 }
 
 .earth-caption {
+  letter-spacing: .24em;
+  line-height: 1.6;
   text-shadow: 0 1px 10px rgba(0, 0, 0, .9);
 }
 
