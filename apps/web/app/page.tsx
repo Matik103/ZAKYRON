@@ -5,16 +5,16 @@ import { EarthGlobe } from "@/components/earth-globe";
 export default function HomePage() {
   return (
     <main>
-      <section className="home-hero relative isolate overflow-hidden bg-navy text-ivory">
+      <section className="home-hero relative isolate overflow-hidden bg-navy text-ivory md:min-h-[calc(100svh-5.5rem)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_48%,rgba(75,155,145,0.12),transparent_42%),linear-gradient(115deg,rgba(16,31,50,0.98),rgba(16,31,50,0.9)_55%,rgba(16,31,50,0.98))]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-ivory/15 to-transparent" />
-        <div className="relative mx-auto grid max-w-[88rem] items-center gap-5 px-6 py-12 sm:px-8 md:grid-cols-[1.02fr_0.98fr] md:gap-2 md:px-12 md:py-14 lg:py-16">
+        <div className="relative mx-auto grid max-w-[88rem] items-center gap-3 px-6 py-10 sm:px-8 md:min-h-[calc(100svh-5.5rem)] md:grid-cols-[1.02fr_0.98fr] md:gap-2 md:px-12 md:py-5 lg:py-6">
           <div className="relative z-[2] max-w-[42rem] py-4 md:py-8">
             <div className="flex items-center gap-3">
               <Image src="/emblem.png" alt="ZAKYRON emblem" width={62} height={62} priority className="h-[3.875rem] w-[3.875rem] rounded-full object-contain" />
               <p className="text-sm tracking-[0.16em] text-gold">A GLOBAL HUMAN ARCHIVE</p>
             </div>
-            <h1 className="mt-7 max-w-[11ch] text-[2.65rem] leading-[1.08] tracking-[-0.035em] sm:text-5xl md:text-[3.65rem] lg:text-[4.15rem]">Every life is part of humanity&apos;s story.</h1>
+            <h1 className="mt-6 max-w-[13ch] text-[2.55rem] leading-[1.08] tracking-[-0.035em] sm:text-5xl md:text-[3.45rem] lg:text-[3.85rem]">Every life is part of humanity&apos;s story.</h1>
             <p className="mt-6 max-w-[37rem] text-base leading-[1.8] text-ivory/80 sm:text-lg">Preserve the stories that make us human. Understand how people live and die. Turn knowledge into a responsibility to protect the generations still to come.</p>
             <div className="mt-8 flex flex-wrap gap-3 sm:mt-9">
               <Link href="/atlas" className="inline-flex min-h-12 items-center bg-ivory px-5 text-sm font-medium text-navy transition-colors hover:bg-white">Explore the Human Atlas</Link>
@@ -22,7 +22,7 @@ export default function HomePage() {
             </div>
             <p className="mt-8 max-w-lg border-l border-gold/45 pl-4 text-sm leading-[1.75] text-ivory/65">A global effort to preserve human memory, advance understanding, and make the story of humanity more complete.</p>
           </div>
-          <div className="relative z-[1] mx-auto w-full max-w-[39rem] py-2 md:-my-8 md:translate-x-3 lg:max-w-[43rem]"><EarthGlobe /></div>
+          <div className="relative z-[1] mx-auto w-full max-w-[31rem] py-0 md:-my-2 md:translate-x-3 lg:max-w-[34rem]"><EarthGlobe /></div>
         </div>
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       </section>
