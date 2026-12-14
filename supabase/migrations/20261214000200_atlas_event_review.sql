@@ -63,6 +63,24 @@ end;
 $$;
 revoke all on function public.protect_record_verification_fields() from public, anon, authenticated;
 
+create policy "Atlas reviewers read event review queue"
+  on public.life_events for select to authenticated
+  using (
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') = 'true'
+    and event_type in ('birth','death_report')
+  );
+create policy "Atlas reviewers read submitted event evidence"
+  on public.evidence_items for select to authenticated
+  using (
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') = 'true'
+    and life_event_id is not null
+    and exists (
+      select 1 from public.life_events e
+      where e.id = evidence_items.life_event_id
+        and e.event_type in ('birth','death_report')
+    )
+  );
+
 create or replace function public.review_life_event(
   p_event_id uuid,
   p_decision text,
