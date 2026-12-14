@@ -46,7 +46,7 @@ end;
 $;
 drop trigger if exists life_events_set_geography on public.life_events;
 create trigger life_events_set_geography
-before insert or update of location_latitude, location_longitude on public.life_events
+before insert or update on public.life_events
 for each row execute function public.set_life_event_geography();
 revoke all on function public.set_life_event_geography() from public, anon, authenticated;
 
