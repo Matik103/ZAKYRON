@@ -35,6 +35,15 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
+        <div className="border-t border-line pt-6 text-xs text-slate lg:col-span-2">
+          <p className="font-medium text-navy">Direct contact</p>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+            <a href="mailto:contact@zakyron.org" className="hover:text-navy hover:underline">General: contact@zakyron.org</a>
+            <a href="mailto:privacy@zakyron.org" className="hover:text-navy hover:underline">Privacy: privacy@zakyron.org</a>
+            <a href="mailto:security@zakyron.org" className="hover:text-navy hover:underline">Security: security@zakyron.org</a>
+            <a href="mailto:support@zakyron.org" className="hover:text-navy hover:underline">Support: support@zakyron.org</a>
+          </div>
+        </div>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-5 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
