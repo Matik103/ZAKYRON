@@ -469,7 +469,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           {sourcesOpen ? <div className="mt-3 border border-line bg-white/70 p-4 text-xs leading-relaxed text-slate">
             <p>{sourceNote}</p>
             <p className="mt-2">Public event markers use one-degree geographic cells and are published only when the database privacy threshold is met. Individual names, exact locations, record identifiers, and event dates are not exposed.</p>
-            <p className="mt-2">Basemap and geographic data attribution is retained here and in the map's source documentation. Public basemap terms and source notices remain applicable.</p>
+            <p className="mt-2">Basemap and geographic data attribution is retained here and in the map&apos;s source documentation. Public basemap terms and source notices remain applicable.</p>
             {data.length ? <p className="mt-2">Reference years: {years.join(", ")}</p> : <p className="mt-2">No ZAKYRON event aggregates are currently published.</p>}
           </div> : null}
         </>
