@@ -2,7 +2,7 @@
 
 ## Visual foundation
 
-The homepage and Human Atlas now use MapLibre GL JS with its genuine globe projection and the OpenFreeMap dark vector basemap. This is a navigable geographic map, not a raster Earth illustration. Basemap attribution is supplied by the style and shown in the map interface. MapLibre renders the geography; it does not provide ZAKYRON population or event data. The public Atlas event overlays come only from the separate privacy-protected aggregate API. Place search is provided server-side by Geoapify when a server-only API key is configured.
+The homepage and Human Atlas use MapLibre GL JS with its globe projection and the OpenFreeMap Natural Earth shaded-relief raster. The OpenFreeMap dark vector style is not used: it declares that imagery and never paints it, which leaves a near-black disk. If the interactive map cannot load, the page shows the NASA Black Marble 2016 image already in the project. That image is a historical night-light composite, not a live population feed. Basemap attribution is supplied by the style and shown in the map interface. MapLibre renders the geography; it does not provide ZAKYRON population or event data. The public Atlas event overlays come only from the separate privacy-protected aggregate API. Place search is provided server-side by Geoapify when a server-only API key is configured.
 
 ## Purpose
 The Living Globe expresses humanity as a continuous story of lives beginning, lives being lived, and lives that have ended. Its visual language must make both arrival and loss visible without turning people into public tracking points.

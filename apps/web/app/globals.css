@@ -131,6 +131,24 @@ h3 {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.zakyron-globe .maplibregl-map,
+.zakyron-globe .maplibregl-canvas-container {
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+.zakyron-globe .maplibregl-canvas {
+  max-width: none !important;
+}
+.zakyron-globe .maplibregl-ctrl-attrib {
+  background: rgba(16, 31, 50, 0.78);
+  color: rgba(245, 241, 232, 0.72);
+  font-size: 10px;
+}
+.zakyron-globe .maplibregl-ctrl-attrib a {
+  color: #d5b77a;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .earth-stage, .earth-surface, .earth-halo { animation: none; }
