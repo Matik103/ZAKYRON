@@ -172,6 +172,20 @@ $$;
 revoke all on function public.refresh_public_atlas_aggregates() from public, anon, authenticated;
 grant execute on function public.refresh_public_atlas_aggregates() to service_role;
 
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'public_atlas_aggregates'
+     ) then
+    alter publication supabase_realtime add table public.public_atlas_aggregates;
+  end if;
+end;
+$;
+
 comment on column public.life_events.location_geog is
   'Private event geography. Never expose through public Atlas endpoints.';
 comment on column public.life_events.verification_status is
