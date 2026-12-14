@@ -7,21 +7,23 @@ type EarthGlobeProps = { compact?: boolean; className?: string };
  */
 export function EarthGlobe({ compact = false, className = "" }: EarthGlobeProps) {
   return (
-    <div
-      className={`earth-stage relative isolate mx-auto aspect-square w-full ${compact ? "max-w-[27rem]" : "max-w-[42rem]"} ${className}`}
-      aria-hidden="true"
-    >
-      <div className="earth-starfield absolute inset-[-12%]" />
-      <div className="earth-halo absolute inset-[4%] rounded-full" />
-      <div className="earth-sphere absolute inset-[5%] overflow-hidden rounded-full">
-        <div className="earth-surface absolute inset-0" />
-        <div className="earth-cloud-haze absolute inset-0" />
-        <div className="earth-sphere-shade absolute inset-0" />
-        <div className="earth-atmosphere absolute inset-[-1.5%] rounded-full" />
+    <div className={`mx-auto w-full ${compact ? "max-w-[27rem]" : "max-w-[42rem]"} ${className}`}>
+      <div
+        className="earth-stage relative isolate mx-auto aspect-square w-full"
+        aria-hidden="true"
+      >
+        <div className="earth-starfield absolute inset-[-12%]" />
+        <div className="earth-halo absolute inset-[4%] rounded-full" />
+        <div className="earth-sphere absolute inset-[5%] overflow-hidden rounded-full">
+          <div className="earth-surface absolute inset-0" />
+          <div className="earth-cloud-haze absolute inset-0" />
+          <div className="earth-sphere-shade absolute inset-0" />
+          <div className="earth-atmosphere absolute inset-[-1.5%] rounded-full" />
+        </div>
       </div>
-      <div className="earth-caption absolute bottom-[3%] left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/75">
-        ONE HUMAN STORY · MANY GENERATIONS
-      </div>
+      <p className="earth-caption relative z-[2] mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80 sm:mt-2.5 sm:text-[10px]">
+        ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS
+      </p>
     </div>
   );
 }
