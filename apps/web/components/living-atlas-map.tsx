@@ -22,7 +22,9 @@ type FeatureCollection = {
   type: "FeatureCollection";
   features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { event_type: string; event_count: number; period_year: number } }>;
 };
-type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };\ntype CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };\ntype CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
+type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };
+type CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };
+type CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const CONTINENTS = [
@@ -58,7 +60,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [selectedContinent, setSelectedContinent] = useState("");
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
-  const [selectedLabel, setSelectedLabel] = useState("");\n  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -511,7 +514,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <p className="text-sm font-medium text-navy">Selected area</p>
               {selectedPoint ? (
                 <div className="mt-2 space-y-1 text-xs text-slate">
-                  <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>\n                  {selectedCountry?.CONTINENT ? <p>{selectedCountry.CONTINENT}{selectedCountry.ISO_A3 ? ` · ${selectedCountry.ISO_A3}` : ""}</p> : null}
+                  <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>
+                  {selectedCountry?.CONTINENT ? <p>{selectedCountry.CONTINENT}{selectedCountry.ISO_A3 ? ` · ${selectedCountry.ISO_A3}` : ""}</p> : null}
                   <p>{selectedPoint[1].toFixed(4)}° latitude, {selectedPoint[0].toFixed(4)}° longitude</p>
                   <p className="leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
                 </div>
