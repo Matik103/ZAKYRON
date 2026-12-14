@@ -315,6 +315,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             setSelectedLabel("Selected map location");
             setSelectedContinent("");
             setSelectedCountry(null);
+    setSelectedCountryGeometry(null);
             const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
             if (mapWithSelection.__selectedCountryId !== undefined) {
               instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
@@ -387,6 +388,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     map.current.flyTo({ center: continent.center, zoom: continent.zoom, duration: 1400, essential: true });
     setSelectedContinent(name);
     setSelectedCountry(null);
+    setSelectedCountryGeometry(null);
     const mapWithSelection = map.current as MapLibreMap & { __selectedCountryId?: string | number };
     if (mapWithSelection.__selectedCountryId !== undefined) {
       map.current.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
@@ -407,6 +409,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     map.current?.flyTo({ center: [18, 12], zoom: compact ? 1.25 : 1.45, duration: 1100, essential: true });
     setSelectedContinent("");
     setSelectedCountry(null);
+    setSelectedCountryGeometry(null);
     const mapWithSelection = map.current as (MapLibreMap & { __selectedCountryId?: string | number }) | null;
     if (mapWithSelection?.__selectedCountryId !== undefined) {
       map.current?.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
@@ -449,6 +452,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     setSelectedLabel(place.label);
     setSelectedContinent("");
     setSelectedCountry(null);
+    setSelectedCountryGeometry(null);
     const mapWithSelection = map.current as (MapLibreMap & { __selectedCountryId?: string | number }) | null;
     if (mapWithSelection?.__selectedCountryId !== undefined) {
       map.current?.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
