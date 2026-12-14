@@ -88,7 +88,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
-  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);\n  const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; births: number; deaths: number; cells: number } | null>(null);
+  const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<GeoJSON.Geometry | null>(null);\n  const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -103,7 +103,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   useEffect(() => { deathsRef.current = showDeaths; }, [showDeaths]);
   useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
 
-  const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => b - a), [data]);
+  const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => a - b), [data]);
   const selectedCountrySummary = useMemo(() => {
     if (!selectedCountryGeometry) return null;
     const rows = data.filter((item) => {
@@ -131,7 +131,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
   function changeReferenceYear(direction: -1 | 1) {
     if (!years.length) return;
-    const currentIndex = selectedYear === "all" ? (direction < 0 ? 0 : years.length - 1) : years.indexOf(Number(selectedYear));
+    const currentIndex = selectedYear === "all" ? years.length : years.indexOf(Number(selectedYear));
     const nextIndex = Math.max(0, Math.min(years.length - 1, currentIndex + direction));
     setSelectedYear(String(years[nextIndex]));
   }
@@ -588,7 +588,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     <>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[10px] uppercase tracking-[0.12em] text-gold-deep">Country record history</p>
-                      <button type="button" onClick={() => setComparisonCountry({ name: selectedCountry.ADMIN ?? "Selected country", continent: selectedCountry.CONTINENT ?? "", ...selectedCountrySummary })} className="min-h-8 border border-[#D5B77A]/60 px-2 text-[10px] text-navy hover:bg-[#D5B77A]/10">Set comparison baseline</button>
+                      <button type="button" onClick={() => setComparisonCountry({ name: selectedCountry.ADMIN ?? "Selected country", continent: selectedCountry.CONTINENT ?? "", period: selectedYear === "all" ? "All available years" : selectedYear, ...selectedCountrySummary })} className="min-h-8 border border-[#D5B77A]/60 px-2 text-[10px] text-navy hover:bg-[#D5B77A]/10">Set comparison baseline</button>
                     </div>
                     {countryHistory.length ? (
                       <div className="mt-2 space-y-2" aria-label="Historical aggregate trend">
@@ -623,7 +623,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                           <button type="button" onClick={() => setComparisonCountry(null)} className="text-[10px] text-slate underline">Clear</button>
                         </div>
                         <p className="mt-1 text-sm font-medium text-navy">{comparisonCountry.name}</p>
-                        <p className="text-[10px] text-slate">{comparisonCountry.continent} · {comparisonCountry.cells} protected cells</p>
+                        <p className="text-[10px] text-slate">{comparisonCountry.continent} · {comparisonCountry.period} · {comparisonCountry.cells} protected cells</p>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           <div className="bg-[#D5B77A]/10 p-2"><p className="text-[9px] text-slate">Births</p><p className="font-data text-sm text-navy">{comparisonCountry.births.toLocaleString()}</p></div>
                           <div className="bg-[#4B9B91]/10 p-2"><p className="text-[9px] text-slate">Verified deaths</p><p className="font-data text-sm text-navy">{comparisonCountry.deaths.toLocaleString()}</p></div>
