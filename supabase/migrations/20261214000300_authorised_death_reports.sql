@@ -196,8 +196,8 @@ declare
   v_event_id uuid;
   v_updated integer;
 begin
-  if coalesce(auth.role(), '') <> 'service_role'
-     and coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true' then
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') <> 'true'
+     or auth.uid() is null then
     raise exception 'Atlas reviewer permission is required';
   end if;
   if p_decision not in ('under_review','verified','rejected') then
@@ -274,7 +274,7 @@ begin
 end;
 $$;
 revoke all on function public.review_death_report(uuid,text,text) from public, anon;
-grant execute on function public.review_death_report(uuid,text,text) to authenticated, service_role;
+grant execute on function public.review_death_report(uuid,text,text) to authenticated;
 
 comment on table public.death_reports is
   'Private third-party death reports. Submission is not verification; only authorised review can change a subject life status.';
