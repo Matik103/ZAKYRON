@@ -154,12 +154,12 @@ begin
   if v_event.verification_status in ('verified','rejected') then
     raise exception 'This event has already received a final decision';
   end if;
-  if v_event.event_type = 'death_report' and p_decision = 'verified'
+  if p_decision = 'verified'
      and not exists (
        select 1 from public.evidence_items evidence
        where evidence.life_event_id = v_event.id
      ) then
-    raise exception 'A death report requires at least one recorded evidence item before verification';
+    raise exception 'A birth or death event requires at least one recorded evidence item before verification';
   end if;
 
   perform set_config('app.atlas_review_authorized', 'true', true);
