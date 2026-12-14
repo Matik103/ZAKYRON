@@ -3,8 +3,8 @@
 import { EarthGlobe } from "@/components/earth-globe";
 import { earthSky, earthStyle } from "@/lib/atlas/earth-style";
 import { createClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 
 type Aggregate = {
   id: number;
@@ -22,8 +22,17 @@ type FeatureCollection = {
   type: "FeatureCollection";
   features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { event_type: string; event_count: number; period_year: number } }>;
 };
+type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+const CONTINENTS = [
+  { name: "Africa", center: [20, 2] as [number, number], zoom: 1.9 },
+  { name: "Asia", center: [92, 31] as [number, number], zoom: 1.65 },
+  { name: "Europe", center: [15, 51] as [number, number], zoom: 2.5 },
+  { name: "North America", center: [-102, 42] as [number, number], zoom: 1.8 },
+  { name: "South America", center: [-60, -17] as [number, number], zoom: 1.9 },
+  { name: "Oceania", center: [137, -25] as [number, number], zoom: 1.8 },
+];
 
 function toCollection(data: Aggregate[]): FeatureCollection {
   return {
@@ -39,6 +48,7 @@ function toCollection(data: Aggregate[]): FeatureCollection {
 export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const popup = useRef<import("maplibre-gl").Popup | null>(null);
   const [mode, setMode] = useState<"pending" | "map" | "fallback">("pending");
   const [data, setData] = useState<Aggregate[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -46,12 +56,24 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [showDeaths, setShowDeaths] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [selectedContinent, setSelectedContinent] = useState("");
+  const [selectedPoint, setSelectedPoint] = useState<[number, number] | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState("");
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Place[]>([]);
+  const [searchMessage, setSearchMessage] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [selectedYear, setSelectedYear] = useState("all");
   const dataRef = useRef(data);
   const birthsRef = useRef(showBirths);
   const deathsRef = useRef(showDeaths);
+  const yearRef = useRef(selectedYear);
   useEffect(() => { dataRef.current = data; }, [data]);
   useEffect(() => { birthsRef.current = showBirths; }, [showBirths]);
   useEffect(() => { deathsRef.current = showDeaths; }, [showDeaths]);
+  useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
+
+  const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => b - a), [data]);
 
   const loadAggregates = useCallback(async () => {
     try {
@@ -85,11 +107,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         client = createClient(config.url, config.anonKey, {
           auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         });
-        channel = client
-          .channel("public-atlas-aggregate-updates")
-          .on("postgres_changes", { event: "*", schema: "public", table: "public_atlas_aggregates" }, () => {
-            void loadAggregates();
-          })
+        channel = client.channel("public-atlas-aggregate-updates")
+          .on("postgres_changes", { event: "*", schema: "public", table: "public_atlas_aggregates" }, () => void loadAggregates())
           .subscribe();
       } catch {
         // The 60-second refresh remains the fallback when realtime is unavailable.
@@ -106,126 +125,151 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     const host = container.current;
     if (!host) return;
     let cancelled = false;
-    let frame = 0;
     let observer: ResizeObserver | null = null;
-    const reveal = () => { if (!cancelled) setMode("map"); };
+    let resizeFrame = 0;
+    let fallbackTimer = 0;
+    let mapInstance: MapLibreMap | null = null;
+
     const fail = () => { if (!cancelled) setMode((current) => current === "map" ? current : "fallback"); };
-    const timeout = window.setTimeout(fail, 12_000);
+    fallbackTimer = window.setTimeout(fail, 15_000);
 
     async function mount() {
       try {
-        await import("maplibre-gl/dist/maplibre-gl.css");
         const maplibregl = await import("maplibre-gl");
+        await import("maplibre-gl/dist/maplibre-gl.css");
         if (cancelled || !container.current) return;
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const instance = new maplibregl.Map({
           container: container.current,
           style: earthStyle,
           center: [18, 12],
-          zoom: compact ? 1.55 : 1.7,
-          minZoom: 1.05,
-          maxZoom: 3.2,
+          zoom: compact ? 1.25 : 1.45,
+          minZoom: 1,
+          maxZoom: 5,
           attributionControl: false,
           renderWorldCopies: false,
-          pitchWithRotate: false,
-          dragRotate: true,
+          dragRotate: false,
+          dragPan: true,
           scrollZoom: !compact,
+          doubleClickZoom: !compact,
+          touchZoomRotate: true,
           fadeDuration: 0,
           canvasContextAttributes: { antialias: true },
+          cooperativeGestures: true,
         });
         map.current = instance;
+        mapInstance = instance;
         if (!compact) {
           instance.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
         }
+        popup.current = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "zakyron-atlas-popup" });
         instance.on("error", (event) => {
-          const message = event.error instanceof Error ? event.error.message : "";
-          if (/style|WebGL|initialize/i.test(message)) fail();
+          if (!instance.isStyleLoaded() && event.error) fail();
         });
         instance.on("load", () => {
+          if (cancelled) return;
           instance.resize();
           instance.setSky(earthSky);
-          if (!instance.getSource("zakyron-atlas-aggregates")) {
-            instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: EMPTY });
-            instance.addLayer({
-              id: "zakyron-birth-cells",
-              type: "circle",
-              source: "zakyron-atlas-aggregates",
-              filter: ["==", ["get", "event_type"], "birth"],
-              paint: {
-                "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 4, 100, 8, 1000, 15],
-                "circle-color": "#D5B77A",
-                "circle-opacity": 0.78,
-                "circle-blur": 0.45,
-                "circle-stroke-color": "#F5E4B8",
-                "circle-stroke-width": 0.7,
-                "circle-stroke-opacity": 0.65,
-              },
+          instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: toCollection(dataRef.current) });
+          instance.addLayer({
+            id: "zakyron-birth-cells", type: "circle", source: "zakyron-atlas-aggregates",
+            filter: ["all", ["==", ["get", "event_type"], "birth"]],
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 5, 100, 9, 1000, 16],
+              "circle-color": "#D5B77A", "circle-opacity": 0.95, "circle-blur": 0.12,
+              "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.5, "circle-stroke-opacity": 0.9,
+            },
+          });
+          instance.addLayer({
+            id: "zakyron-death-cells", type: "circle", source: "zakyron-atlas-aggregates",
+            filter: ["all", ["==", ["get", "event_type"], "death_report"]],
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 5, 100, 9, 1000, 16],
+              "circle-color": "#4B9B91", "circle-opacity": 0.96, "circle-blur": 0.08,
+              "circle-stroke-color": "#D7EEE8", "circle-stroke-width": 1.5, "circle-stroke-opacity": 0.95,
+            },
+          });
+          instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
+          instance.addLayer({
+            id: "zakyron-selected-location-halo", type: "circle", source: "zakyron-selected-location",
+            paint: { "circle-radius": 13, "circle-color": "#D5B77A", "circle-opacity": 0.18, "circle-stroke-width": 1, "circle-stroke-color": "#D5B77A" },
+          });
+          instance.addLayer({
+            id: "zakyron-selected-location-dot", type: "circle", source: "zakyron-selected-location",
+            paint: { "circle-radius": 5, "circle-color": "#F5F1E8", "circle-stroke-color": "#101F32", "circle-stroke-width": 2 },
+          });
+          const applyFilters = () => {
+            const yearFilter = yearRef.current === "all" ? null : ["==", ["get", "period_year"], Number(yearRef.current)];
+            const birthFilter = yearFilter
+              ? ["all", ["==", ["get", "event_type"], "birth"], yearFilter]
+              : ["==", ["get", "event_type"], "birth"];
+            const deathFilter = yearFilter
+              ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
+              : ["==", ["get", "event_type"], "death_report"];
+            instance.setFilter("zakyron-birth-cells", birthFilter as never);
+            instance.setFilter("zakyron-death-cells", deathFilter as never);
+            instance.setLayoutProperty("zakyron-birth-cells", "visibility", birthsRef.current ? "visible" : "none");
+            instance.setLayoutProperty("zakyron-death-cells", "visibility", deathsRef.current ? "visible" : "none");
+          };
+          applyFilters();
+
+          const showAggregate = (event: { lngLat: { lng: number; lat: number }; features?: Array<{ properties?: Record<string, unknown> }> }, type: "birth" | "death_report") => {
+            const properties = event.features?.[0]?.properties ?? {};
+            const count = Number(properties.event_count ?? 0);
+            const year = Number(properties.period_year ?? 0);
+            popup.current?.setLngLat(event.lngLat).setHTML(
+              `<div class="atlas-popup-content"><strong>${type === "birth" ? "Birth records" : "Verified death records"}</strong><p>${count.toLocaleString()} approved events in this protected geographic cell.</p><span>Reference year: ${year}</span><small>Aggregated data only. No individual records are displayed.</small></div>`,
+            ).addTo(instance);
+          };
+          instance.on("click", "zakyron-birth-cells", (event) => showAggregate(event, "birth"));
+          instance.on("click", "zakyron-death-cells", (event) => showAggregate(event, "death_report"));
+          instance.on("mouseenter", "zakyron-birth-cells", () => { instance.getCanvas().style.cursor = "pointer"; });
+          instance.on("mouseleave", "zakyron-birth-cells", () => { instance.getCanvas().style.cursor = ""; });
+          instance.on("mouseenter", "zakyron-death-cells", () => { instance.getCanvas().style.cursor = "pointer"; });
+          instance.on("mouseleave", "zakyron-death-cells", () => { instance.getCanvas().style.cursor = ""; });
+
+          instance.on("click", (event: MapMouseEvent) => {
+            const hits = instance.queryRenderedFeatures(event.point, { layers: ["zakyron-birth-cells", "zakyron-death-cells"] });
+            if (hits.length) return;
+            const coordinates: [number, number] = [Number(event.lngLat.lng.toFixed(5)), Number(event.lngLat.lat.toFixed(5))];
+            setSelectedPoint(coordinates);
+            setSelectedLabel("Selected map location");
+            setSelectedContinent("");
+            const source = instance.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+            source?.setData({
+              type: "FeatureCollection",
+              features: [{ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} }],
             });
-            instance.addLayer({
-              id: "zakyron-death-cells",
-              type: "circle",
-              source: "zakyron-atlas-aggregates",
-              filter: ["==", ["get", "event_type"], "death_report"],
-              paint: {
-                "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 4, 100, 8, 1000, 15],
-                "circle-color": "#4B9B91",
-                "circle-opacity": 0.8,
-                "circle-blur": 0.4,
-                "circle-stroke-color": "#B6E2D9",
-                "circle-stroke-width": 0.7,
-                "circle-stroke-opacity": 0.65,
-              },
-            });
-          }
-          const source = instance.getSource("zakyron-atlas-aggregates") as GeoJSONSource | undefined;
-          source?.setData(toCollection(dataRef.current));
-          instance.setLayoutProperty("zakyron-birth-cells", "visibility", birthsRef.current ? "visible" : "none");
-          instance.setLayoutProperty("zakyron-death-cells", "visibility", deathsRef.current ? "visible" : "none");
+            popup.current?.setLngLat(event.lngLat).setHTML(
+              `<div class="atlas-popup-content"><strong>Selected location</strong><p>${coordinates[1].toFixed(5)}°, ${coordinates[0].toFixed(5)}°</p><small>This is a temporary map selection. It is not a saved archive record.</small></div>`,
+            ).addTo(instance);
+          });
+          resizeFrame = window.requestAnimationFrame(() => {
+            if (!cancelled) {
+              instance.resize();
+              window.requestAnimationFrame(() => { if (!cancelled) instance.resize(); });
+            }
+          });
+          window.clearTimeout(fallbackTimer);
+          setMode("map");
         });
-        let shown = false;
-        const tryReveal = () => {
-          if (cancelled || shown || !instance.loaded() || !instance.areTilesLoaded()) return;
-          shown = true;
-          window.clearTimeout(timeout);
-          reveal();
-          if (reduced) return;
-          let paused = false;
-          const stop = () => {
-            paused = true;
-            instance.stop();
-          };
-          instance.on("mousedown", stop);
-          instance.on("touchstart", stop);
-          instance.on("wheel", stop);
-          instance.on("dragstart", stop);
-          const spin = () => {
-            if (cancelled || paused || document.hidden) return;
-            const center = instance.getCenter();
-            instance.easeTo({
-              center: [center.lng - 16, center.lat],
-              duration: 9000,
-              easing: (progress) => progress,
-              essential: true,
-            });
-            frame = window.setTimeout(spin, 9000) as unknown as number;
-          };
-          frame = window.setTimeout(spin, 1200) as unknown as number;
-        };
-        instance.on("idle", tryReveal);
-        observer = new ResizeObserver(() => instance.resize());
-        observer.observe(container.current);
+        observer = new ResizeObserver(() => {
+          if (!cancelled) instance.resize();
+        });
+        observer.observe(host);
+        window.setTimeout(() => { if (!cancelled) instance.resize(); }, 120);
       } catch {
-        window.clearTimeout(timeout);
+        window.clearTimeout(fallbackTimer);
         fail();
       }
     }
     void mount();
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
-      window.clearTimeout(frame);
+      window.clearTimeout(fallbackTimer);
+      window.cancelAnimationFrame(resizeFrame);
       observer?.disconnect();
-      map.current?.remove();
+      popup.current?.remove();
+      mapInstance?.remove();
       map.current = null;
     };
   }, [compact]);
@@ -236,94 +280,204 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   }, [data, mode]);
 
   useEffect(() => {
-    if (!map.current?.getLayer("zakyron-birth-cells")) return;
-    map.current.setLayoutProperty("zakyron-birth-cells", "visibility", showBirths ? "visible" : "none");
-    map.current.setLayoutProperty("zakyron-death-cells", "visibility", showDeaths ? "visible" : "none");
-  }, [showBirths, showDeaths, mode]);
+    const instance = map.current;
+    if (!instance?.getLayer("zakyron-birth-cells")) return;
+    const yearFilter = selectedYear === "all" ? null : ["==", ["get", "period_year"], Number(selectedYear)];
+    instance.setFilter("zakyron-birth-cells", (yearFilter
+      ? ["all", ["==", ["get", "event_type"], "birth"], yearFilter]
+      : ["==", ["get", "event_type"], "birth"]) as never);
+    instance.setFilter("zakyron-death-cells", (yearFilter
+      ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
+      : ["==", ["get", "event_type"], "death_report"]) as never);
+    instance.setLayoutProperty("zakyron-birth-cells", "visibility", showBirths ? "visible" : "none");
+    instance.setLayoutProperty("zakyron-death-cells", "visibility", showDeaths ? "visible" : "none");
+  }, [showBirths, showDeaths, selectedYear, mode]);
+
+  function goToContinent(name: string) {
+    const continent = CONTINENTS.find((item) => item.name === name);
+    if (!continent || !map.current) return;
+    map.current.stop();
+    map.current.flyTo({ center: continent.center, zoom: continent.zoom, duration: 1400, essential: true });
+    setSelectedContinent(name);
+    setSelectedPoint(continent.center);
+    setSelectedLabel(name);
+    const source = map.current.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+    source?.setData({
+      type: "FeatureCollection",
+      features: [{ type: "Feature", geometry: { type: "Point", coordinates: continent.center }, properties: {} }],
+    });
+    popup.current?.remove();
+  }
+
+  function resetGlobe() {
+    map.current?.stop();
+    map.current?.flyTo({ center: [18, 12], zoom: compact ? 1.25 : 1.45, duration: 1100, essential: true });
+    setSelectedContinent("");
+    setSelectedPoint(null);
+    setSelectedLabel("");
+    const source = map.current?.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+    source?.setData(EMPTY);
+    popup.current?.remove();
+  }
+
+  async function searchPlaces() {
+    const value = query.trim();
+    if (value.length < 3) {
+      setSearchMessage("Enter at least three characters.");
+      return;
+    }
+    setSearching(true);
+    setSearchMessage("");
+    try {
+      const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store" });
+      const payload = await response.json() as { results?: Place[]; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Place search is unavailable.");
+      setSearchResults(payload.results ?? []);
+      if (!payload.results?.length) setSearchMessage("No matching places found. Try a city, region, or country.");
+    } catch (error) {
+      setSearchResults([]);
+      setSearchMessage(error instanceof Error ? error.message : "Place search is unavailable.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function selectPlace(place: Place) {
+    const coordinates: [number, number] = [place.lon, place.lat];
+    map.current?.stop();
+    map.current?.flyTo({ center: coordinates, zoom: 4.2, duration: 1300, essential: true });
+    setSelectedPoint(coordinates);
+    setSelectedLabel(place.label);
+    setSelectedContinent("");
+    setSearchResults([]);
+    setSearchMessage("Location selected for exploration. This does not create or expose a personal archive record.");
+    const source = map.current?.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+    source?.setData({
+      type: "FeatureCollection",
+      features: [{ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} }],
+    });
+    popup.current?.setLngLat(coordinates).setHTML(
+      `<div class="atlas-popup-content"><strong>${place.label.replace(/[&<>"]/g, "")}</strong><p>Selected location</p><small>Temporary map selection only.</small></div>`,
+    ).addTo(map.current!);
+  }
 
   const count = data.reduce((sum, item) => sum + item.event_count, 0);
-  const statusText = mode === "map"
-    ? "Interactive Earth is ready. Drag to rotate. No individual archive records are shown."
-    : mode === "fallback"
-      ? "The interactive map could not be reached. The same graded Earth image is shown instead."
-      : "Loading the interactive Earth.";
-  const sourceNote = "Surface imagery is NASA Blue Marble, a public-domain satellite composite graded for ZAKYRON. It is a historical image, not a live population map, and it is not ZAKYRON archive data.";
+  const sourceNote = "Surface imagery: NASA Blue Marble, a public-domain satellite composite graded for ZAKYRON. It is a reference image, not live population data or ZAKYRON archive data.";
 
   return (
     <section className="w-full">
-      <p className="sr-only" role="status">{statusText}</p>
-      <div className={`relative mx-auto aspect-square w-full ${compact ? "max-w-[36rem]" : "max-w-[42rem]"}`}>
-        <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
-        <div className={`zakyron-globe relative h-full w-full ${compact ? "bg-transparent" : "bg-[#101F32]"}`}>
-        {mode !== "map" ? (
-          <div className="absolute inset-0 z-[1] flex items-center justify-center">
-            <EarthGlobe compact showCaption={false} className="max-w-none" />
+      <p className="sr-only" role="status">{mode === "map" ? "Interactive Earth ready. Drag to rotate, scroll to zoom, or select a location." : mode === "fallback" ? "Interactive map unavailable. Showing the Earth image fallback." : "Loading the interactive Earth."}</p>
+      <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
+        <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-[16/10] w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32]"}>
+          <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
+          <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-0"}>
+            {mode !== "map" ? (
+              <div className="absolute inset-0 z-[1] flex items-center justify-center">
+                <EarthGlobe compact showCaption={false} className="max-w-none" />
+              </div>
+            ) : null}
+            <div
+              ref={container}
+              className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
+              aria-hidden={mode !== "map"}
+              aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death markers, when available, are privacy-protected aggregates."
+            />
           </div>
-        ) : null}
-        <div
-          ref={container}
-          className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
-          aria-hidden={mode !== "map"}
-          aria-label="Interactive Earth. Drag to rotate. Public markers, when present, are privacy-protected geographic aggregates."
-        />
-        </div>
-      </div>
-      {!compact && mode === "fallback" ? (
-        <p className="mx-auto mt-4 max-w-md border border-white/10 bg-[#101F32]/95 px-4 py-3 text-center text-xs leading-relaxed text-[#F5F1E8]/80">
-          The interactive map could not be reached. The same graded Earth image remains visible.
-        </p>
-      ) : null}
-      {!compact && mode === "map" && status === "ready" && data.length === 0 ? (
-        <p className="mx-auto mt-4 max-w-md px-4 text-center text-xs leading-relaxed text-[#F5F1E8]/75">
-          The geographic globe is active. No verified, privacy-safe ZAKYRON event aggregates are published yet.
-        </p>
-      ) : null}
-      {!compact && mode === "map" && status === "unavailable" ? (
-        <p className="mx-auto mt-4 max-w-md px-4 text-center text-xs leading-relaxed text-[#F5F1E8]/75">
-          Atlas data is temporarily unavailable. The geographic map remains available.
-        </p>
-      ) : null}
-      {!compact ? (
-        <>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={showBirths} onClick={() => setShowBirths((value) => !value)} className={`min-h-10 border px-3 text-xs transition-colors ${showBirths ? "border-[#D5B77A]/70 bg-[#D5B77A]/10 text-[#8A6A31]" : "border-line text-slate"}`}>
-                <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#D5B77A]" />Births
-              </button>
-              <button type="button" aria-pressed={showDeaths} onClick={() => setShowDeaths((value) => !value)} className={`min-h-10 border px-3 text-xs transition-colors ${showDeaths ? "border-[#4B9B91]/70 bg-[#4B9B91]/10 text-[#2F6F68]" : "border-line text-slate"}`}>
-                <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#4B9B91]" />Verified deaths
-              </button>
+          {!compact && mode === "map" ? (
+            <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-sm border border-white/10 bg-[#101F32]/85 px-3 py-2 text-[11px] text-[#F5F1E8]/80 backdrop-blur">
+              Drag to explore <span className="px-1 text-[#D5B77A]">·</span> Scroll to zoom <span className="px-1 text-[#D5B77A]">·</span> Click to select
             </div>
-            <p className="text-xs text-[#F5F1E8]/70">
-              {status === "loading" ? "Loading Atlas data…" : status === "unavailable" ? "Data connection unavailable" : data.length ? `${data.length} protected geographic cells · ${count.toLocaleString()} approved events` : "Awaiting approved aggregate data"}
-              {lastUpdated ? ` · Updated ${new Date(lastUpdated).toLocaleString()}` : ""}
-            </p>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-[#F5F1E8]/75">Public markers represent coarse geographic aggregates only. Individual names, exact locations, record identifiers, and event dates are never exposed here. {sourceNote}</p>
-          <details className="mt-4 border-t border-white/15 pt-3 text-sm">
-            <summary className="cursor-pointer text-[#F5F1E8]">Data sources and methodology</summary>
-            {data.length ? (
-              <div className="mt-3 space-y-3 text-xs leading-relaxed text-[#F5F1E8]/75">
-                {Array.from(new Map(data.map((item) => [item.source_label + item.methodology, item])).values()).map((item) => (
-                  <div key={item.source_label + item.methodology}>
-                    <p className="font-medium text-[#F5F1E8]">{item.source_label}</p>
-                    <p>{item.methodology}</p>
-                    <p>Reference years: {Array.from(new Set(data.map((entry) => entry.period_year))).sort((a, b) => a - b).join(", ")}</p>
-                  </div>
+          ) : null}
+        </div>
+
+        {!compact ? (
+          <aside className="space-y-5 border border-line bg-white/70 p-4 sm:p-5">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-gold-deep">Explore the Atlas</p>
+              <h3 className="mt-1 text-xl text-navy">Choose a region</h3>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {CONTINENTS.map((continent) => (
+                  <button key={continent.name} type="button" onClick={() => goToContinent(continent.name)} aria-pressed={selectedContinent === continent.name}
+                    className={`min-h-10 border px-2 text-left text-xs transition-colors ${selectedContinent === continent.name ? "border-[#D5B77A] bg-[#D5B77A]/15 text-navy" : "border-line bg-white text-slate hover:border-[#D5B77A] hover:text-navy"}`}>
+                    {continent.name}
+                  </button>
                 ))}
               </div>
-            ) : <p className="mt-3 text-xs leading-relaxed text-[#F5F1E8]/75">No ZAKYRON event aggregates are published. When data is available, this section will identify its source, reference period, aggregation method, and update time. External population datasets are not mixed with private archive records. {sourceNote}</p>}
-          </details>
+              <button type="button" onClick={resetGlobe} className="mt-2 min-h-10 w-full border border-navy/20 px-3 text-xs text-navy hover:border-navy">Reset to whole Earth</button>
+            </div>
+
+            <div className="border-t border-line pt-4">
+              <label htmlFor="atlas-place-search" className="text-sm font-medium text-navy">Find a specific place</label>
+              <div className="mt-2 flex gap-2">
+                <input id="atlas-place-search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchPlaces(); }}
+                  placeholder="City, country, or region" className="min-w-0 flex-1 border border-line bg-white px-3 text-sm text-ink" />
+                <button type="button" onClick={() => void searchPlaces()} disabled={searching} className="min-h-11 bg-navy px-3 text-xs text-ivory disabled:opacity-60">{searching ? "…" : "Find"}</button>
+              </div>
+              {searchResults.length ? (
+                <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto" aria-label="Place search results">
+                  {searchResults.map((place) => <li key={place.id}>
+                    <button type="button" onClick={() => selectPlace(place)} className="w-full border border-line bg-white px-3 py-2 text-left text-xs text-ink hover:border-[#D5B77A]">{place.label}</button>
+                  </li>)}
+                </ul>
+              ) : null}
+              {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Place search uses Geoapify through the authenticated server function. You can still select any point directly on the globe.</p>}
+            </div>
+
+            <div className="border-t border-line pt-4">
+              <p className="text-sm font-medium text-navy">Map layers</p>
+              <div className="mt-3 space-y-2">
+                <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" checked={showBirths} onChange={(event) => setShowBirths(event.target.checked)} className="accent-[#A98545]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#B9924E]" /> Birth aggregates
+                </label>
+                <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#2F7C73]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91]" /> Verified death aggregates
+                </label>
+              </div>
+              <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Reference year</label>
+              <select id="atlas-year" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)} className="mt-1 min-h-10 w-full border border-line bg-white px-3 text-xs text-ink">
+                <option value="all">All available years</option>
+                {years.map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate">Gold marks indicate approved birth aggregates. Teal marks indicate verified death aggregates. Markers represent grouped events, never individual people.</p>
+            </div>
+
+            <div className="border-t border-line pt-4">
+              <p className="text-sm font-medium text-navy">Selected area</p>
+              {selectedPoint ? (
+                <div className="mt-2 space-y-1 text-xs text-slate">
+                  <p className="font-medium text-navy">{selectedLabel || "Map location"}</p>
+                  <p>{selectedPoint[1].toFixed(4)}° latitude, {selectedPoint[0].toFixed(4)}° longitude</p>
+                  <p className="leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
+                </div>
+              ) : <p className="mt-2 text-xs leading-relaxed text-slate">Choose a continent, search for a place, or click anywhere on the globe to select a location.</p>}
+            </div>
+          </aside>
+        ) : null}
+      </div>
+
+      {!compact ? (
+        <>
+          {mode === "fallback" ? <p className="mt-4 border border-[#D5B77A]/30 bg-[#101F32] px-4 py-3 text-center text-xs text-[#F5F1E8]/80">The interactive map could not be loaded. The Earth image remains visible; interactive exploration is temporarily unavailable.</p> : null}
+          {mode === "map" && status === "ready" && data.length === 0 ? <p className="mt-4 border-l-2 border-[#D5B77A] px-4 py-2 text-xs leading-relaxed text-slate">The globe is interactive. No verified, privacy-safe ZAKYRON event aggregates have been published yet. The map will show approved aggregate markers when eligible data exists.</p> : null}
+          {mode === "map" && status === "unavailable" ? <p className="mt-4 text-xs text-slate">The Atlas data connection is unavailable. Geographic exploration remains available.</p> : null}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate">
+            <p>{status === "loading" ? "Loading Atlas data…" : status === "unavailable" ? "Data connection unavailable" : data.length ? `${data.length} protected cells · ${count.toLocaleString()} approved events` : "No approved aggregate data published"}{lastUpdated ? ` · Updated ${new Date(lastUpdated).toLocaleString()}` : ""}</p>
+            <button type="button" className="underline decoration-[#D5B77A] underline-offset-4 hover:text-navy" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((open) => !open)}>Data sources and methodology</button>
+          </div>
+          {sourcesOpen ? <div className="mt-3 border border-line bg-white/70 p-4 text-xs leading-relaxed text-slate">
+            <p>{sourceNote}</p>
+            <p className="mt-2">Public event markers use one-degree geographic cells and are published only when the database privacy threshold is met. Individual names, exact locations, record identifiers, and event dates are not exposed.</p>
+            <p className="mt-2">Basemap and geographic data attribution is retained here and in the map's source documentation. Public basemap terms and source notices remain applicable.</p>
+            {data.length ? <p className="mt-2">Reference years: {years.join(", ")}</p> : <p className="mt-2">No ZAKYRON event aggregates are currently published.</p>}
+          </div> : null}
         </>
       ) : (
         <>
-          <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">
-            ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS
-          </p>
+          <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p>
           <div className="mt-1 text-center">
-            <button type="button" className="min-h-11 px-3 text-[11px] tracking-[0.14em] text-[#d5c59e]/70 underline-offset-4 hover:text-[#d5c59e] hover:underline" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((open) => !open)}>
-              Imagery sources
-            </button>
+            <button type="button" className="min-h-10 px-3 text-[10px] tracking-[0.14em] text-[#d5c59e]/70 underline-offset-4 hover:text-[#d5c59e] hover:underline" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((open) => !open)}>Imagery sources</button>
             {sourcesOpen ? <p className="mx-auto max-w-sm px-4 pb-2 text-xs leading-relaxed text-[#F5F1E8]/75">{sourceNote}</p> : null}
           </div>
         </>
