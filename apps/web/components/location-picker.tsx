@@ -11,6 +11,7 @@ export function LocationPicker({
   locationKind = "event_place",
   locationPrecision = "city",
   enableCoordinates = false,
+  lockLocationKind = false,
 }: {
   place?: string;
   latitude?: number | null;
@@ -18,6 +19,7 @@ export function LocationPicker({
   locationKind?: string;
   locationPrecision?: string;
   enableCoordinates?: boolean;
+  lockLocationKind?: boolean;
 }) {
   const [query, setQuery] = useState(place);
   const [selected, setSelected] = useState<Place | null>(
@@ -80,14 +82,22 @@ export function LocationPicker({
       ) : null}
       {message ? <p role="status" className="text-xs leading-relaxed text-slate">{message}</p> : null}
       {selected ? <p className="text-xs text-teal">Selected geographic point · {selected.lat.toFixed(3)}, {selected.lon.toFixed(3)} (private)</p> : <p className="text-xs text-slate">{enableCoordinates ? "Choose a search result to attach private coordinates. A place label can also be saved without coordinates." : "Place labels are available. Geographic coordinate capture will appear when the Atlas database migration is enabled."}</p>}
-      <label className="block text-sm text-navy">What does this place represent?
-        <select name="locationKind" defaultValue={locationKind} className="mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink">
-          <option value="birthplace">Birthplace</option>
-          <option value="deathplace">Place of death</option>
-          <option value="residence">Place of residence</option>
-          <option value="event_place">Place where this event happened</option>
-        </select>
-      </label>
+      {lockLocationKind ? (
+        <div className="text-sm text-navy">
+          <span className="block">Location type</span>
+          <p className="mt-2 min-h-12 border border-line bg-surface-secondary px-3 py-3">Place of death</p>
+          <input type="hidden" name="locationKind" value="deathplace" />
+        </div>
+      ) : (
+        <label className="block text-sm text-navy">What does this place represent?
+          <select name="locationKind" defaultValue={locationKind} className="mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink">
+            <option value="birthplace">Birthplace</option>
+            <option value="deathplace">Place of death</option>
+            <option value="residence">Place of residence</option>
+            <option value="event_place">Place where this event happened</option>
+          </select>
+        </label>
+      )}
       <label className="block text-sm text-navy">Location precision
         <select name="locationPrecision" defaultValue={locationPrecision} className="mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink">
           <option value="exact">Exact place</option>
