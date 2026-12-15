@@ -26,7 +26,7 @@ type Place = { id: string; label: string; lat: number; lon: number; resultType?:
 type CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };
 type CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
 type DemographicSeries = { key: string; code: string; label: string; unit: string; source: string; lastUpdated: string | null; observations: Array<{ year: number; value: number }> };
-type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string; note: string | null };
+type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string | null; cachedInDatabase?: boolean; stale?: boolean; note: string | null };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const CONTINENTS = [
@@ -710,6 +710,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     <div className="mt-4 border-t border-line pt-3">
                       <p className="text-[10px] uppercase tracking-[0.12em] text-teal-700">External demographic reference</p>
                       <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
+                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" ? (
+                        <p className="mt-1 text-[9px] text-slate">
+                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON's external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
+                          {demographicsState.payload?.stale ? " Showing the last saved snapshot while refresh is unavailable." : ""}
+                        </p>
+                      ) : null}
                       {demographicsState?.country !== selectedCountry.ISO_A3 ? <p className="mt-2 text-xs text-slate">Loading country reference series…</p> : null}
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "unavailable" ? <p className="mt-2 text-xs text-slate">External demographic data is temporarily unavailable. ZAKYRON archive data remains separate.</p> : null}
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" && demographicsState.payload ? (
