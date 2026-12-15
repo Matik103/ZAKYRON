@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicSupabaseConfig } from "@/lib/supabase/config";
 
 const INDICATORS = [
   { code: "SP.POP.TOTL", key: "population", label: "Population, total", unit: "people" },
@@ -31,6 +32,21 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const config = await publicSupabaseConfig();
+    if (config) {
+      const cached = await fetch(`${config.url}/functions/v1/atlas-demographics?country=${encodeURIComponent(iso3)}`, {
+        headers: { apikey: config.anonKey },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      }).catch(() => null);
+      if (cached?.ok) {
+        const payload = await cached.json();
+        return NextResponse.json(payload, { headers });
+      }
+    }
+
+    // Keep the live World Bank fallback so the Atlas remains usable before the
+    // snapshot migration/function has been deployed to the Supabase project.
     const series = await Promise.all(INDICATORS.map(async (indicator) => {
       const url = new URL(`https://api.worldbank.org/v2/country/${iso3}/indicator/${indicator.code}`);
       url.searchParams.set("format", "json");
