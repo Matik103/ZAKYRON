@@ -283,22 +283,41 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             id: "zakyron-country-borders", type: "line", source: "zakyron-countries",
             paint: { "line-color": "#D5B77A", "line-opacity": 0.48, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 0.8, 6, 1.15] },
           });
+          // Event markers are luminous surface lights, not conventional map pins.
+          // The outer bloom makes the two event types legible over both ocean and terrain;
+          // the crisp inner core keeps each aggregate geographically anchored.
+          instance.addLayer({
+            id: "zakyron-birth-glow", type: "circle", source: "zakyron-atlas-aggregates",
+            filter: ["all", ["==", ["get", "event_type"], "birth"]],
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 12, 100, 17, 1000, 24],
+              "circle-color": "#D5B77A", "circle-opacity": 0.24, "circle-blur": 0.9,
+            },
+          });
+          instance.addLayer({
+            id: "zakyron-death-glow", type: "circle", source: "zakyron-atlas-aggregates",
+            filter: ["all", ["==", ["get", "event_type"], "death_report"]],
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 12, 100, 17, 1000, 24],
+              "circle-color": "#4B9B91", "circle-opacity": 0.24, "circle-blur": 0.9,
+            },
+          });
           instance.addLayer({
             id: "zakyron-birth-cells", type: "circle", source: "zakyron-atlas-aggregates",
             filter: ["all", ["==", ["get", "event_type"], "birth"]],
             paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 5, 100, 9, 1000, 16],
-              "circle-color": "#D5B77A", "circle-opacity": 0.95, "circle-blur": 0.12,
-              "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.5, "circle-stroke-opacity": 0.9,
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 2.8, 100, 4.4, 1000, 6.5],
+              "circle-color": "#D5B77A", "circle-opacity": 1,
+              "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 0.85, "circle-stroke-opacity": 0.95,
             },
           });
           instance.addLayer({
             id: "zakyron-death-cells", type: "circle", source: "zakyron-atlas-aggregates",
             filter: ["all", ["==", ["get", "event_type"], "death_report"]],
             paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 5, 100, 9, 1000, 16],
-              "circle-color": "#4B9B91", "circle-opacity": 0.96, "circle-blur": 0.08,
-              "circle-stroke-color": "#D7EEE8", "circle-stroke-width": 1.5, "circle-stroke-opacity": 0.95,
+              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 2.8, 100, 4.4, 1000, 6.5],
+              "circle-color": "#4B9B91", "circle-opacity": 1,
+              "circle-stroke-color": "#D7EEE8", "circle-stroke-width": 0.85, "circle-stroke-opacity": 0.95,
             },
           });
           instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
@@ -643,11 +662,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <div className="mt-3 space-y-2">
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showBirths} onChange={(event) => setShowBirths(event.target.checked)} className="accent-[#A98545]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#B9924E]" /> Birth aggregates
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life · birth aggregates
                 </label>
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#2F7C73]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91]" /> Verified death aggregates
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91] shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" /> Lives remembered · verified deaths
                 </label>
               </div>
               <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Historical reference year</label>
@@ -659,7 +678,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 </select>
                 <button type="button" onClick={() => changeReferenceYear(1)} disabled={!years.length || selectedYear === String(years[years.length - 1])} aria-label="Move to next year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">→</button>
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate">Gold marks indicate approved birth aggregates. Teal marks indicate verified death aggregates. Markers represent grouped events, never individual people.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates. Calm teal lights mark verified deaths. Each light has a soft atmospheric bloom and a crisp center; marker size reflects the grouped event count. Markers represent protected geographic cells, never individual people.</p>
             </div>
 
             <div className="border-t border-line pt-4">
