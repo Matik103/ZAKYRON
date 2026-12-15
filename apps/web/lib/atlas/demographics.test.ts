@@ -7,6 +7,7 @@ const root = process.cwd();
 const route = readFileSync(join(root, "app/api/atlas/demographics/route.ts"), "utf8");
 const edge = readFileSync(join(root, "../../supabase/functions/atlas-demographics/index.ts"), "utf8");
 const migration = readFileSync(join(root, "../../supabase/migrations/20261215000100_atlas_demographic_snapshots.sql"), "utf8");
+const catalog = readFileSync(join(root, "../../supabase/migrations/20261215000200_atlas_demographic_country_catalog.sql"), "utf8");
 
 describe("demographic year comparison", () => {
   it("uses the latest year present in both series", () => {
@@ -26,11 +27,11 @@ describe("demographic snapshot contract", () => {
   it("accepts only the three World Bank indicators and no caller-selected indicator", () => {
     for (const code of ["SP.POP.TOTL", "SP.DYN.CBRT.IN", "SP.DYN.CDRT.IN"]) {
       expect(edge).toContain(code);
-      expect(route).toContain(code);
       expect(migration).toContain(code);
     }
     expect(edge).not.toContain('searchParams.get("indicator")');
     expect(route).not.toContain('searchParams.get("indicator")');
+    expect(route).not.toContain("api.worldbank.org");
     expect(edge).toContain("api.worldbank.org/v2/country/");
   });
 
@@ -42,13 +43,17 @@ describe("demographic snapshot contract", () => {
     expect(migration).not.toContain("grant select");
   });
 
-  it("labels a failed refresh as stale only when saved observations remain", () => {
-    expect(edge).toContain("stale = true");
-    expect(edge).not.toContain("stale: !fresh");
-    expect(edge).toContain("if (!rows?.length) throw error");
+  it("returns saved observations without waiting on a provider refresh", () => {
+    expect(edge).toContain("waitUntil");
+    expect(edge).toContain("const rows = await readStored()");
+    expect(edge.indexOf("const rows = await readStored()")).toBeLessThan(edge.indexOf("refreshCountry"));
+    expect(route).toContain("AbortSignal.timeout(8000)");
+    expect(route).not.toContain("AbortSignal.timeout(28000)");
   });
 
-  it("marks the direct World Bank fallback as outside the database cache", () => {
-    expect(route).toContain("cachedInDatabase: false");
+  it("stores country names for public reference search", () => {
+    expect(catalog).toContain("country_name");
+    expect(edge).toContain("searchCountries");
+    expect(route).toContain('searchParams.get("q")');
   });
 });

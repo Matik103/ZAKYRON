@@ -16,9 +16,9 @@ Birthplace, place of death, residence, and the place associated with another eve
 - Place search: Geoapify forward geocoding through a server-side Next.js route. The API key is never sent to the browser.
 - Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
 - Public event layer: `public_atlas_aggregates`, which contains only one-degree grid cells, calendar year, event type, count, source, methodology, and publication time.
-- External demographic reference: a separate server-side route queries the World Bank Indicators API (World Development Indicators) for country-level total population (\`SP.POP.TOTL\`), crude birth rate (\`SP.DYN.CBRT.IN\`), and crude death rate (\`SP.DYN.CDRT.IN\`) from 1990–2025. Results are presented only in the external-reference panel and are never merged with ZAKYRON archive aggregates.
-- External series are requested through the \`atlas-demographics\` Supabase Edge Function. Once the demographic snapshot migration and function are deployed, the function stores country/indicator/year observations in \`atlas_demographic_observations\` and refresh metadata in \`atlas_demographic_sync_state\`. The service-role key remains inside Supabase; public clients cannot read or write these tables directly.
-- Snapshot refresh is country-scoped and no more frequent than once per 24 hours. The Next.js route retains a direct World Bank fallback so the country panel continues to work if the new database cache has not yet been deployed or is temporarily unavailable.
+- External demographic reference: the Atlas page reads saved World Bank World Development Indicators for country-level total population (\`SP.POP.TOTL\`), crude birth rate (\`SP.DYN.CBRT.IN\`), and crude death rate (\`SP.DYN.CDRT.IN\`) from 1990–2025. Results stay in the external-reference panel and are never merged with ZAKYRON archive aggregates.
+- The Next.js route only proxies the \`atlas-demographics\` Edge Function. A country request returns stored rows from \`atlas_demographic_observations\` and does not call the World Bank on that request. If saved rows exist and \`fetched_at\` is older than 24 hours, the function refreshes that country in the background. The service-role key remains inside Supabase; public clients cannot read or write these tables directly.
+- \`atlas_demographic_sync_state\` also stores the country name, region, and coordinates used by public country search. A search result is a saved World Bank reference, not a ZAKYRON person or archive record. Signed-in city search stays separate.
 - The external snapshot tables contain only country-level World Bank observations and provenance metadata. They are not joined to private person records or public archive-event aggregates.
 - External series are cached for 24 hours with stale-while-revalidate. Missing observations remain missing; the interface does not interpolate gaps. Each indicator's latest available year is shown independently.
 - Crude birth/death rates are per 1,000 people and are not age-standardised. They are demographic estimates/rates, not counts of ZAKYRON archive events.
@@ -46,6 +46,7 @@ Apply in order:
 2. `20261214000200_atlas_event_review.sql`
 3. `20261214000300_authorised_death_reports.sql`
 4. `20261215000100_atlas_demographic_snapshots.sql`
+5. `20261215000200_atlas_demographic_country_catalog.sql`
 
 These migrations are forward-only. Before applying to production, verify the Supabase project reference, inspect remote migration history and schema, and confirm a recoverable backup. This repository integration cannot apply or verify a remote Supabase migration.
 
@@ -61,7 +62,7 @@ These migrations are forward-only. Before applying to production, verify the Sup
 
 ## Known limitations and release gates
 
-- Demographic snapshot migration `20261215000100` is applied on Supabase project `knkxdzaglerpytxafmjv`. The earlier Atlas migrations through `20261214000300` were already recorded there. This does not by itself mean a Vercel production deployment is current.
+- Demographic migrations `20261215000100` and `20261215000200` are applied on Supabase project `knkxdzaglerpytxafmjv`. The earlier Atlas migrations through `20261214000300` were already recorded there. This does not by itself mean a Vercel production deployment is current.
 - Geoapify place search requires a server-side API key.
 - The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available.
 - The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
@@ -80,7 +81,7 @@ Verified on 15 December 2026 against Supabase project `knkxdzaglerpytxafmjv` (ZA
 - `supabase functions deploy atlas-demographics --project-ref knkxdzaglerpytxafmjv` deployed the function. `verify_jwt` remains false because the route is public country data. The function reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the Supabase runtime. `public-config` reported the privileged database path ready. The service-role key was not printed, committed, or present in the browser response.
 - The function accepts only `SP.POP.TOTL`, `SP.DYN.CBRT.IN`, and `SP.DYN.CDRT.IN`. A caller-supplied `indicator` parameter is ignored. Country codes must be three letters. Missing, short, long, `-99`, and injected values return 400. POST returns 405.
 - Andorra's first response stored 106 observations and `cachedInDatabase: true`. The immediate second request returned the same `retrievedAt`. Andorra's 2024 and 2025 population values matched a direct World Bank request. Two simultaneous Iceland requests both returned 200 and the table contains 106 Iceland rows, with no duplicate primary keys. A later successful write wins an in-flight conflict; requests do not delete another country's rows.
-- `QQQ` is a syntactically valid code the World Bank does not serve as a series. With no saved rows, the function returned 502 and stored nothing. The Next.js route also returned 502 for `QQQ`, so the live fallback did not invent values. A saved snapshot was not fault-injected into a provider failure in the shared database; the function marks `stale: true` only when a refresh throws and saved rows still exist.
+- A country code with no stored rows returns an empty series and the note that no stored World Bank reference is available. The request does not call the World Bank and does not invent values. Background refresh runs only when stored observations already exist and the sync row is older than 24 hours. The refresh upsert does not clear `country_name`.
 - The within-24-hour cache was observed. The refresh clock was not backdated in the shared database. A successful provider response advances `fetched_at`. A non-series provider response does not.
 - Each indicator is requested as one page of up to 500 observations for 1990–2025. If the provider reports more than one page, the function rejects the response instead of storing a partial series. Null observations are omitted and are not interpolated.
 - The Atlas page for Germany showed all three indicators with units and World Development Indicators as the source, labeled the response as the external-data cache, and kept ZAKYRON aggregate cells at zero. Population's latest shared comparison year was 2025; the crude rates used 2024.
@@ -93,7 +94,7 @@ supabase db query --linked "select relname, relrowsecurity from pg_class where r
 curl -sS "https://knkxdzaglerpytxafmjv.supabase.co/functions/v1/atlas-demographics?country=AND"
 ```
 
-Use the anon key from `public-config` only as the `apikey` header. Do not copy the service-role key into Vercel. A response with `cachedInDatabase: false` is the Next.js live World Bank fallback, not proof that the database cache is active.
+Use the anon key from `public-config` only as the `apikey` header. Do not copy the service-role key into Vercel. `supabase db push --linked --yes` also applied `20261215000200_atlas_demographic_country_catalog.sql`; remote migration history contains that version, and `atlas_demographic_sync_state` has `country_name`, `region_name`, `latitude`, and `longitude`. `scripts/load-atlas-demographics.py` copies the public country list and the three indicator series into those tables. Country search uses the saved names. The Next.js route no longer calls `api.worldbank.org`.
 
 ## External demographic reference methodology
 

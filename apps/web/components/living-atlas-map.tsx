@@ -23,7 +23,8 @@ type FeatureCollection = {
   type: "FeatureCollection";
   features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { event_type: string; event_count: number; period_year: number } }>;
 };
-type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };
+type CatalogCountry = { code: string; name: string; region: string | null; latitude: number | null; longitude: number | null };
+type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string; catalog?: CatalogCountry };
 type CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };
 type CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
 type DemographicSeries = { key: string; code: string; label: string; unit: string; source: string; lastUpdated: string | null; observations: Array<{ year: number; value: number }> };
@@ -478,23 +479,72 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     popup.current?.remove();
   }
 
+  function selectCatalogCountry(country: CatalogCountry) {
+    const coordinates: [number, number] | null = country.longitude != null && country.latitude != null ? [country.longitude, country.latitude] : null;
+    if (coordinates && map.current) {
+      map.current.stop();
+      map.current.flyTo({ center: coordinates, zoom: 3.4, duration: 1200, essential: true });
+      setSelectedPoint(coordinates);
+      const source = map.current.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+      source?.setData({
+        type: "FeatureCollection",
+        features: [{ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} }],
+      });
+    }
+    const mapWithSelection = map.current as (MapLibreMap & { __selectedCountryId?: string | number }) | null;
+    if (mapWithSelection?.__selectedCountryId !== undefined) {
+      map.current?.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+    }
+    if (mapWithSelection) {
+      map.current?.setFeatureState({ source: "zakyron-countries", id: country.code }, { selected: true });
+      mapWithSelection.__selectedCountryId = country.code;
+    }
+    setSelectedCountry({ ADMIN: country.name, ISO_A3: country.code, CONTINENT: country.region ?? "" });
+    setSelectedLabel(country.name);
+    setSelectedContinent("");
+    setSelectedCountryGeometry(null);
+    setSearchResults([]);
+    setSearchMessage("Showing the saved World Bank reference for this country. It is not a ZAKYRON archive record.");
+    popup.current?.remove();
+  }
+
   async function searchPlaces() {
     const value = query.trim();
-    if (value.length < 3) {
-      setSearchMessage("Enter at least three characters.");
+    if (value.length < 2) {
+      setSearchMessage("Enter at least two characters.");
       return;
     }
     setSearching(true);
     setSearchMessage("");
     try {
+      const catalogResponse = await fetch(`/api/atlas/demographics?q=${encodeURIComponent(value)}`, { cache: "no-store" });
+      const catalog = await catalogResponse.json() as { countries?: CatalogCountry[]; error?: string };
+      if (!catalogResponse.ok) throw new Error(catalog.error ?? "Country search is unavailable.");
+      const countries = catalog.countries ?? [];
+      if (countries.length) {
+        setSearchResults(countries.map((country) => ({
+          id: country.code,
+          label: country.region ? `${country.name} · ${country.region}` : country.name,
+          lat: country.latitude ?? 0,
+          lon: country.longitude ?? 0,
+          catalog: country,
+        })));
+        setSearchMessage("Saved World Bank country references. These are not ZAKYRON archive records.");
+        return;
+      }
       const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store" });
       const payload = await response.json() as { results?: Place[]; error?: string };
+      if (response.status === 401) {
+        setSearchResults([]);
+        setSearchMessage("No saved country matches that name. Sign in to search for a city.");
+        return;
+      }
       if (!response.ok) throw new Error(payload.error ?? "Place search is unavailable.");
       setSearchResults(payload.results ?? []);
-      if (!payload.results?.length) setSearchMessage("No matching places found. Try a city, region, or country.");
+      if (!payload.results?.length) setSearchMessage("No matching country or place was found.");
     } catch (error) {
       setSearchResults([]);
-      setSearchMessage(error instanceof Error ? error.message : "Place search is unavailable.");
+      setSearchMessage(error instanceof Error ? error.message : "Search is unavailable.");
     } finally {
       setSearching(false);
     }
@@ -581,11 +631,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               {searchResults.length ? (
                 <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto" aria-label="Place search results">
                   {searchResults.map((place) => <li key={place.id}>
-                    <button type="button" onClick={() => selectPlace(place)} className="w-full border border-line bg-white px-3 py-2 text-left text-xs text-ink hover:border-[#D5B77A]">{place.label}</button>
+                    <button type="button" onClick={() => place.catalog ? selectCatalogCountry(place.catalog) : selectPlace(place)} className="w-full border border-line bg-white px-3 py-2 text-left text-xs text-ink hover:border-[#D5B77A]">{place.label}</button>
                   </li>)}
                 </ul>
               ) : null}
-              {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Place search uses Geoapify through the authenticated server function. You can still select any point directly on the globe.</p>}
+              {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Search saved World Bank country references. Signed-in city search remains separate, and neither one is a ZAKYRON archive record.</p>}
             </div>
 
             <div className="border-t border-line pt-4">
@@ -712,17 +762,17 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     <div className="mt-4 border-t border-line pt-3">
                       <p className="text-[10px] uppercase tracking-[0.12em] text-teal-700">External demographic reference</p>
                       <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
-                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" ? (
-                        <p className="mt-1 text-[9px] text-slate">
-                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON's external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
-                          {demographicsState.payload?.stale ? " Showing the last saved snapshot while refresh is unavailable." : ""}
-                        </p>
+                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" && demographicsState.payload?.series.some((item) => item.observations.length) ? (
+                        <p className="mt-1 text-[9px] text-slate">Stored in ZAKYRON&apos;s external-data cache. A later visit refreshes a country that is more than 24 hours old.</p>
+                      ) : null}
+                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" && demographicsState.payload?.note ? (
+                        <p className="mt-2 text-xs text-slate">{demographicsState.payload.note}</p>
                       ) : null}
                       {demographicsState?.country !== selectedCountry.ISO_A3 ? <p className="mt-2 text-xs text-slate">Loading country reference series…</p> : null}
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "unavailable" ? <p className="mt-2 text-xs text-slate">External demographic data is temporarily unavailable. ZAKYRON archive data remains separate.</p> : null}
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" && demographicsState.payload ? (
                         <>
-                          <div className="mt-3 space-y-3">
+                          {demographicsState.payload.series.some((item) => item.observations.length) ? <div className="mt-3 space-y-3">
                             {demographicsState.payload.series.map((item) => {
                               const latest = item.observations[item.observations.length - 1];
                               const previous = item.observations[item.observations.length - 2];
@@ -745,8 +795,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                                 </div>
                               );
                             })}
-                          </div>
-                          <div className="mt-3 border-t border-line pt-3">
+                          </div> : null}
+                          {demographicsState.payload.series.some((item) => item.observations.length) ? <div className="mt-3 border-t border-line pt-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-navy">Country comparison</p>
                               <button type="button" onClick={() => setDemographicBaseline({ country: selectedCountry.ISO_A3!, name: selectedCountry.ADMIN ?? selectedCountry.ISO_A3!, series: demographicsState.payload!.series })} className="text-[10px] text-navy underline decoration-[#D5B77A] underline-offset-2">
@@ -777,7 +827,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                                 <button type="button" onClick={() => setDemographicBaseline(null)} className="text-[9px] text-slate underline">Clear demographic baseline</button>
                               </div>
                             ) : <p className="mt-1 text-[9px] text-slate">Set a baseline country, then select another country to compare shared years.</p>}
-                          </div>
+                          </div> : null}
                           <p className="mt-2 text-[9px] leading-relaxed text-slate">Crude birth and death rates are expressed per 1,000 people and are not adjusted for age structure. Missing years are not interpolated. Latest year may differ by indicator.</p>
                           <p className="mt-1 text-[9px] leading-relaxed text-slate">Source: World Bank, World Development Indicators. Indicator metadata identifies underlying inputs including UN Population Division estimates and national statistical sources. Reuse subject to dataset-specific terms; World Bank series metadata identifies CC BY 4.0 for the crude birth-rate series.</p>
                           <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392" target="_blank" rel="noreferrer" className="mt-2 inline-block text-[10px] text-navy underline decoration-[#D5B77A] underline-offset-2">World Bank API documentation</a>
