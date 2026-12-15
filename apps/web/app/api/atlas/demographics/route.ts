@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       const cached = await fetch(`${config.url}/functions/v1/atlas-demographics?country=${encodeURIComponent(iso3)}`, {
         headers: { apikey: config.anonKey },
         cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(28000),
       }).catch(() => null);
       if (cached?.ok) {
         const payload = await cached.json();
