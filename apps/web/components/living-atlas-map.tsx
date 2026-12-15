@@ -93,6 +93,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<CountryFeature["geometry"] | null>(null);
   const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
   const [demographicsState, setDemographicsState] = useState<{ country: string; status: "ready" | "unavailable"; payload?: DemographicPayload } | null>(null);
+  const [demographicBaseline, setDemographicBaseline] = useState<{ country: string; name: string; series: DemographicSeries[] } | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -743,6 +744,41 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                                 </div>
                               );
                             })}
+                          </div>
+                          <div className="mt-3 border-t border-line pt-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-navy">Country comparison</p>
+                              <button type="button" onClick={() => setDemographicBaseline({ country: selectedCountry.ISO_A3!, name: selectedCountry.ADMIN ?? selectedCountry.ISO_A3!, series: demographicsState.payload!.series })} className="text-[10px] text-navy underline decoration-[#D5B77A] underline-offset-2">
+                                Use {selectedCountry.ADMIN ?? "this country"} as baseline
+                              </button>
+                            </div>
+                            {demographicBaseline ? (
+                              <div className="mt-2 space-y-2">
+                                <p className="text-[9px] text-slate">Baseline: {demographicBaseline.name}. Comparisons use the latest year available in both country series, not each country's separate latest year.</p>
+                                {demographicsState.payload.series.map((current) => {
+                                  const baseline = demographicBaseline.series.find((item) => item.code === current.code);
+                                  if (!baseline) return null;
+                                  const baselineYears = new Set(baseline.observations.map((point) => point.year));
+                                  const commonYear = current.observations.map((point) => point.year).filter((year) => baselineYears.has(year)).sort((a, b) => b - a)[0];
+                                  const currentValue = current.observations.find((point) => point.year === commonYear)?.value;
+                                  const baselineValue = baseline.observations.find((point) => point.year === commonYear)?.value;
+                                  if (commonYear === undefined || currentValue === undefined || baselineValue === undefined) {
+                                    return <p key={current.code} className="text-[9px] text-slate">{current.label}: no overlapping observations.</p>;
+                                  }
+                                  const difference = currentValue - baselineValue;
+                                  return (
+                                    <div key={current.code} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 border border-line p-2">
+                                      <span className="text-[9px] text-slate">{current.label} · {commonYear}</span>
+                                      <span className="font-data text-[10px] text-navy">{baselineValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                                      <span className="text-[9px] text-slate">→</span>
+                                      <span className="font-data text-[10px] text-navy">{currentValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                                      <span className="col-span-4 text-[9px] text-slate">{demographicBaseline.name} to {selectedCountry.ADMIN ?? selectedCountry.ISO_A3}: {difference > 0 ? "+" : ""}{difference.toLocaleString(undefined, { maximumFractionDigits: 2 })} {current.unit}</span>
+                                    </div>
+                                  );
+                                })}
+                                <button type="button" onClick={() => setDemographicBaseline(null)} className="text-[9px] text-slate underline">Clear demographic baseline</button>
+                              </div>
+                            ) : <p className="mt-1 text-[9px] text-slate">Set a baseline country, then select another country to compare shared years.</p>}
                           </div>
                           <p className="mt-2 text-[9px] leading-relaxed text-slate">Crude birth and death rates are expressed per 1,000 people and are not adjusted for age structure. Missing years are not interpolated. Latest year may differ by indicator.</p>
                           <p className="mt-1 text-[9px] leading-relaxed text-slate">Source: World Bank, World Development Indicators. Indicator metadata identifies underlying inputs including UN Population Division estimates and national statistical sources. Reuse subject to dataset-specific terms; World Bank series metadata identifies CC BY 4.0 for the crude birth-rate series.</p>
