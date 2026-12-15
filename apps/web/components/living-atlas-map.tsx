@@ -92,8 +92,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
   const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<CountryFeature["geometry"] | null>(null);
   const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
-  const [demographics, setDemographics] = useState<DemographicPayload | null>(null);
-  const [demographicsStatus, setDemographicsStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const [demographicsState, setDemographicsState] = useState<{ country: string; status: "ready" | "unavailable"; payload?: DemographicPayload } | null>(null);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -112,26 +111,17 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     const countryCode = selectedCountry?.ISO_A3?.toUpperCase();
-    if (!countryCode || !/^[A-Z]{3}$/.test(countryCode) || countryCode === " -99") {
-      setDemographics(null);
-      setDemographicsStatus("idle");
-      return;
-    }
+    if (!countryCode || !/^[A-Z]{3}$/.test(countryCode) || countryCode === "-99") return;
     const controller = new AbortController();
-    setDemographics(null);
-    setDemographicsStatus("loading");
     fetch(`/api/atlas/demographics?country=${encodeURIComponent(countryCode)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Demographic data unavailable");
         return await response.json() as DemographicPayload;
       })
-      .then((payload) => {
-        setDemographics(payload);
-        setDemographicsStatus("ready");
-      })
+      .then((payload) => setDemographicsState({ country: countryCode, status: "ready", payload }))
       .catch((error: unknown) => {
         if (error instanceof Error && error.name === "AbortError") return;
-        setDemographicsStatus("unavailable");
+        setDemographicsState({ country: countryCode, status: "unavailable" });
       });
     return () => controller.abort();
   }, [selectedCountry?.ISO_A3]);
@@ -720,12 +710,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     <div className="mt-4 border-t border-line pt-3">
                       <p className="text-[10px] uppercase tracking-[0.12em] text-teal-700">External demographic reference</p>
                       <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
-                      {demographicsStatus === "loading" ? <p className="mt-2 text-xs text-slate">Loading country reference series…</p> : null}
-                      {demographicsStatus === "unavailable" ? <p className="mt-2 text-xs text-slate">External demographic data is temporarily unavailable. ZAKYRON archive data remains separate.</p> : null}
-                      {demographicsStatus === "ready" && demographics ? (
+                      {demographicsState?.country !== selectedCountry.ISO_A3 ? <p className="mt-2 text-xs text-slate">Loading country reference series…</p> : null}
+                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "unavailable" ? <p className="mt-2 text-xs text-slate">External demographic data is temporarily unavailable. ZAKYRON archive data remains separate.</p> : null}
+                      {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" && demographicsState.payload ? (
                         <>
                           <div className="mt-3 space-y-3">
-                            {demographics.series.map((item) => {
+                            {demographicsState.payload.series.map((item) => {
                               const latest = item.observations[item.observations.length - 1];
                               const previous = item.observations[item.observations.length - 2];
                               const maximum = Math.max(1, ...item.observations.map((point) => point.value));
