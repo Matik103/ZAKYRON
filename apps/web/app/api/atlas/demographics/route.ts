@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       const payload = await response.json() as WorldBankResponse;
       const meta = payload[0];
       const observations = (payload[1] ?? [])
-        .filter((row) => row.value !== null && row.value !== undefined && /^\\d{4}$/.test(row.date ?? ""))
+        .filter((row) => row.value !== null && row.value !== undefined && /^\d{4}$/.test(row.date ?? ""))
         .map((row) => ({ year: Number(row.date), value: row.value as number }))
         .sort((a, b) => a.year - b.year);
       return {
