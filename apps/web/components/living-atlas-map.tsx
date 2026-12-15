@@ -224,6 +224,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     let cancelled = false;
     let observer: ResizeObserver | null = null;
     let resizeFrame = 0;
+    let animationFrame = 0;
     let fallbackTimer = 0;
     let mapInstance: MapLibreMap | null = null;
 
@@ -337,12 +338,33 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             const deathFilter = yearFilter
               ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
               : ["==", ["get", "event_type"], "death_report"];
-            instance.setFilter("zakyron-birth-cells", birthFilter as never);
-            instance.setFilter("zakyron-death-cells", deathFilter as never);
-            instance.setLayoutProperty("zakyron-birth-cells", "visibility", birthsRef.current ? "visible" : "none");
-            instance.setLayoutProperty("zakyron-death-cells", "visibility", deathsRef.current ? "visible" : "none");
+            for (const layer of ["zakyron-birth-glow", "zakyron-birth-cells"]) {
+              instance.setFilter(layer, birthFilter as never);
+              instance.setLayoutProperty(layer, "visibility", birthsRef.current ? "visible" : "none");
+            }
+            for (const layer of ["zakyron-death-glow", "zakyron-death-cells"]) {
+              instance.setFilter(layer, deathFilter as never);
+              instance.setLayoutProperty(layer, "visibility", deathsRef.current ? "visible" : "none");
+            }
           };
           applyFilters();
+
+          // Subtle MapLibre paint animation: only the birth bloom breathes.
+          // Death lights remain steady. Respect reduced-motion preferences.
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (!reducedMotion) {
+            const startedAt = performance.now();
+            const animateBirthBloom = (now: number) => {
+              if (cancelled || !instance.getLayer("zakyron-birth-glow")) return;
+              const phase = ((now - startedAt) / 4200) * Math.PI * 2;
+              const breath = (Math.sin(phase) + 1) / 2;
+              instance.setPaintProperty("zakyron-birth-glow", "circle-radius",
+                ["interpolate", ["linear"], ["get", "event_count"], 10, 11 + breath * 2, 100, 16 + breath * 2.5, 1000, 23 + breath * 3]);
+              instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", 0.19 + breath * 0.09);
+              animationFrame = window.requestAnimationFrame(animateBirthBloom);
+            };
+            animationFrame = window.requestAnimationFrame(animateBirthBloom);
+          }
 
           const showAggregate = (event: { lngLat: { lng: number; lat: number }; features?: Array<{ properties?: Record<string, unknown> }> }, type: "birth" | "death_report") => {
             const properties = event.features?.[0]?.properties ?? {};
@@ -431,6 +453,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       cancelled = true;
       window.clearTimeout(fallbackTimer);
       window.cancelAnimationFrame(resizeFrame);
+      window.cancelAnimationFrame(animationFrame);
       observer?.disconnect();
       popup.current?.remove();
       mapInstance?.remove();
@@ -447,14 +470,20 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     const instance = map.current;
     if (!instance?.getLayer("zakyron-birth-cells")) return;
     const yearFilter = selectedYear === "all" ? null : ["==", ["get", "period_year"], Number(selectedYear)];
-    instance.setFilter("zakyron-birth-cells", (yearFilter
+    const birthFilter = (yearFilter
       ? ["all", ["==", ["get", "event_type"], "birth"], yearFilter]
-      : ["==", ["get", "event_type"], "birth"]) as never);
-    instance.setFilter("zakyron-death-cells", (yearFilter
+      : ["==", ["get", "event_type"], "birth"]) as never;
+    const deathFilter = (yearFilter
       ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
-      : ["==", ["get", "event_type"], "death_report"]) as never);
-    instance.setLayoutProperty("zakyron-birth-cells", "visibility", showBirths ? "visible" : "none");
-    instance.setLayoutProperty("zakyron-death-cells", "visibility", showDeaths ? "visible" : "none");
+      : ["==", ["get", "event_type"], "death_report"]) as never;
+    for (const layer of ["zakyron-birth-glow", "zakyron-birth-cells"]) {
+      instance.setFilter(layer, birthFilter);
+      instance.setLayoutProperty(layer, "visibility", showBirths ? "visible" : "none");
+    }
+    for (const layer of ["zakyron-death-glow", "zakyron-death-cells"]) {
+      instance.setFilter(layer, deathFilter);
+      instance.setLayoutProperty(layer, "visibility", showDeaths ? "visible" : "none");
+    }
   }, [showBirths, showDeaths, selectedYear, mode]);
 
   function goToContinent(name: string) {
