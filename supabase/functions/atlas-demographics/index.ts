@@ -47,7 +47,7 @@ Deno.serve(async (request) => {
           if (!response.ok) throw new Error("World Bank request failed");
           const payload = await response.json() as WdiPayload;
           const observations = (payload[1] ?? [])
-            .filter((item) => item.value !== null && item.value !== undefined && /^\\d{4}$/.test(item.date ?? ""))
+            .filter((item) => item.value !== null && item.value !== undefined && /^\d{4}$/.test(item.date ?? ""))
             .map((item) => ({ year: Number(item.date), value: item.value as number }));
           return { indicator, updatedAt: payload[0]?.lastupdated ?? null, observations };
         }));
