@@ -713,7 +713,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                       <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" ? (
                         <p className="mt-1 text-[9px] text-slate">
-                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON's external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
+                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON&apos;s external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
                           {demographicsState.payload?.stale ? " Showing the last saved snapshot while refresh is unavailable." : ""}
                         </p>
                       ) : null}
