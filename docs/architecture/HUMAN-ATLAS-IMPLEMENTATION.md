@@ -17,6 +17,9 @@ Birthplace, place of death, residence, and the place associated with another eve
 - Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
 - Public event layer: `public_atlas_aggregates`, which contains only one-degree grid cells, calendar year, event type, count, source, methodology, and publication time.
 - External demographic reference: a separate server-side route queries the World Bank Indicators API (World Development Indicators) for country-level total population (\`SP.POP.TOTL\`), crude birth rate (\`SP.DYN.CBRT.IN\`), and crude death rate (\`SP.DYN.CDRT.IN\`) from 1990–2025. Results are presented only in the external-reference panel and are never merged with ZAKYRON archive aggregates.
+- External series are requested through the \`atlas-demographics\` Supabase Edge Function. Once the demographic snapshot migration and function are deployed, the function stores country/indicator/year observations in \`atlas_demographic_observations\` and refresh metadata in \`atlas_demographic_sync_state\`. The service-role key remains inside Supabase; public clients cannot read or write these tables directly.
+- Snapshot refresh is country-scoped and no more frequent than once per 24 hours. The Next.js route retains a direct World Bank fallback so the country panel continues to work if the new database cache has not yet been deployed or is temporarily unavailable.
+- The external snapshot tables contain only country-level World Bank observations and provenance metadata. They are not joined to private person records or public archive-event aggregates.
 - External series are cached for 24 hours with stale-while-revalidate. Missing observations remain missing; the interface does not interpolate gaps. Each indicator's latest available year is shown independently.
 - Crude birth/death rates are per 1,000 people and are not age-standardised. They are demographic estimates/rates, not counts of ZAKYRON archive events.
 
@@ -42,6 +45,7 @@ Apply in order:
 1. `20261214000100_human_atlas_geography.sql`
 2. `20261214000200_atlas_event_review.sql`
 3. `20261214000300_authorised_death_reports.sql`
+4. `20261215000100_atlas_demographic_snapshots.sql`
 
 These migrations are forward-only. Before applying to production, verify the Supabase project reference, inspect remote migration history and schema, and confirm a recoverable backup. This repository integration cannot apply or verify a remote Supabase migration.
 
@@ -66,6 +70,14 @@ These migrations are forward-only. Before applying to production, verify the Sup
 - The public 10-event threshold and one-degree grid are an initial conservative control, not a guarantee against re-identification. Privacy review must consider sparse populations, differencing across time, overlapping datasets, and repeated queries before wider release.
 - No evidence file upload is implemented. Evidence is currently a source description and optional reference only.
 - No production map SLA is implied by the public OpenFreeMap instance.
+
+## External demographic snapshot deployment
+
+1. Apply `20261215000100_atlas_demographic_snapshots.sql` after the existing Atlas migrations.
+2. Deploy `supabase/functions/atlas-demographics/index.ts` as the `atlas-demographics` Edge Function.
+3. Confirm the function has the standard Supabase `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets available. Do not copy the service-role key into Vercel or expose it to the browser.
+4. Open a country profile and confirm the response reports `cachedInDatabase: true`; the interface then identifies the saved snapshot.
+5. If the migration or function is unavailable, the Next.js route intentionally falls back to the live World Bank API. A live response is not proof that the database cache is active.
 
 ## External demographic reference methodology
 
