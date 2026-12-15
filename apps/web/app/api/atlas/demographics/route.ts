@@ -26,7 +26,7 @@ const headers = {
 
 export async function GET(request: NextRequest) {
   const iso3 = (request.nextUrl.searchParams.get("country") ?? "").trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(iso3) || iso3 === " -99" || iso3 === "-99") {
+  if (!/^[A-Z]{3}$/.test(iso3) || iso3 === "-99") {
     return NextResponse.json({ error: "A valid ISO alpha-3 country code is required." }, { status: 400, headers });
   }
 
