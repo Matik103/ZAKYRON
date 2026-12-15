@@ -399,6 +399,10 @@ verify_jwt = false
 [functions.place-search]
 verify_jwt = true
 
+# Public country-level external demographic data; writes are constrained to fixed WDI indicators.
+[functions.atlas-demographics]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
