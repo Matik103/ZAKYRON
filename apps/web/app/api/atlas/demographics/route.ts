@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       }).catch(() => null);
       if (cached?.ok) {
         const payload = await cached.json();
-        return NextResponse.json(payload, { headers });
+        if (Array.isArray(payload?.series)) return NextResponse.json(payload, { headers });
       }
     }
 
@@ -50,12 +50,15 @@ export async function GET(request: NextRequest) {
     const series = await Promise.all(INDICATORS.map(async (indicator) => {
       const url = new URL(`https://api.worldbank.org/v2/country/${iso3}/indicator/${indicator.code}`);
       url.searchParams.set("format", "json");
-      url.searchParams.set("per_page", "100");
+      url.searchParams.set("per_page", "500");
       url.searchParams.set("date", "1990:2025");
       url.searchParams.set("source", "2");
       const response = await fetch(url, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(9000) });
       if (!response.ok) throw new Error("World Bank data request failed");
       const payload = await response.json() as WorldBankResponse;
+      if (!Array.isArray(payload) || payload.length < 2 || !Array.isArray(payload[1]) || (payload[0]?.pages ?? 1) > 1) {
+        throw new Error("World Bank data request failed");
+      }
       const meta = payload[0];
       const observations = (payload[1] ?? [])
         .filter((row) => row.value !== null && row.value !== undefined && /^\d{4}$/.test(row.date ?? ""))
@@ -79,6 +82,8 @@ export async function GET(request: NextRequest) {
       dataset: "World Development Indicators",
       series,
       retrievedAt: new Date().toISOString(),
+      cachedInDatabase: false,
+      stale: false,
       note: hasData ? null : "No observations were returned for this country and indicator range.",
     }, { headers });
   } catch {

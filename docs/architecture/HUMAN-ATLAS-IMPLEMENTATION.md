@@ -61,7 +61,7 @@ These migrations are forward-only. Before applying to production, verify the Sup
 
 ## Known limitations and release gates
 
-- The migrations have been committed but are not confirmed applied to the production Supabase project.
+- Demographic snapshot migration `20261215000100` is applied on Supabase project `knkxdzaglerpytxafmjv`. The earlier Atlas migrations through `20261214000300` were already recorded there. This does not by itself mean a Vercel production deployment is current.
 - Geoapify place search requires a server-side API key.
 - The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available.
 - The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
@@ -73,11 +73,27 @@ These migrations are forward-only. Before applying to production, verify the Sup
 
 ## External demographic snapshot deployment
 
-1. Apply `20261215000100_atlas_demographic_snapshots.sql` after the existing Atlas migrations.
-2. Deploy `supabase/functions/atlas-demographics/index.ts` as the `atlas-demographics` Edge Function.
-3. Confirm the function has the standard Supabase `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets available. Do not copy the service-role key into Vercel or expose it to the browser.
-4. Open a country profile and confirm the response reports `cachedInDatabase: true`; the interface then identifies the saved snapshot.
-5. If the migration or function is unavailable, the Next.js route intentionally falls back to the live World Bank API. A live response is not proof that the database cache is active.
+Verified on 15 December 2026 against Supabase project `knkxdzaglerpytxafmjv` (ZAKYRON, us-east-2):
+
+- `supabase db push --linked --yes` applied `20261215000100_atlas_demographic_snapshots.sql`. Remote migration history contains that version. Both `atlas_demographic_observations` and `atlas_demographic_sync_state` exist, with the primary keys, country/year index, indicator and year checks, row level security, and no policies.
+- Grants are limited to `postgres` and `service_role`. A rolled-back role check denied `anon` and `authenticated` select/insert. A direct REST read with the public anon key returned 401 and no rows.
+- `supabase functions deploy atlas-demographics --project-ref knkxdzaglerpytxafmjv` deployed the function. `verify_jwt` remains false because the route is public country data. The function reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the Supabase runtime. `public-config` reported the privileged database path ready. The service-role key was not printed, committed, or present in the browser response.
+- The function accepts only `SP.POP.TOTL`, `SP.DYN.CBRT.IN`, and `SP.DYN.CDRT.IN`. A caller-supplied `indicator` parameter is ignored. Country codes must be three letters. Missing, short, long, `-99`, and injected values return 400. POST returns 405.
+- Andorra's first response stored 106 observations and `cachedInDatabase: true`. The immediate second request returned the same `retrievedAt`. Andorra's 2024 and 2025 population values matched a direct World Bank request. Two simultaneous Iceland requests both returned 200 and the table contains 106 Iceland rows, with no duplicate primary keys. A later successful write wins an in-flight conflict; requests do not delete another country's rows.
+- `QQQ` is a syntactically valid code the World Bank does not serve as a series. With no saved rows, the function returned 502 and stored nothing. The Next.js route also returned 502 for `QQQ`, so the live fallback did not invent values. A saved snapshot was not fault-injected into a provider failure in the shared database; the function marks `stale: true` only when a refresh throws and saved rows still exist.
+- The within-24-hour cache was observed. The refresh clock was not backdated in the shared database. A successful provider response advances `fetched_at`. A non-series provider response does not.
+- Each indicator is requested as one page of up to 500 observations for 1990–2025. If the provider reports more than one page, the function rejects the response instead of storing a partial series. Null observations are omitted and are not interpolated.
+- The Atlas page for Germany showed all three indicators with units and World Development Indicators as the source, labeled the response as the external-data cache, and kept ZAKYRON aggregate cells at zero. Population's latest shared comparison year was 2025; the crude rates used 2024.
+
+Reproduce with the linked CLI, without printing secrets:
+
+```bash
+supabase migration list --linked
+supabase db query --linked "select relname, relrowsecurity from pg_class where relname like 'atlas_demographic%';"
+curl -sS "https://knkxdzaglerpytxafmjv.supabase.co/functions/v1/atlas-demographics?country=AND"
+```
+
+Use the anon key from `public-config` only as the `apikey` header. Do not copy the service-role key into Vercel. A response with `cachedInDatabase: false` is the Next.js live World Bank fallback, not proof that the database cache is active.
 
 ## External demographic reference methodology
 

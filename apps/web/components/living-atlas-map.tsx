@@ -1,6 +1,7 @@
 "use client";
 
 import { EarthGlobe } from "@/components/earth-globe";
+import { latestSharedObservation } from "@/lib/atlas/demographics";
 import { earthSky, earthStyle } from "@/lib/atlas/earth-style";
 import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -713,7 +714,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                       <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
                       {demographicsState?.country === selectedCountry.ISO_A3 && demographicsState.status === "ready" ? (
                         <p className="mt-1 text-[9px] text-slate">
-                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON&apos;s external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
+                          {demographicsState.payload?.cachedInDatabase ? "Stored in ZAKYRON's external-data cache · refreshed every 24 hours." : "Live external reference · database snapshot cache is not yet available."}
                           {demographicsState.payload?.stale ? " Showing the last saved snapshot while refresh is unavailable." : ""}
                         </p>
                       ) : null}
@@ -731,7 +732,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                                   <div className="flex items-start justify-between gap-2">
                                     <div>
                                       <p className="text-[10px] font-medium text-navy">{item.label}</p>
-                                      <p className="text-[9px] text-slate">{item.code} · {item.unit}</p>
+                                      <p className="text-[9px] text-slate">{item.code} · {item.unit} · {item.source}{item.lastUpdated ? ` · source updated ${item.lastUpdated}` : ""}</p>
                                     </div>
                                     {latest ? <div className="text-right"><p className="font-data text-sm text-navy">{latest.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p><p className="text-[9px] text-slate">{latest.year}</p></div> : <p className="text-[10px] text-slate">No observations</p>}
                                   </div>
@@ -754,24 +755,21 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                             </div>
                             {demographicBaseline ? (
                               <div className="mt-2 space-y-2">
-                                <p className="text-[9px] text-slate">Baseline: {demographicBaseline.name}. Comparisons use the latest year available in both country series, not each country's separate latest year.</p>
+                                <p className="text-[9px] text-slate">Baseline: {demographicBaseline.name}. Comparisons use the latest year available in both country series, not each country&apos;s separate latest year.</p>
                                 {demographicsState.payload.series.map((current) => {
                                   const baseline = demographicBaseline.series.find((item) => item.code === current.code);
                                   if (!baseline) return null;
-                                  const baselineYears = new Set(baseline.observations.map((point) => point.year));
-                                  const commonYear = current.observations.map((point) => point.year).filter((year) => baselineYears.has(year)).sort((a, b) => b - a)[0];
-                                  const currentValue = current.observations.find((point) => point.year === commonYear)?.value;
-                                  const baselineValue = baseline.observations.find((point) => point.year === commonYear)?.value;
-                                  if (commonYear === undefined || currentValue === undefined || baselineValue === undefined) {
+                                  const shared = latestSharedObservation(current.observations, baseline.observations);
+                                  if (!shared) {
                                     return <p key={current.code} className="text-[9px] text-slate">{current.label}: no overlapping observations.</p>;
                                   }
-                                  const difference = currentValue - baselineValue;
+                                  const difference = shared.current - shared.baseline;
                                   return (
                                     <div key={current.code} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 border border-line p-2">
-                                      <span className="text-[9px] text-slate">{current.label} · {commonYear}</span>
-                                      <span className="font-data text-[10px] text-navy">{baselineValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                                      <span className="text-[9px] text-slate">{current.label} · {shared.year}</span>
+                                      <span className="font-data text-[10px] text-navy">{shared.baseline.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
                                       <span className="text-[9px] text-slate">→</span>
-                                      <span className="font-data text-[10px] text-navy">{currentValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                                      <span className="font-data text-[10px] text-navy">{shared.current.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
                                       <span className="col-span-4 text-[9px] text-slate">{demographicBaseline.name} to {selectedCountry.ADMIN ?? selectedCountry.ISO_A3}: {difference > 0 ? "+" : ""}{difference.toLocaleString(undefined, { maximumFractionDigits: 2 })} {current.unit}</span>
                                     </div>
                                   );

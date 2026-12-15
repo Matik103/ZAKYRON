@@ -5,7 +5,7 @@ const INDICATORS = [
 ] as const;
 
 type Observation = { date?: string; value?: number | null };
-type WdiPayload = [{ lastupdated?: string; source?: { value?: string } } | null, Observation[] | null];
+type WdiPayload = [{ lastupdated?: string; pages?: number; source?: { value?: string } } | null, Observation[] | null];
 type StoredRow = { indicator_code: string; period_year: number; value: number; provider_updated_at: string | null; retrieved_at: string };
 
 const json = (body: unknown, status = 200) => Response.json(body, {
@@ -32,23 +32,31 @@ Deno.serve(async (request) => {
     const stateResponse = await fetch(`${rest}/atlas_demographic_sync_state?country_code=eq.${country}&select=fetched_at,provider_updated_at,observation_count&limit=1`, { headers, signal: AbortSignal.timeout(8000) });
     if (!stateResponse.ok) throw new Error("Could not read demographic refresh state");
     const state = (await stateResponse.json()) as Array<{ fetched_at: string; provider_updated_at: string | null; observation_count: number }>;
-    const fresh = state[0] && Date.now() - Date.parse(state[0].fetched_at) < 24 * 60 * 60 * 1000;
+    const fresh = Boolean(state[0] && Date.now() - Date.parse(state[0].fetched_at) < 24 * 60 * 60 * 1000);
     let rows = fresh ? await readStored() : null;
+    let providerUpdatedAt = state[0]?.provider_updated_at ?? null;
+    // A successful refresh is current. stale is reserved for a failed refresh that still has saved rows.
+    let stale = false;
 
     if (!fresh) {
       try {
         const fetched = await Promise.all(INDICATORS.map(async (indicator) => {
           const url = new URL(`https://api.worldbank.org/v2/country/${country}/indicator/${indicator.code}`);
           url.searchParams.set("format", "json");
-          url.searchParams.set("per_page", "100");
+          url.searchParams.set("per_page", "500");
           url.searchParams.set("date", "1990:2025");
           url.searchParams.set("source", "2");
           const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
           if (!response.ok) throw new Error("World Bank request failed");
           const payload = await response.json() as WdiPayload;
-          const observations = (payload[1] ?? [])
+          if (!Array.isArray(payload) || payload.length < 2 || !Array.isArray(payload[1])) {
+            throw new Error("World Bank response was not an indicator series");
+          }
+          if ((payload[0]?.pages ?? 1) > 1) throw new Error("World Bank series did not fit in one page");
+          const observations = payload[1]
             .filter((item) => item.value !== null && item.value !== undefined && /^\d{4}$/.test(item.date ?? ""))
-            .map((item) => ({ year: Number(item.date), value: item.value as number }));
+            .map((item) => ({ year: Number(item.date), value: item.value as number }))
+            .filter((item) => item.year >= 1990 && item.year <= 2025);
           return { indicator, updatedAt: payload[0]?.lastupdated ?? null, observations };
         }));
         const retrievedAt = new Date().toISOString();
@@ -65,23 +73,26 @@ Deno.serve(async (request) => {
           retrieved_at: retrievedAt,
         })));
         if (records.length) {
+          // Concurrent refreshes upsert the same primary key. The later write wins each row; neither request deletes the other country's data.
           const upsert = await fetch(`${rest}/atlas_demographic_observations?on_conflict=country_code,indicator_code,period_year`, {
             method: "POST", headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(records), signal: AbortSignal.timeout(12000),
           });
           if (!upsert.ok) throw new Error("Could not save demographic observations");
         }
         const latestProviderDate = fetched.map((item) => item.updatedAt).filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
+        rows = await readStored();
         const sync = await fetch(`${rest}/atlas_demographic_sync_state?on_conflict=country_code`, {
           method: "POST",
           headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
-          body: JSON.stringify({ country_code: country, fetched_at: retrievedAt, provider_updated_at: latestProviderDate, observation_count: records.length }),
+          body: JSON.stringify({ country_code: country, fetched_at: retrievedAt, provider_updated_at: latestProviderDate, observation_count: rows?.length ?? records.length }),
           signal: AbortSignal.timeout(8000),
         });
         if (!sync.ok) throw new Error("Could not save demographic refresh state");
-        rows = await readStored();
+        providerUpdatedAt = latestProviderDate ?? providerUpdatedAt;
       } catch (error) {
         rows = await readStored().catch(() => null);
         if (!rows?.length) throw error;
+        stale = true;
       }
     }
 
@@ -93,7 +104,7 @@ Deno.serve(async (request) => {
         label: indicator.label,
         unit: indicator.unit,
         source: "World Development Indicators",
-        lastUpdated: state[0]?.provider_updated_at ?? null,
+        lastUpdated: providerUpdatedAt,
         observations,
       };
     });
@@ -105,7 +116,7 @@ Deno.serve(async (request) => {
       series,
       retrievedAt,
       cachedInDatabase: true,
-      stale: !fresh && Boolean(rows?.length) && Boolean(state[0]),
+      stale,
       note: series.some((item) => item.observations.length) ? null : "No observations were returned for this country and indicator range.",
     });
   } catch {
