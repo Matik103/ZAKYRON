@@ -120,10 +120,35 @@ def run_sql(statement: str) -> None:
         raise SystemExit(message[-500:])
 
 
+def save_names(catalog: dict[str, dict]) -> None:
+    """Make every country searchable before the slower observation copy finishes."""
+    state_rows = [
+        (code, info["name"], info["region"], info["latitude"], info["longitude"])
+        for code, info in catalog.items()
+    ]
+    for start in range(0, len(state_rows), 200):
+        chunk = state_rows[start:start + 200]
+        values = ",\n".join(
+            f"({sql_text(code)}, timestamptz 'epoch', 0, {sql_text(name)}, {sql_text(region)}, "
+            f"{sql_number(latitude)}, {sql_number(longitude)})"
+            for code, name, region, latitude, longitude in chunk
+        )
+        run_sql(
+            "insert into public.atlas_demographic_sync_state "
+            "(country_code, fetched_at, observation_count, country_name, region_name, latitude, longitude) "
+            f"values {values} "
+            "on conflict (country_code) do update set "
+            "country_name = excluded.country_name, region_name = excluded.region_name, "
+            "latitude = excluded.latitude, longitude = excluded.longitude"
+        )
+    print(f"names {len(catalog)}", flush=True)
+
+
 def main() -> None:
     catalog = countries()
     if len(catalog) < 150:
         raise SystemExit(f"Expected the World Bank country list, received {len(catalog)}")
+    save_names(catalog)
     rows, updated = observations(set(catalog))
     print(f"countries {len(catalog)} observations {len(rows)}", flush=True)
     retrieved = "now()"

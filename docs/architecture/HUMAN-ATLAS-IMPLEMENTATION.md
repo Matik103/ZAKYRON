@@ -19,6 +19,7 @@ Birthplace, place of death, residence, and the place associated with another eve
 - External demographic reference: the Atlas page reads saved World Bank World Development Indicators for country-level total population (\`SP.POP.TOTL\`), crude birth rate (\`SP.DYN.CBRT.IN\`), and crude death rate (\`SP.DYN.CDRT.IN\`) from 1990–2025. Results stay in the external-reference panel and are never merged with ZAKYRON archive aggregates.
 - The Next.js route only proxies the \`atlas-demographics\` Edge Function. A country request returns stored rows from \`atlas_demographic_observations\` and does not call the World Bank on that request. If saved rows exist and \`fetched_at\` is older than 24 hours, the function refreshes that country in the background. The service-role key remains inside Supabase; public clients cannot read or write these tables directly.
 - \`atlas_demographic_sync_state\` also stores the country name, region, and coordinates used by public country search. A search result is a saved World Bank reference, not a ZAKYRON person or archive record. Signed-in city search stays separate.
+- A scheduled job refreshes the country list and the three oldest series that are more than 24 hours old. It calls the function with a sync key stored in Vault and in the function environment. The key is not accepted from the public Next.js route, and this document does not contain it.
 - The external snapshot tables contain only country-level World Bank observations and provenance metadata. They are not joined to private person records or public archive-event aggregates.
 - External series are cached for 24 hours with stale-while-revalidate. Missing observations remain missing; the interface does not interpolate gaps. Each indicator's latest available year is shown independently.
 - Crude birth/death rates are per 1,000 people and are not age-standardised. They are demographic estimates/rates, not counts of ZAKYRON archive events.
@@ -47,6 +48,7 @@ Apply in order:
 3. `20261214000300_authorised_death_reports.sql`
 4. `20261215000100_atlas_demographic_snapshots.sql`
 5. `20261215000200_atlas_demographic_country_catalog.sql`
+6. `20261215000300_atlas_demographic_refresh_schedule.sql`
 
 These migrations are forward-only. Before applying to production, verify the Supabase project reference, inspect remote migration history and schema, and confirm a recoverable backup. This repository integration cannot apply or verify a remote Supabase migration.
 
@@ -94,7 +96,7 @@ supabase db query --linked "select relname, relrowsecurity from pg_class where r
 curl -sS "https://knkxdzaglerpytxafmjv.supabase.co/functions/v1/atlas-demographics?country=AND"
 ```
 
-Use the anon key from `public-config` only as the `apikey` header. Do not copy the service-role key into Vercel. `supabase db push --linked --yes` also applied `20261215000200_atlas_demographic_country_catalog.sql`; remote migration history contains that version, and `atlas_demographic_sync_state` has `country_name`, `region_name`, `latitude`, and `longitude`. `scripts/load-atlas-demographics.py` copies the public country list and the three indicator series into those tables. Country search uses the saved names. The Next.js route no longer calls `api.worldbank.org`.
+Use the anon key from `public-config` only as the `apikey` header. Do not copy the service-role key into Vercel. `supabase db push --linked --yes` applied `20261215000200_atlas_demographic_country_catalog.sql` and `20261215000300_atlas_demographic_refresh_schedule.sql`. Remote migration history contains both versions. `atlas_demographic_sync_state` has `country_name`, `region_name`, `latitude`, and `longitude`. After the loader finished, the linked database held 217 named countries and 23,002 observations, with observations for every one of those countries. A search for Poland returned Poland. `pg_cron` calls the function every 10 minutes to refresh the country list and up to three series older than 24 hours. The sync key is in Vault and the function environment, not in this repository. The Next.js route no longer calls `api.worldbank.org`.
 
 ## External demographic reference methodology
 

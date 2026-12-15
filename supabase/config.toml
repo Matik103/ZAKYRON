@@ -400,6 +400,7 @@ verify_jwt = false
 verify_jwt = true
 
 # Public country-level external demographic data; writes are constrained to fixed WDI indicators.
+# Scheduled refresh calls ?sync=due with ATLAS_DEMOGRAPHIC_SYNC_KEY. That key is not a user JWT.
 [functions.atlas-demographics]
 verify_jwt = false
 

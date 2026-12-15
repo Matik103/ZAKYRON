@@ -8,6 +8,7 @@ const route = readFileSync(join(root, "app/api/atlas/demographics/route.ts"), "u
 const edge = readFileSync(join(root, "../../supabase/functions/atlas-demographics/index.ts"), "utf8");
 const migration = readFileSync(join(root, "../../supabase/migrations/20261215000100_atlas_demographic_snapshots.sql"), "utf8");
 const catalog = readFileSync(join(root, "../../supabase/migrations/20261215000200_atlas_demographic_country_catalog.sql"), "utf8");
+const refresh = readFileSync(join(root, "../../supabase/migrations/20261215000300_atlas_demographic_refresh_schedule.sql"), "utf8");
 
 describe("demographic year comparison", () => {
   it("uses the latest year present in both series", () => {
@@ -55,5 +56,15 @@ describe("demographic snapshot contract", () => {
     expect(catalog).toContain("country_name");
     expect(edge).toContain("searchCountries");
     expect(route).toContain('searchParams.get("q")');
+    expect(route).not.toContain('searchParams.get("sync")');
+  });
+
+  it("refreshes due countries only for the scheduled sync key", () => {
+    expect(edge).toContain("ATLAS_DEMOGRAPHIC_SYNC_KEY");
+    expect(edge).toContain('sync !== "due"');
+    expect(edge).toContain("fetchWorldBankCountries");
+    expect(refresh).toContain("atlas-demographic-refresh");
+    expect(refresh).toContain("cron.schedule");
+    expect(refresh).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}/);
   });
 });
