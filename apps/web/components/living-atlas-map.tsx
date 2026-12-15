@@ -25,6 +25,8 @@ type FeatureCollection = {
 type Place = { id: string; label: string; lat: number; lon: number; resultType?: string; country?: string; locality?: string };
 type CountryProperties = { ADMIN?: string; CONTINENT?: string; ISO_A3?: string; TYPE?: string; LABEL_X?: number; LABEL_Y?: number };
 type CountryFeature = { id?: string | number; properties?: CountryProperties; geometry?: GeoJSON.Geometry };
+type DemographicSeries = { key: string; code: string; label: string; unit: string; source: string; lastUpdated: string | null; observations: Array<{ year: number; value: number }> };
+type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string; note: string | null };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const CONTINENTS = [
@@ -90,6 +92,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   const [selectedCountry, setSelectedCountry] = useState<CountryProperties | null>(null);
   const [selectedCountryGeometry, setSelectedCountryGeometry] = useState<CountryFeature["geometry"] | null>(null);
   const [comparisonCountry, setComparisonCountry] = useState<{ name: string; continent: string; period: string; births: number; deaths: number; cells: number } | null>(null);
+  const [demographics, setDemographics] = useState<DemographicPayload | null>(null);
+  const [demographicsStatus, setDemographicsStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -105,6 +109,32 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
 
   const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => a - b), [data]);
+
+  useEffect(() => {
+    const countryCode = selectedCountry?.ISO_A3?.toUpperCase();
+    if (!countryCode || !/^[A-Z]{3}$/.test(countryCode) || countryCode === " -99") {
+      setDemographics(null);
+      setDemographicsStatus("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setDemographics(null);
+    setDemographicsStatus("loading");
+    fetch(`/api/atlas/demographics?country=${encodeURIComponent(countryCode)}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Demographic data unavailable");
+        return await response.json() as DemographicPayload;
+      })
+      .then((payload) => {
+        setDemographics(payload);
+        setDemographicsStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setDemographicsStatus("unavailable");
+      });
+    return () => controller.abort();
+  }, [selectedCountry?.ISO_A3]);
   const selectedCountryRows = useMemo(() => {
     if (!selectedCountryGeometry) return [];
     return data.filter((item) =>
@@ -684,6 +714,45 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                         </div>
                       ) : null}
                       <p className="mt-2 text-[10px] leading-relaxed text-slate">These details describe published aggregate metadata only. They do not establish independent source authenticity or completeness.</p>
+                    </div>
+                  ) : null}
+                  {selectedCountry?.ISO_A3 && /^[A-Z]{3}$/.test(selectedCountry.ISO_A3) && selectedCountry.ISO_A3 !== "-99" ? (
+                    <div className="mt-4 border-t border-line pt-3">
+                      <p className="text-[10px] uppercase tracking-[0.12em] text-teal-700">External demographic reference</p>
+                      <p className="mt-1 text-[10px] leading-relaxed text-slate">World Bank · World Development Indicators · 1990–2025. This independent dataset is not derived from ZAKYRON archive records.</p>
+                      {demographicsStatus === "loading" ? <p className="mt-2 text-xs text-slate">Loading country reference series…</p> : null}
+                      {demographicsStatus === "unavailable" ? <p className="mt-2 text-xs text-slate">External demographic data is temporarily unavailable. ZAKYRON archive data remains separate.</p> : null}
+                      {demographicsStatus === "ready" && demographics ? (
+                        <>
+                          <div className="mt-3 space-y-3">
+                            {demographics.series.map((item) => {
+                              const latest = item.observations[item.observations.length - 1];
+                              const previous = item.observations[item.observations.length - 2];
+                              const maximum = Math.max(1, ...item.observations.map((point) => point.value));
+                              return (
+                                <div key={item.code} className="border border-line bg-white/70 p-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                      <p className="text-[10px] font-medium text-navy">{item.label}</p>
+                                      <p className="text-[9px] text-slate">{item.code} · {item.unit}</p>
+                                    </div>
+                                    {latest ? <div className="text-right"><p className="font-data text-sm text-navy">{latest.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p><p className="text-[9px] text-slate">{latest.year}</p></div> : <p className="text-[10px] text-slate">No observations</p>}
+                                  </div>
+                                  {item.observations.length ? (
+                                    <div className="mt-2 flex h-8 items-end gap-px" role="img" aria-label={`${item.label} annual observations from ${item.observations[0].year} to ${latest?.year}`}>
+                                      {item.observations.map((point) => <span key={point.year} title={`${point.year}: ${point.value.toLocaleString()}`} className="min-w-0 flex-1 bg-[#4B9B91]/65" style={{ height: `${Math.max(4, (point.value / maximum) * 100)}%` }} />)}
+                                    </div>
+                                  ) : null}
+                                  {previous && latest ? <p className="mt-1 text-[9px] text-slate">Previous observation: {previous.year} · {previous.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p> : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-2 text-[9px] leading-relaxed text-slate">Crude birth and death rates are expressed per 1,000 people and are not adjusted for age structure. Missing years are not interpolated. Latest year may differ by indicator.</p>
+                          <p className="mt-1 text-[9px] leading-relaxed text-slate">Source: World Bank, World Development Indicators. Indicator metadata identifies underlying inputs including UN Population Division estimates and national statistical sources. Reuse subject to dataset-specific terms; World Bank series metadata identifies CC BY 4.0 for the crude birth-rate series.</p>
+                          <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392" target="_blank" rel="noreferrer" className="mt-2 inline-block text-[10px] text-navy underline decoration-[#D5B77A] underline-offset-2">World Bank API documentation</a>
+                        </>
+                      ) : null}
                     </div>
                   ) : null}
                   <p className="mt-2 leading-relaxed">This is a temporary exploration selection. It is not saved to a personal archive record.</p>
