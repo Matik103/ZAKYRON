@@ -16,6 +16,10 @@ Birthplace, place of death, residence, and the place associated with another eve
 - Place search: Geoapify forward geocoding through a server-side Next.js route. The API key is never sent to the browser.
 - Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
 - Public event layer: `public_atlas_aggregates`, which contains only one-degree grid cells, calendar year, event type, count, source, methodology, and publication time.
+- External demographic reference: a separate server-side route queries the World Bank Indicators API (World Development Indicators) for country-level total population (\`SP.POP.TOTL\`), crude birth rate (\`SP.DYN.CBRT.IN\`), and crude death rate (\`SP.DYN.CDRT.IN\`) from 1990–2025. Results are presented only in the external-reference panel and are never merged with ZAKYRON archive aggregates.
+- External series are cached for 24 hours with stale-while-revalidate. Missing observations remain missing; the interface does not interpolate gaps. Each indicator's latest available year is shown independently.
+- Crude birth/death rates are per 1,000 people and are not age-standardised. They are demographic estimates/rates, not counts of ZAKYRON archive events.
+
 - Public threshold: a cell is published only when at least 10 approved events exist for that event type and year. Individual coordinates, record IDs, names, and exact event dates are never included.
 - Updates: the client subscribes to Supabase Realtime changes on the aggregate table and also refreshes every 60 seconds as a fallback.
 - Review: accounts require the server-controlled Supabase Auth `app_metadata.atlas_reviewer=true` claim to access `/archive/review` and the review RPC. A user cannot grant this claim to themselves.
@@ -58,10 +62,19 @@ These migrations are forward-only. Before applying to production, verify the Sup
 - The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available.
 - The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
 - The third-party death-report intake and reviewer decision path is implemented in code but must remain disabled until the migrations and reviewer provisioning are complete. A record code is not proof of authority; reviewers must assess the relationship and source evidence before any status change.
-- A licensed, methodologically documented population baseline has not yet been selected. Do not show population totals or colour countries by invented values.
+- The initial external reference is World Bank World Development Indicators, not a bespoke census or ZAKYRON research dataset. Indicator source notes and license terms must be checked at series level; do not imply all indicators share identical underlying inputs or licensing. The current UI uses country series only and does not colour the map by external values.
 - The public 10-event threshold and one-degree grid are an initial conservative control, not a guarantee against re-identification. Privacy review must consider sparse populations, differencing across time, overlapping datasets, and repeated queries before wider release.
 - No evidence file upload is implemented. Evidence is currently a source description and optional reference only.
 - No production map SLA is implied by the public OpenFreeMap instance.
+
+## External demographic reference methodology
+
+- Provider: World Bank Indicators API v2, World Development Indicators source (source ID 2).
+- Series: population total (SP.POP.TOTL); crude birth rate (SP.DYN.CBRT.IN); crude death rate (SP.DYN.CDRT.IN).
+- Coverage requested by the application: 1990–2025. Actual coverage and the latest observation vary by country and indicator.
+- Crude rates are per 1,000 people and are not adjusted for population age structure. They must not be compared as if they were individual event counts or age-standardised mortality measures.
+- The API's indicator metadata identifies the underlying source organisations and limitations. For example, the crude birth-rate series may draw on UN Population Prospects and national statistical offices; some countries' observations may be estimates or provisional.
+- Attribution: World Bank, World Development Indicators. Check each series' license and source metadata before redistribution beyond this presentation.
 
 ## Source documentation
 
