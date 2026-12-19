@@ -1,20 +1,20 @@
 # Human Perspectives — Implementation Status
 
-**Branch:** `feature/human-perspectives-foundation`
-**Status:** Initial code foundation committed for review. The migration is committed but has not been applied to any Supabase project. Production deployment is not verified.
+**Branch:** `main` contains the Phase 1 foundation. Phase 2 discussion work is on `feature/human-perspectives-discussions`.
+**Status:** Phase 1 code is merged. Database application, live RLS verification, and Phase 2 merge remain gated on the rollout checks.
 
-## Implemented in this branch
+## Implemented
 
 - Supabase schema for user-owned contributions with types: reflection, question, idea, proposal.
 - Private-by-default records and owner-scoped Row Level Security.
 - Explicit public submission confirmation, publication notice version, and pending-review state.
 - Public feed and detail routes that query only `visibility = public` and `moderation_status = published`.
 - Restricted moderation queue guarded by the out-of-band `app_metadata.zakyron_moderator = true` claim.
-- Moderation decisions for publish, return, hide and remove.
+- Moderation decisions for publish, return, hide, restore, and remove.
 - Authenticated My Contributions page and composer.
 - Human Perspectives link in desktop and mobile header navigation.
 - My Contributions link in archive navigation.
-- Navigation test updated for the new header item.
+- Phase 2 comments, one-level replies, and private abuse reports.
 
 ## Publication lifecycle
 
@@ -29,21 +29,19 @@ No public content should appear until the migration is applied and an authorized
 
 ## Not yet implemented
 
-- Editing and deleting contributions in the account UI.
+- Editing contributions in the account UI.
 - Unpublish workflow and full permission history ledger.
 - Moderation audit event table and independent appeal workflow.
-- Comments, replies, reporting, rate limits and block/mute controls.
 - Voice recording, transcript handling, image/video attachments.
 - Search, topic browse filters, proposals lifecycle UI and research integration.
-- Automated RLS/integration tests for all roles and privacy boundaries.
-- Accessibility review and responsive visual screenshots.
+- User blocking/muting and distributed rate limiting.
 
 These are not silently assumed to exist. Continue implementation in gated phases from the full [Human Perspectives Blueprint](./HUMAN-PERSPECTIVES-BLUEPRINT.md) and [Human Memory Stewardship standard](../governance/HUMAN-MEMORY-STEWARDSHIP.md).
 
 ## Required pre-launch checks
 
-- Review and apply `supabase/migrations/20261219000100_human_perspectives.sql` to the intended Supabase project only after backup and migration review.
+- Confirm a recoverable backup, then apply the Human Perspectives migrations in order to the intended Supabase project.
 - Run lint, TypeScript checks, unit tests and production build.
-- Add integration tests proving private owner isolation, anonymous denial, pending-review denial, and moderator-only publication.
+- Verify private owner isolation, anonymous denial, pending-review denial, report privacy, reply-depth enforcement, and moderator-only publication.
 - Confirm that the moderation team and appeal process are staffed before enabling broad public submissions.
 - Verify production deployment separately; a GitHub merge does not prove the live website has updated.
