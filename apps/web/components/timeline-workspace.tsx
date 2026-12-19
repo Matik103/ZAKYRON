@@ -73,6 +73,7 @@ function EventFields({
   enableCoordinates: boolean;
   submissionMessage: string;
 }) {
+  const [mediaBusy, setMediaBusy] = useState(false);
   return (
     <form action={action} className="mt-4 space-y-4">
       {event ? <input type="hidden" name="eventId" value={event.id} /> : null}
