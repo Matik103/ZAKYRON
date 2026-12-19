@@ -7,7 +7,7 @@ set public = false,
     allowed_mime_types = array[
       'image/jpeg','image/png','image/webp','image/heic','image/heif',
       'video/mp4','video/quicktime','video/webm',
-      'audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/webm',
+      'audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/webm','audio/ogg',
       'application/pdf'
     ]
 where id = 'human-archive-private';
