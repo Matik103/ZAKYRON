@@ -52,7 +52,10 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
+  revalidatePath("/archive");
   revalidatePath("/archive/record");
+  revalidatePath("/archive/timeline");
+  revalidatePath("/archive/consent");
   return "Your provisional record is saved. It is self-reported and not verified.";
 }
 

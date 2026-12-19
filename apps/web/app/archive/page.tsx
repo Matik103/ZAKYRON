@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ArchiveOnboarding } from "@/components/archive-onboarding";
 
 export const metadata: Metadata = {
   title: "Human Archive",
@@ -11,6 +13,9 @@ export default function ArchiveOverviewPage() {
       <div className="mx-auto max-w-6xl px-6 py-16">
         <p className="text-sm tracking-[0.14em] text-gold-deep">Human Archive</p>
         <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">A life should be able to outlast the people who remember it.</h1>
+        <Suspense fallback={<p className="mt-8 text-sm">Loading your archive…</p>}>
+          <ArchiveOnboarding />
+        </Suspense>
         <div className="mt-6 max-w-3xl space-y-4 leading-relaxed">
           <p>Most of what a person was does not enter an official file. The work of a day, the voice of a parent, the reason a family moved, the name of a place that no longer exists: these are the materials of a human archive. ZAKYRON exists to make that overlooked history worthy of preservation—with context and respect for the person whose life it represents.</p>
           <p>The Human Archive is grounded in a simple principle: a person must remain the first authority over the story they choose to share. A record should leave room for memory, evidence, disagreement, correction, and uncertainty. A missing document is not a missing life. A government paper is not the measure of a person&apos;s worth.</p>

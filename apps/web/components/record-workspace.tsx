@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { requestCorrection, saveRecord } from "@/lib/archive/actions";
@@ -10,6 +11,7 @@ const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink ou
 export function RecordWorkspace({
   email,
   record,
+  corrections = [],
 }: {
   email: string;
   record: {
@@ -22,6 +24,7 @@ export function RecordWorkspace({
     evidenceClass: string;
     updatedAt: string;
   } | null;
+  corrections?: Array<{ id: string; reason: string; status: string; createdAt: string }>;
 }) {
   const [message, save, pending] = useActionState(saveRecord, "");
   const [correction, submitCorrection, correctionPending] = useActionState(requestCorrection, "");
@@ -68,6 +71,13 @@ export function RecordWorkspace({
         {message ? <p role="status" className="text-sm leading-relaxed">{message}</p> : null}
       </form>
       {record ? (
+        <p className="mt-6 flex flex-wrap gap-3 text-sm">
+          <Link href="/archive/timeline" className="inline-flex min-h-11 items-center border border-navy px-4 text-navy">Add a timeline event</Link>
+          <Link href="/archive/consent" className="inline-flex min-h-11 items-center border border-navy px-4 text-navy">Review consent</Link>
+          <Link href="/archive/rights" className="inline-flex min-h-11 items-center border border-navy px-4 text-navy">Export or request deletion</Link>
+        </p>
+      ) : null}
+      {record ? (
         <form action={submitCorrection} className="mt-10 space-y-4 border-t border-line pt-8">
           <h2 className="text-2xl text-navy">Request a correction</h2>
           <p className="text-sm leading-relaxed">A request is recorded for review. Submitting it does not change the record, verify a fact, or decide the outcome.</p>
@@ -78,6 +88,22 @@ export function RecordWorkspace({
           <button type="submit" disabled={correctionPending} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
           {correction ? <p role="status" className="text-sm leading-relaxed">{correction}</p> : null}
         </form>
+      ) : null}
+      {record ? (
+        <section className="mt-8">
+          <h2 className="text-2xl text-navy">Your correction requests</h2>
+          {corrections.length === 0 ? <p className="mt-3 text-sm text-slate">No correction request has been recorded for this record.</p> : (
+            <ul className="mt-4 space-y-3">
+              {corrections.map((item) => (
+                <li key={item.id} className="border border-line bg-white px-4 py-3 text-sm">
+                  <p className="font-medium text-navy">{item.status.replaceAll("_", " ")}</p>
+                  <p className="mt-1 text-slate">{item.createdAt.slice(0, 10)}</p>
+                  <p className="mt-2 leading-relaxed">{item.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       ) : null}
     </section>
   );
