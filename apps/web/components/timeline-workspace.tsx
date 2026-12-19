@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 import { deleteEvent, saveEvent, submitEventEvidence } from "@/lib/archive/actions";
 import { LocationPicker } from "@/components/location-picker";
+import { MediaAttachmentField } from "@/components/media-attachment-field";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
 
@@ -100,6 +101,7 @@ function EventFields({
         locationPrecision={event?.locationPrecision ?? "city"}
         enableCoordinates={enableCoordinates}
       />
+      <MediaAttachmentField parentType="life_event" title="Add photos, video or audio to this event" />
       <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
   );
@@ -127,6 +129,7 @@ function EvidenceFields({ eventId }: { eventId: string }) {
         <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional; no file upload)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
+        <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." />
         <button type="submit" disabled={pending} className="min-h-11 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Submitting…" : "Submit source"}</button>
         {message ? <p role="status" className="text-xs text-slate">{message}</p> : null}
       </form>
