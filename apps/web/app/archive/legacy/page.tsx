@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ArchiveStatus } from "@/components/archive-status";
 
 export const metadata: Metadata = {
   title: "Digital legacy",
@@ -10,6 +11,9 @@ export default function LegacyPage() {
     <main>
       <p className="text-sm tracking-[0.14em] text-gold-deep">Digital legacy</p>
       <h1 className="mt-3 max-w-3xl text-4xl text-navy">Leave what you chose to leave. Do not leave a counterfeit of yourself.</h1>
+      <ArchiveStatus title="Legacy is not a service yet">
+        <p>This account cannot name heirs, schedule later access, or create a generated likeness. Those decisions stay closed until the archive can say how a memory will be kept and who can still reach it.</p>
+      </ArchiveStatus>
       <div className="mt-6 max-w-2xl space-y-4 leading-relaxed">
         <p>Legacy, in this archive, means original material that a person deliberately sets aside for a later time: a story, a photograph, a document, a recording, and a named sense of who may open it. It is optional. It is not the same as ordinary safekeeping, and it is not a research donation.</p>
         <p>Two decisions sit inside that idea, and they should never be collapsed. To preserve is to keep the original under rules the person understood. To remember is to let designated people open particular pieces later. Both can be declined. Neither creates a speaking stand-in for the dead.</p>

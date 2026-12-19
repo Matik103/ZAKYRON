@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { saveAccountConsent } from "@/lib/auth/account-consent";
 
 const OPTIONAL = [
-  ["human_record", "Human record", "Allow yourself to create a private provisional record later. This does not create one now."],
+  ["human_record", "Human record", "Record that you intend to keep a private provisional record. Creating the record is a separate step on the Human record page."],
   ["public_publication", "Public publication", "A separate permission to publish. Nothing becomes public by turning this on today."],
   ["research_participation", "Research participation", "A separate permission. Registration and sign-in do not enroll you in research."],
   ["family_sharing", "Family sharing", "A separate permission. Nothing is shared with relatives by turning this on today."],

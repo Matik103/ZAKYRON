@@ -10,6 +10,7 @@ const ownerBoundaries = readFileSync(join(root, "../../supabase/migrations/20261
 const tableGrants = readFileSync(join(root, "../../supabase/migrations/20261212000600_authenticated_table_grants.sql"), "utf8");
 const contactInsert = readFileSync(join(root, "../../supabase/migrations/20261212000700_contact_service_insert.sql"), "utf8");
 const accountAcceptance = readFileSync(join(root, "../../supabase/migrations/20261212000800_account_profile_and_legal_acceptance.sql"), "utf8");
+const rightsRequests = readFileSync(join(root, "../../supabase/migrations/20261219000700_archive_rights_requests.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -64,6 +65,14 @@ describe("ZAKYRON database security contract", () => {
   it("lets only the service role store contact inquiries", () => {
     expect(contactInsert).toContain("grant insert on public.contact_inquiries to service_role");
     expect(foundation).toContain("revoke all on public.contact_inquiries from anon, authenticated");
+  });
+
+  it("records deletion requests without letting the owner complete them", () => {
+    expect(rightsRequests).toContain("archive_rights_requests");
+    expect(rightsRequests).toContain("request_type = 'deletion'");
+    expect(rightsRequests).toContain("status = 'submitted'");
+    expect(rightsRequests).toContain("revoke all on public.archive_rights_requests from anon, authenticated");
+    expect(rightsRequests).toContain("archive_rights_one_open_deletion_idx");
   });
 
   it("excludes privileged verification fields from client create types", () => {

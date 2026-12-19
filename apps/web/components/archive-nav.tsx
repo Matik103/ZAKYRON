@@ -11,6 +11,7 @@ const links = [
   { href: "/archive/library", label: "Personal archive" },
   { href: "/archive/family", label: "Family" },
   { href: "/archive/consent", label: "Consent and privacy" },
+  { href: "/archive/rights", label: "Your rights" },
   { href: "/archive/legacy", label: "Digital legacy" },
 ];
 
