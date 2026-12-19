@@ -1,11 +1,36 @@
 "use client";
 
 import { EarthGlobe } from "@/components/earth-globe";
+import {
+  ATLAS_AGGREGATE_SOURCE,
+  BIRTH_COLOR,
+  CLUSTER_HIT_LAYER,
+  CLUSTER_INTERACTION_LAYERS,
+  CLUSTER_MAX_ZOOM,
+  CLUSTER_MIN_POINTS,
+  CLUSTER_PROPERTIES,
+  CLUSTER_RADIUS,
+  COUNTRY_CELL_ZOOM,
+  DEATH_COLOR,
+  REALTIME_AGGREGATE_TABLE,
+  aggregateFeatureCollection,
+  birthBloomAmount,
+  birthBloomPaint,
+  clusterDescription,
+  lightLayerState,
+  mixedInnerRadius,
+  nextAggregateState,
+  parseAggregatePayload,
+  publishedYears,
+  shouldAnimateBirthBloom,
+  zoomScaledBlur,
+  zoomScaledRadius,
+} from "@/lib/atlas/aggregate-lights";
 import { latestSharedObservation } from "@/lib/atlas/demographics";
 import { earthSky, earthStyle } from "@/lib/atlas/earth-style";
 import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
+import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent } from "maplibre-gl";
 
 type Aggregate = {
   id: number;
@@ -66,15 +91,8 @@ function pointInCountry(point: [number, number], geometry: GeoJSON.Geometry): bo
   return false;
 }
 
-function toCollection(data: Aggregate[]): FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: data.map((item) => ({
-      type: "Feature" as const,
-      geometry: { type: "Point" as const, coordinates: [item.center_lon, item.center_lat] as [number, number] },
-      properties: { event_type: item.event_type, event_count: item.event_count, period_year: item.period_year },
-    })),
-  };
+function visibleAggregates(data: Aggregate[], year: string, showBirths: boolean, showDeaths: boolean) {
+  return aggregateFeatureCollection(data, { year, showBirths, showDeaths });
 }
 
 export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
@@ -110,7 +128,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   useEffect(() => { deathsRef.current = showDeaths; }, [showDeaths]);
   useEffect(() => { yearRef.current = selectedYear; }, [selectedYear]);
 
-  const years = useMemo(() => [...new Set(data.map((item) => item.period_year))].sort((a, b) => a - b), [data]);
+  const years = useMemo(() => publishedYears(data), [data]);
 
   useEffect(() => {
     const countryCode = selectedCountry?.ISO_A3?.toUpperCase();
@@ -176,12 +194,14 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     try {
       const response = await fetch("/api/atlas/aggregates", { cache: "no-store" });
       if (!response.ok) throw new Error("Atlas aggregate service unavailable");
-      const payload = await response.json() as { aggregates: Aggregate[]; lastUpdated: string | null };
-      setData(payload.aggregates ?? []);
-      setLastUpdated(payload.lastUpdated ?? null);
-      setStatus("ready");
+      const parsed = parseAggregatePayload<Aggregate>(await response.json());
+      if (!parsed.ok) throw new Error("Atlas aggregate response was malformed");
+      const next = nextAggregateState(dataRef.current, { ok: true, aggregates: parsed.aggregates });
+      setData(next.data);
+      setLastUpdated(parsed.lastUpdated);
+      setStatus(next.status);
     } catch {
-      setStatus("unavailable");
+      setStatus(nextAggregateState(dataRef.current, { ok: false }).status);
     }
   }, []);
 
@@ -205,7 +225,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         });
         channel = client.channel("public-atlas-aggregate-updates")
-          .on("postgres_changes", { event: "*", schema: "public", table: "public_atlas_aggregates" }, () => void loadAggregates())
+          .on("postgres_changes", { event: "*", schema: "public", table: REALTIME_AGGREGATE_TABLE }, () => void loadAggregates())
           .subscribe();
       } catch {
         // The 60-second refresh remains the fallback when realtime is unavailable.
@@ -226,6 +246,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     let resizeFrame = 0;
     let animationFrame = 0;
     let fallbackTimer = 0;
+    let removeMotionListener = () => {};
     let mapInstance: MapLibreMap | null = null;
 
     const fail = () => { if (!cancelled) setMode((current) => current === "map" ? current : "fallback"); };
@@ -261,173 +282,230 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         }
         popup.current = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "zakyron-atlas-popup" });
         instance.on("error", (event) => {
-          if (!instance.isStyleLoaded() && event.error) fail();
+          if (!instance.getCanvas() && event.error) fail();
         });
-        instance.on("load", () => {
+        let installingLayers = false;
+        let motionBound = false;
+        const applyFilters = () => {
+          const state = lightLayerState({ year: yearRef.current, showBirths: birthsRef.current, showDeaths: deathsRef.current });
+          for (const [id, layer] of Object.entries(state)) {
+            if (!instance.getLayer(id)) continue;
+            instance.setFilter(id, layer.filter as never);
+            instance.setLayoutProperty(id, "visibility", layer.visibility);
+          }
+        };
+        const startBirthBloom = () => {
+          if (animationFrame || !shouldAnimateBirthBloom(window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+          const startedAt = performance.now();
+          const frame = (now: number) => {
+            if (cancelled) return;
+            if (instance.getLayer("zakyron-birth-glow")) {
+              const paint = birthBloomPaint(birthBloomAmount(now - startedAt), false);
+              instance.setPaintProperty("zakyron-birth-glow", "circle-radius", paint.radius as never);
+              instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", paint.opacity);
+            }
+            animationFrame = window.requestAnimationFrame(frame);
+          };
+          animationFrame = window.requestAnimationFrame(frame);
+        };
+        const installAtlasLayers = () => {
+          if (cancelled || installingLayers) return;
+          installingLayers = true;
+          try {
+            if (!instance.getSource(ATLAS_AGGREGATE_SOURCE)) {
+              instance.addSource(ATLAS_AGGREGATE_SOURCE, {
+                type: "geojson",
+                data: visibleAggregates(dataRef.current, yearRef.current, birthsRef.current, deathsRef.current),
+                cluster: true,
+                clusterMaxZoom: CLUSTER_MAX_ZOOM,
+                clusterRadius: CLUSTER_RADIUS,
+                clusterMinPoints: CLUSTER_MIN_POINTS,
+                clusterProperties: CLUSTER_PROPERTIES,
+              });
+            }
+            if (!instance.getSource("zakyron-countries")) {
+              instance.addSource("zakyron-countries", {
+                type: "geojson",
+                data: "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_110m_admin_0_countries.geojson",
+                promoteId: "ADM0_A3",
+              });
+            }
+            if (!instance.getLayer("zakyron-country-fill")) {
+              instance.addLayer({
+                id: "zakyron-country-fill", type: "fill", source: "zakyron-countries",
+                paint: {
+                  "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#D5B77A", "#DCE6E8"],
+                  "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.2, 0.025],
+                },
+              });
+              instance.addLayer({
+                id: "zakyron-country-borders", type: "line", source: "zakyron-countries",
+                paint: { "line-color": "#D5B77A", "line-opacity": 0.48, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 0.8, 6, 1.15] },
+              });
+            }
+            const initial = lightLayerState({ year: yearRef.current, showBirths: birthsRef.current, showDeaths: deathsRef.current });
+            const still = birthBloomPaint(0, true);
+            const addLight = (id: string, paint: Record<string, unknown>) => {
+              if (instance.getLayer(id)) return;
+              const layer = initial[id];
+              instance.addLayer({
+                id, type: "circle", source: ATLAS_AGGREGATE_SOURCE,
+                filter: (layer?.filter ?? ["all"]) as never,
+                layout: { visibility: layer?.visibility ?? "visible" },
+                paint: paint as never,
+              });
+            };
+            addLight("zakyron-birth-glow", { "circle-radius": still.radius, "circle-color": BIRTH_COLOR, "circle-opacity": still.opacity, "circle-blur": zoomScaledBlur(0.62, 0.78) });
+            addLight("zakyron-death-glow", { "circle-radius": zoomScaledRadius("event_count", 11, 18), "circle-color": DEATH_COLOR, "circle-opacity": 0.42, "circle-blur": zoomScaledBlur(0.62, 0.78) });
+            addLight("zakyron-birth-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
+            addLight("zakyron-death-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
+            addLight("zakyron-cluster-death-glow", { "circle-radius": zoomScaledRadius("death_count", 13, 20), "circle-color": DEATH_COLOR, "circle-opacity": 0.48, "circle-blur": zoomScaledBlur(0.52, 0.68) });
+            addLight("zakyron-cluster-birth-glow", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 12, 18), "circle-color": BIRTH_COLOR, "circle-opacity": 0.5, "circle-blur": zoomScaledBlur(0.5, 0.64) });
+            addLight("zakyron-cluster-death-core", { "circle-radius": zoomScaledRadius("death_count", 5.2, 8.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
+            addLight("zakyron-cluster-birth-core", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 3.6, 6.4), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
+            addLight(CLUSTER_HIT_LAYER, { "circle-radius": 18, "circle-color": "#F5F1E8", "circle-opacity": 0 });
+            if (!instance.getSource("zakyron-selected-location")) {
+              instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
+              instance.addLayer({
+                id: "zakyron-selected-location-halo", type: "circle", source: "zakyron-selected-location",
+                paint: { "circle-radius": 13, "circle-color": "#D5B77A", "circle-opacity": 0.18, "circle-stroke-width": 1, "circle-stroke-color": "#D5B77A" },
+              });
+              instance.addLayer({
+                id: "zakyron-selected-location-dot", type: "circle", source: "zakyron-selected-location",
+                paint: { "circle-radius": 5, "circle-color": "#F5F1E8", "circle-stroke-color": "#101F32", "circle-stroke-width": 2 },
+              });
+            }
+            applyFilters();
+            if (!motionBound) {
+              motionBound = true;
+              const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+              const onMotionChange = () => {
+                if (!shouldAnimateBirthBloom(motionQuery.matches)) {
+                  window.cancelAnimationFrame(animationFrame);
+                  animationFrame = 0;
+                  if (instance.getLayer("zakyron-birth-glow")) {
+                    const reduced = birthBloomPaint(0, true);
+                    instance.setPaintProperty("zakyron-birth-glow", "circle-radius", reduced.radius as never);
+                    instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", reduced.opacity);
+                  }
+                  return;
+                }
+                startBirthBloom();
+              };
+              motionQuery.addEventListener("change", onMotionChange);
+              removeMotionListener = () => motionQuery.removeEventListener("change", onMotionChange);
+            }
+            if (shouldAnimateBirthBloom(window.matchMedia("(prefers-reduced-motion: reduce)").matches)) startBirthBloom();
+            bindMapInteractions();
+          } catch (error) {
+            console.error(error);
+          } finally {
+            installingLayers = false;
+          }
+        };
+        const showAggregate = (event: MapLayerMouseEvent, type: "birth" | "death_report") => {
+          const properties = event.features?.[0]?.properties ?? {};
+          const count = Number(properties.event_count ?? 0);
+          const year = Number(properties.period_year ?? 0);
+          popup.current?.setLngLat(event.lngLat).setHTML(
+            `<div class="atlas-popup-content"><strong>${type === "birth" ? "New life" : "Verified deaths"}</strong><p>${count.toLocaleString()} approved events in this protected geographic cell.</p><span>Reference year: ${year}</span><small>Aggregated data only. No individual records are displayed.</small></div>`,
+          ).addTo(instance);
+        };
+        const onBirthClick = (event: MapLayerMouseEvent) => showAggregate(event, "birth");
+        const onDeathClick = (event: MapLayerMouseEvent) => showAggregate(event, "death_report");
+        const onClusterClick = (event: MapLayerMouseEvent) => {
+          if (event.originalEvent.defaultPrevented) return;
+          event.originalEvent.preventDefault();
+          const feature = event.features?.[0];
+          const properties = feature?.properties ?? {};
+          const clusterId = Number(properties.cluster_id);
+          const geometry = feature?.geometry;
+          const center: [number, number] = geometry?.type === "Point"
+            ? [Number(geometry.coordinates[0]), Number(geometry.coordinates[1])]
+            : [event.lngLat.lng, event.lngLat.lat];
+          popup.current?.setLngLat(event.lngLat).setHTML(
+            `<div class="atlas-popup-content"><strong>Protected cells</strong><p>${clusterDescription(Number(properties.birth_count ?? 0), Number(properties.death_count ?? 0))}</p><small>Move closer to separate the aggregate cells. No individual records are displayed.</small></div>`,
+          ).addTo(instance);
+          const source = instance.getSource(ATLAS_AGGREGATE_SOURCE) as GeoJSONSource | undefined;
+          if (!source || !Number.isFinite(clusterId)) return;
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          void source.getClusterExpansionZoom(clusterId).then((zoom) => {
+            if (cancelled) return;
+            instance.easeTo({ center, zoom: Math.min(zoom, instance.getMaxZoom()), duration: reduced ? 0 : 700, essential: true });
+          }).catch(() => undefined);
+        };
+        const onCountryClick = (event: MapLayerMouseEvent) => {
+          const feature = event.features?.[0] as CountryFeature | undefined;
+          const properties = feature?.properties;
+          if (!feature || !properties?.ADMIN || feature.id === undefined) return;
+          const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
+          if (mapWithSelection.__selectedCountryId !== undefined) {
+            instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+          }
+          mapWithSelection.__selectedCountryId = feature.id;
+          instance.setFeatureState({ source: "zakyron-countries", id: feature.id }, { selected: true });
+          setSelectedCountry(properties);
+          setSelectedCountryGeometry(feature.geometry ?? null);
+          setSelectedContinent(properties.CONTINENT ?? "");
+          setSelectedLabel(properties.ADMIN);
+          const countryCenter: [number, number] = [Number(properties.LABEL_X ?? event.lngLat.lng), Number(properties.LABEL_Y ?? event.lngLat.lat)];
+          instance.stop();
+          instance.flyTo({ center: countryCenter, zoom: Math.max(instance.getZoom(), COUNTRY_CELL_ZOOM), duration: 1100, essential: true });
+          setSelectedPoint(countryCenter);
+          popup.current?.setLngLat(event.lngLat).setHTML(
+            `<div class="atlas-popup-content"><strong>${String(properties.ADMIN).replace(/[&<>"]/g, "")}</strong><p>${String(properties.CONTINENT ?? "World region")}</p><small>Country boundary reference from Natural Earth. No ZAKYRON person-level records are shown.</small></div>`,
+          ).addTo(instance);
+        };
+        const onPointer = () => { instance.getCanvas().style.cursor = "pointer"; };
+        const onPointerClear = () => { instance.getCanvas().style.cursor = ""; };
+        const onMapClick = (event: MapMouseEvent) => {
+          const interactive = ["zakyron-country-fill", "zakyron-birth-cells", "zakyron-death-cells", ...CLUSTER_INTERACTION_LAYERS]
+            .filter((id) => instance.getLayer(id));
+          const hits = interactive.length ? instance.queryRenderedFeatures(event.point, { layers: interactive }) : [];
+          if (hits.length) return;
+          const coordinates: [number, number] = [Number(event.lngLat.lng.toFixed(5)), Number(event.lngLat.lat.toFixed(5))];
+          setSelectedPoint(coordinates);
+          setSelectedLabel("Selected map location");
+          setSelectedContinent("");
+          setSelectedCountry(null);
+          setSelectedCountryGeometry(null);
+          const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
+          if (mapWithSelection.__selectedCountryId !== undefined) {
+            instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
+            delete mapWithSelection.__selectedCountryId;
+          }
+          const source = instance.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
+          source?.setData({
+            type: "FeatureCollection",
+            features: [{ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} }],
+          });
+          popup.current?.setLngLat(event.lngLat).setHTML(
+            `<div class="atlas-popup-content"><strong>Selected location</strong><p>${coordinates[1].toFixed(5)}°, ${coordinates[0].toFixed(5)}°</p><small>This is a temporary map selection. It is not a saved archive record.</small></div>`,
+          ).addTo(instance);
+        };
+        const bindMapInteractions = () => {
+          const listen = (type: "click" | "mouseenter" | "mouseleave", layer: string, handler: (event: MapLayerMouseEvent) => void) => {
+            instance.off(type, layer, handler);
+            instance.on(type, layer, handler);
+          };
+          listen("click", "zakyron-country-fill", onCountryClick);
+          listen("mouseenter", "zakyron-country-fill", onPointer);
+          listen("mouseleave", "zakyron-country-fill", onPointerClear);
+          listen("click", "zakyron-birth-cells", onBirthClick);
+          listen("click", "zakyron-death-cells", onDeathClick);
+          for (const layer of CLUSTER_INTERACTION_LAYERS) listen("click", layer, onClusterClick);
+          for (const layer of ["zakyron-birth-cells", "zakyron-death-cells", ...CLUSTER_INTERACTION_LAYERS]) {
+            listen("mouseenter", layer, onPointer);
+            listen("mouseleave", layer, onPointerClear);
+          }
+          instance.off("click", onMapClick);
+          instance.on("click", onMapClick);
+        };
+        const revealMap = () => {
           if (cancelled) return;
           instance.resize();
           instance.setSky(earthSky);
-          instance.addSource("zakyron-atlas-aggregates", { type: "geojson", data: toCollection(dataRef.current) });
-          instance.addSource("zakyron-countries", {
-            type: "geojson",
-            data: "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_110m_admin_0_countries.geojson",
-            promoteId: "ADM0_A3",
-          });
-          instance.addLayer({
-            id: "zakyron-country-fill", type: "fill", source: "zakyron-countries",
-            paint: {
-              "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#D5B77A", "#DCE6E8"],
-              "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.2, 0.025],
-            },
-          });
-          instance.addLayer({
-            id: "zakyron-country-borders", type: "line", source: "zakyron-countries",
-            paint: { "line-color": "#D5B77A", "line-opacity": 0.48, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 0.8, 6, 1.15] },
-          });
-          // Event markers are luminous surface lights, not conventional map pins.
-          // The outer bloom makes the two event types legible over both ocean and terrain;
-          // the crisp inner core keeps each aggregate geographically anchored.
-          instance.addLayer({
-            id: "zakyron-birth-glow", type: "circle", source: "zakyron-atlas-aggregates",
-            filter: ["all", ["==", ["get", "event_type"], "birth"]],
-            paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 12, 100, 17, 1000, 24],
-              "circle-color": "#D5B77A", "circle-opacity": 0.24, "circle-blur": 0.9,
-            },
-          });
-          instance.addLayer({
-            id: "zakyron-death-glow", type: "circle", source: "zakyron-atlas-aggregates",
-            filter: ["all", ["==", ["get", "event_type"], "death_report"]],
-            paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 12, 100, 17, 1000, 24],
-              "circle-color": "#4B9B91", "circle-opacity": 0.24, "circle-blur": 0.9,
-            },
-          });
-          instance.addLayer({
-            id: "zakyron-birth-cells", type: "circle", source: "zakyron-atlas-aggregates",
-            filter: ["all", ["==", ["get", "event_type"], "birth"]],
-            paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 2.8, 100, 4.4, 1000, 6.5],
-              "circle-color": "#D5B77A", "circle-opacity": 1,
-              "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 0.85, "circle-stroke-opacity": 0.95,
-            },
-          });
-          instance.addLayer({
-            id: "zakyron-death-cells", type: "circle", source: "zakyron-atlas-aggregates",
-            filter: ["all", ["==", ["get", "event_type"], "death_report"]],
-            paint: {
-              "circle-radius": ["interpolate", ["linear"], ["get", "event_count"], 10, 2.8, 100, 4.4, 1000, 6.5],
-              "circle-color": "#4B9B91", "circle-opacity": 1,
-              "circle-stroke-color": "#D7EEE8", "circle-stroke-width": 0.85, "circle-stroke-opacity": 0.95,
-            },
-          });
-          instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
-          instance.addLayer({
-            id: "zakyron-selected-location-halo", type: "circle", source: "zakyron-selected-location",
-            paint: { "circle-radius": 13, "circle-color": "#D5B77A", "circle-opacity": 0.18, "circle-stroke-width": 1, "circle-stroke-color": "#D5B77A" },
-          });
-          instance.addLayer({
-            id: "zakyron-selected-location-dot", type: "circle", source: "zakyron-selected-location",
-            paint: { "circle-radius": 5, "circle-color": "#F5F1E8", "circle-stroke-color": "#101F32", "circle-stroke-width": 2 },
-          });
-          const applyFilters = () => {
-            const yearFilter = yearRef.current === "all" ? null : ["==", ["get", "period_year"], Number(yearRef.current)];
-            const birthFilter = yearFilter
-              ? ["all", ["==", ["get", "event_type"], "birth"], yearFilter]
-              : ["==", ["get", "event_type"], "birth"];
-            const deathFilter = yearFilter
-              ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
-              : ["==", ["get", "event_type"], "death_report"];
-            for (const layer of ["zakyron-birth-glow", "zakyron-birth-cells"]) {
-              instance.setFilter(layer, birthFilter as never);
-              instance.setLayoutProperty(layer, "visibility", birthsRef.current ? "visible" : "none");
-            }
-            for (const layer of ["zakyron-death-glow", "zakyron-death-cells"]) {
-              instance.setFilter(layer, deathFilter as never);
-              instance.setLayoutProperty(layer, "visibility", deathsRef.current ? "visible" : "none");
-            }
-          };
-          applyFilters();
-
-          // Subtle MapLibre paint animation: only the birth bloom breathes.
-          // Death lights remain steady. Respect reduced-motion preferences.
-          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (!reducedMotion) {
-            const startedAt = performance.now();
-            const animateBirthBloom = (now: number) => {
-              if (cancelled || !instance.getLayer("zakyron-birth-glow")) return;
-              const phase = ((now - startedAt) / 4200) * Math.PI * 2;
-              const breath = (Math.sin(phase) + 1) / 2;
-              instance.setPaintProperty("zakyron-birth-glow", "circle-radius",
-                ["interpolate", ["linear"], ["get", "event_count"], 10, 11 + breath * 2, 100, 16 + breath * 2.5, 1000, 23 + breath * 3]);
-              instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", 0.19 + breath * 0.09);
-              animationFrame = window.requestAnimationFrame(animateBirthBloom);
-            };
-            animationFrame = window.requestAnimationFrame(animateBirthBloom);
-          }
-
-          const showAggregate = (event: { lngLat: { lng: number; lat: number }; features?: Array<{ properties?: Record<string, unknown> }> }, type: "birth" | "death_report") => {
-            const properties = event.features?.[0]?.properties ?? {};
-            const count = Number(properties.event_count ?? 0);
-            const year = Number(properties.period_year ?? 0);
-            popup.current?.setLngLat(event.lngLat).setHTML(
-              `<div class="atlas-popup-content"><strong>${type === "birth" ? "Birth records" : "Verified death records"}</strong><p>${count.toLocaleString()} approved events in this protected geographic cell.</p><span>Reference year: ${year}</span><small>Aggregated data only. No individual records are displayed.</small></div>`,
-            ).addTo(instance);
-          };
-          instance.on("click", "zakyron-country-fill", (event) => {
-            const feature = event.features?.[0] as CountryFeature | undefined;
-            const properties = feature?.properties;
-            if (!feature || !properties?.ADMIN || feature.id === undefined) return;
-            const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
-            if (mapWithSelection.__selectedCountryId !== undefined) {
-              instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
-            }
-            mapWithSelection.__selectedCountryId = feature.id;
-            instance.setFeatureState({ source: "zakyron-countries", id: feature.id }, { selected: true });
-            setSelectedCountry(properties);
-            setSelectedCountryGeometry(feature.geometry ?? null);
-            setSelectedContinent(properties.CONTINENT ?? "");
-            setSelectedLabel(properties.ADMIN);
-            const countryCenter: [number, number] = [Number(properties.LABEL_X ?? event.lngLat.lng), Number(properties.LABEL_Y ?? event.lngLat.lat)];
-            instance.stop();
-            instance.flyTo({ center: countryCenter, zoom: Math.max(instance.getZoom(), 3.1), duration: 1100, essential: true });
-            setSelectedPoint(countryCenter);
-            popup.current?.setLngLat(event.lngLat).setHTML(
-              `<div class="atlas-popup-content"><strong>${String(properties.ADMIN).replace(/[&<>"]/g, "")}</strong><p>${String(properties.CONTINENT ?? "World region")}</p><small>Country boundary reference from Natural Earth. No ZAKYRON person-level records are shown.</small></div>`,
-            ).addTo(instance);
-          });
-          instance.on("mouseenter", "zakyron-country-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
-          instance.on("mouseleave", "zakyron-country-fill", () => { instance.getCanvas().style.cursor = ""; });
-          instance.on("click", "zakyron-birth-cells", (event) => showAggregate(event, "birth"));
-          instance.on("click", "zakyron-death-cells", (event) => showAggregate(event, "death_report"));
-          instance.on("mouseenter", "zakyron-birth-cells", () => { instance.getCanvas().style.cursor = "pointer"; });
-          instance.on("mouseleave", "zakyron-birth-cells", () => { instance.getCanvas().style.cursor = ""; });
-          instance.on("mouseenter", "zakyron-death-cells", () => { instance.getCanvas().style.cursor = "pointer"; });
-          instance.on("mouseleave", "zakyron-death-cells", () => { instance.getCanvas().style.cursor = ""; });
-
-          instance.on("click", (event: MapMouseEvent) => {
-            const hits = instance.queryRenderedFeatures(event.point, { layers: ["zakyron-country-fill", "zakyron-birth-cells", "zakyron-death-cells"] });
-            if (hits.length) return;
-            const coordinates: [number, number] = [Number(event.lngLat.lng.toFixed(5)), Number(event.lngLat.lat.toFixed(5))];
-            setSelectedPoint(coordinates);
-            setSelectedLabel("Selected map location");
-            setSelectedContinent("");
-            setSelectedCountry(null);
-    setSelectedCountryGeometry(null);
-            const mapWithSelection = instance as MapLibreMap & { __selectedCountryId?: string | number };
-            if (mapWithSelection.__selectedCountryId !== undefined) {
-              instance.setFeatureState({ source: "zakyron-countries", id: mapWithSelection.__selectedCountryId }, { selected: false });
-              delete mapWithSelection.__selectedCountryId;
-            }
-            const source = instance.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
-            source?.setData({
-              type: "FeatureCollection",
-              features: [{ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} }],
-            });
-            popup.current?.setLngLat(event.lngLat).setHTML(
-              `<div class="atlas-popup-content"><strong>Selected location</strong><p>${coordinates[1].toFixed(5)}°, ${coordinates[0].toFixed(5)}°</p><small>This is a temporary map selection. It is not a saved archive record.</small></div>`,
-            ).addTo(instance);
-          });
+          installAtlasLayers();
           resizeFrame = window.requestAnimationFrame(() => {
             if (!cancelled) {
               instance.resize();
@@ -436,7 +514,15 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           });
           window.clearTimeout(fallbackTimer);
           setMode("map");
+        };
+        instance.on("style.load", () => {
+          if (cancelled) return;
+          window.cancelAnimationFrame(animationFrame);
+          animationFrame = 0;
+          revealMap();
         });
+        instance.on("load", revealMap);
+        if (instance.isStyleLoaded() || instance.loaded()) revealMap();
         observer = new ResizeObserver(() => {
           if (!cancelled) instance.resize();
         });
@@ -454,6 +540,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       window.clearTimeout(fallbackTimer);
       window.cancelAnimationFrame(resizeFrame);
       window.cancelAnimationFrame(animationFrame);
+      removeMotionListener();
       observer?.disconnect();
       popup.current?.remove();
       mapInstance?.remove();
@@ -462,29 +549,17 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   }, [compact]);
 
   useEffect(() => {
-    const source = map.current?.getSource("zakyron-atlas-aggregates") as GeoJSONSource | undefined;
-    source?.setData(toCollection(data));
-  }, [data, mode]);
-
-  useEffect(() => {
     const instance = map.current;
-    if (!instance?.getLayer("zakyron-birth-cells")) return;
-    const yearFilter = selectedYear === "all" ? null : ["==", ["get", "period_year"], Number(selectedYear)];
-    const birthFilter = (yearFilter
-      ? ["all", ["==", ["get", "event_type"], "birth"], yearFilter]
-      : ["==", ["get", "event_type"], "birth"]) as never;
-    const deathFilter = (yearFilter
-      ? ["all", ["==", ["get", "event_type"], "death_report"], yearFilter]
-      : ["==", ["get", "event_type"], "death_report"]) as never;
-    for (const layer of ["zakyron-birth-glow", "zakyron-birth-cells"]) {
-      instance.setFilter(layer, birthFilter);
-      instance.setLayoutProperty(layer, "visibility", showBirths ? "visible" : "none");
+    if (!instance) return;
+    const source = instance.getSource(ATLAS_AGGREGATE_SOURCE) as GeoJSONSource | undefined;
+    source?.setData(visibleAggregates(data, selectedYear, showBirths, showDeaths));
+    const state = lightLayerState({ year: selectedYear, showBirths, showDeaths });
+    for (const [id, layer] of Object.entries(state)) {
+      if (!instance.getLayer(id)) continue;
+      instance.setFilter(id, layer.filter as never);
+      instance.setLayoutProperty(id, "visibility", layer.visibility);
     }
-    for (const layer of ["zakyron-death-glow", "zakyron-death-cells"]) {
-      instance.setFilter(layer, deathFilter);
-      instance.setLayoutProperty(layer, "visibility", showDeaths ? "visible" : "none");
-    }
-  }, [showBirths, showDeaths, selectedYear, mode]);
+  }, [data, selectedYear, showBirths, showDeaths, mode]);
 
   function goToContinent(name: string) {
     const continent = CONTINENTS.find((item) => item.name === name);
@@ -531,7 +606,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     const coordinates: [number, number] | null = country.longitude != null && country.latitude != null ? [country.longitude, country.latitude] : null;
     if (coordinates && map.current) {
       map.current.stop();
-      map.current.flyTo({ center: coordinates, zoom: 3.4, duration: 1200, essential: true });
+      map.current.flyTo({ center: coordinates, zoom: COUNTRY_CELL_ZOOM, duration: 1200, essential: true });
       setSelectedPoint(coordinates);
       const source = map.current.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
       source?.setData({
@@ -631,7 +706,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     <section className="w-full">
       <p className="sr-only" role="status">{mode === "map" ? "Interactive Earth ready. Drag to rotate, scroll to zoom, or select a location." : mode === "fallback" ? "Interactive map unavailable. Showing the Earth image fallback." : "Loading the interactive Earth."}</p>
       <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
-        <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-[16/10] w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32]"}>
+        <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
           <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
           <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}>
             {mode !== "map" ? (
@@ -643,7 +718,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               ref={container}
               className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
               aria-hidden={mode !== "map"}
-              aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death markers, when available, are privacy-protected aggregates."
+              aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death lights, when available, are privacy-protected aggregates. Nearby cells gather until the view moves closer."
             />
           </div>
           {!compact && mode === "map" ? (
@@ -691,11 +766,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <div className="mt-3 space-y-2">
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showBirths} onChange={(event) => setShowBirths(event.target.checked)} className="accent-[#A98545]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life · birth aggregates
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life / births
                 </label>
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#2F7C73]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91] shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" /> Lives remembered · verified deaths
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91] shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" /> Verified deaths
                 </label>
               </div>
               <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Historical reference year</label>
@@ -707,7 +782,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 </select>
                 <button type="button" onClick={() => changeReferenceYear(1)} disabled={!years.length || selectedYear === String(years[years.length - 1])} aria-label="Move to next year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">→</button>
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates. Calm teal lights mark verified deaths. Each light has a soft atmospheric bloom and a crisp center; marker size reflects the grouped event count. Markers represent protected geographic cells, never individual people.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates. Calm teal lights mark verified deaths. Nearby cells gather into a readable cluster until the view moves closer, and a mixed cluster keeps both a gold light and a teal light. Each light has a soft bloom and a crisp center. Size follows the grouped count and stays within a fixed range. Lights represent protected geographic cells, never individual people.</p>
             </div>
 
             <div className="border-t border-line pt-4">
@@ -912,9 +987,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p>
           <p className="mx-auto mt-2 max-w-sm px-4 text-center text-[10px] leading-relaxed text-[#d5c59e]/75">
             <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#D5B77A] align-middle shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" />
-            Gold lights mark approved birth aggregates.
+            Gold lights mark new life / births.
             <span className="mx-1 inline-block h-2 w-2 rounded-full bg-[#4B9B91] align-middle shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" />
-            Teal lights mark verified deaths.
+            Teal lights mark verified deaths. Nearby cells gather until the view moves closer. Lights represent protected geographic aggregates, never individual people.
             {status === "ready" && data.length === 0 ? " None are published yet, so the globe stays clear." : ""}
           </p>
           <div className="mt-1 text-center">
