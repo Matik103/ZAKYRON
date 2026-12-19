@@ -130,7 +130,7 @@ export function MediaAttachmentField({
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+        const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
         const file = new File([blob], `voice-note-${new Date().toISOString().replace(/[:.]/g, "-")}.${extension}`, { type: blob.type });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
