@@ -74,35 +74,15 @@ export async function resolvePerspectiveAppeal(formData: FormData) {
   if (!id || !["upheld", "overturned", "closed"].includes(decision)) redirect("/perspectives/moderation?appeal=invalid");
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?appeal=unavailable");
-  const { data: appeal, error: readError } = await supabase
-    .from("perspective_moderation_appeals")
-    .select("id,contribution_id,status")
-    .eq("id", id)
-    .eq("status", "pending")
-    .maybeSingle();
-  if (readError || !appeal) redirect("/perspectives/moderation?appeal=not-found");
-  const { error } = await supabase.from("perspective_moderation_appeals").update({
-    status: decision,
-    reviewer_user_id: user.id,
-    reviewer_note: note || null,
-    reviewed_at: new Date().toISOString(),
-  }).eq("id", id);
-  if (error) redirect("/perspectives/moderation?appeal=not-saved");
-  if (decision === "overturned") {
-    const { error: restoreError } = await supabase.from("perspective_contributions").update({
-      moderation_status: "pending_review",
-      published_at: null,
-    }).eq("id", appeal.contribution_id);
-    if (restoreError) redirect("/perspectives/moderation?appeal=restore-failed");
-  }
-  await supabase.rpc("record_perspective_audit", {
-    p_target_type: "appeal",
-    p_target_id: id,
-    p_action: decision,
-    p_reason: note || null,
+  const { error } = await supabase.rpc("resolve_perspective_appeal", {
+    p_appeal_id: id,
+    p_decision: decision,
+    p_reviewer_note: note || null,
   });
+  if (error) redirect("/perspectives/moderation?appeal=not-saved");
   revalidatePath("/perspectives/moderation");
+  revalidatePath("/perspectives/moderation/appeals");
   revalidatePath("/archive/contributions");
   revalidatePath("/perspectives");
-  redirect("/perspectives/moderation?appeal=resolved");
+  redirect("/perspectives/moderation/appeals?appeal=resolved");
 }
