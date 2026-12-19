@@ -5,7 +5,7 @@ const headerLabels = primaryNavigation.map((link) => link.label);
 
 describe("site navigation", () => {
   it("keeps the desktop header to the public path and the Atlas action", () => {
-    expect(headerLabels).toEqual(["Human Atlas", "Research", "How it works", "About"]);
+    expect(headerLabels).toEqual(["Human Atlas", "Human Perspectives", "Research", "How it works", "About"]);
     expect(headerLabels).not.toContain("Methodology");
     expect(headerLabels).not.toContain("Mission");
     expect(headerLabels).not.toContain("Governance");
