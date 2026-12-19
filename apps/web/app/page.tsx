@@ -22,7 +22,7 @@ export default function HomePage() {
             <p className="mt-8 max-w-lg border-l border-gold/45 pl-4 text-sm leading-[1.75] text-ivory/65">A global effort to preserve human memory, advance understanding, and make the story of humanity more complete.</p>
           </div>
           <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
-          <div className="relative z-[1] mx-auto w-full max-w-none py-0 xl:-my-2 xl:translate-x-3"><LivingAtlasMap /></div>
+          <div className="relative z-[1] mx-auto w-full max-w-[38rem] py-0 xl:translate-x-3"><LivingAtlasMap compact /></div>
         </div>
       </section>
 
