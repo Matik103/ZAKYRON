@@ -22,11 +22,15 @@ export function MediaAttachmentField({
   title = "Add photos, videos, audio, or documents",
   help = "Files stay private and are attached to this submission. Each file can be up to 50 MB.",
   maxFiles = 8,
+  formPending = false,
+  submissionMessage = "",
 }: {
   parentType: ArchiveMediaParent;
   title?: string;
   help?: string;
   maxFiles?: number;
+  formPending?: boolean;
+  submissionMessage?: string;
 }) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
@@ -35,8 +39,18 @@ export function MediaAttachmentField({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const previousPendingRef = useRef(false);
+  useEffect(() => {
+    if (previousPendingRef.current && !formPending && submissionMessage.includes("Media attached privately.")) {
+      setAttachments([]);
+    }
+    previousPendingRef.current = formPending;
+  }, [formPending, submissionMessage]);
   useEffect(() => () => {
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.onstop = null;
+      recorderRef.current.stop();
+    }
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
@@ -85,6 +99,7 @@ export function MediaAttachmentField({
       setAttachments((current) => [...current, ...added]);
       setMessage(added.length === 1 ? "File uploaded and ready to attach." : `${added.length} files uploaded and ready to attach.`);
     } catch (error) {
+      if (added.length) await Promise.all(added.map((item) => deleteUnattachedArchiveMedia(item.path)));
       setMessage(error instanceof Error ? error.message : "The media upload could not be completed.");
     } finally {
       setBusy(false);
