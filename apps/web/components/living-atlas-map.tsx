@@ -834,11 +834,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <div className="mt-3 space-y-2">
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showBirths} onChange={(event) => setShowBirths(event.target.checked)} className="accent-[#A98545]" />
-                  <span className="atlas-birth-swatch h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life / births
+                  <span className="atlas-birth-swatch h-2.5 w-2.5 rounded-full bg-[#FFC85F] shadow-[0_0_10px_3px_rgba(255,200,95,0.8)]" /> New life / births
                 </label>
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
-                  <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#2F7C73]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#4B9B91] shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" /> Verified deaths
+                  <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#38E6B2]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#38E6B2] shadow-[0_0_10px_3px_rgba(56,230,178,0.78)]" /> Verified deaths
                 </label>
               </div>
               <label htmlFor="atlas-year" className="mt-3 block text-xs text-slate">Historical reference year</label>
@@ -850,7 +850,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 </select>
                 <button type="button" onClick={() => changeReferenceYear(1)} disabled={!years.length || selectedYear === String(years[years.length - 1])} aria-label="Move to next year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">→</button>
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates and breathe slowly. Calm teal lights mark verified deaths and stay steady. Neither light fades away while its aggregate remains published. Nearby cells gather into a readable cluster until the view moves closer, and a mixed cluster keeps both a gold light and a teal light. Each light has a soft bloom and a crisp center. Size follows the grouped count and stays within a fixed range. Lights represent protected geographic cells, never individual people.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold birth lights breathe gently; emerald-teal verified-death lights pulse more slowly. Both retain a crisp center and a soft halo, and neither disappears while its aggregate remains published. Nearby cells gather into readable clusters; mixed clusters show gold and teal cores side by side. Light size follows the grouped count within a fixed range. Lights represent protected geographic cells, never individual people.</p>
             </div>
 
             <div className="border-t border-line pt-4">
@@ -873,8 +873,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                           return <div key={row.year} className="grid grid-cols-[2.5rem_1fr] items-center gap-2">
                             <span className="font-data text-[10px] text-slate">{row.year}</span>
                             <div className="space-y-1">
-                              <div className="h-1.5 overflow-hidden rounded-full bg-[#D5B77A]/15"><div className="h-full rounded-full bg-[#B9924E]" style={{ width: `${(row.births / max) * 100}%` }} /></div>
-                              <div className="h-1.5 overflow-hidden rounded-full bg-[#4B9B91]/15"><div className="h-full rounded-full bg-[#4B9B91]" style={{ width: `${(row.deaths / max) * 100}%` }} /></div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-[#FFC85F]/15"><div className="h-full rounded-full bg-[#FFC85F]" style={{ width: `${(row.births / max) * 100}%` }} /></div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-[#38E6B2]/15"><div className="h-full rounded-full bg-[#38E6B2]" style={{ width: `${(row.deaths / max) * 100}%` }} /></div>
                             </div>
                           </div>;
                         })}
@@ -882,11 +882,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                       </div>
                     ) : <p className="mt-2 text-xs text-slate">No historical aggregate series is available for this country.</p>}
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <div className="border border-[#D5B77A]/40 bg-[#D5B77A]/10 p-2">
+                      <div className="border border-[#FFC85F]/40 bg-[#FFC85F]/10 p-2">
                         <p className="text-[10px] uppercase tracking-wide text-slate">Birth aggregates</p>
                         <p className="mt-1 text-lg font-medium text-navy">{selectedCountrySummary.births.toLocaleString()}</p>
                       </div>
-                      <div className="border border-[#4B9B91]/40 bg-[#4B9B91]/10 p-2">
+                      <div className="border border-[#38E6B2]/40 bg-[#38E6B2]/10 p-2">
                         <p className="text-[10px] uppercase tracking-wide text-slate">Verified deaths</p>
                         <p className="mt-1 text-lg font-medium text-navy">{selectedCountrySummary.deaths.toLocaleString()}</p>
                       </div>
@@ -901,7 +901,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                         <p className="mt-1 text-sm font-medium text-navy">{comparisonCountry.name}</p>
                         <p className="text-[10px] text-slate">{comparisonCountry.continent} · {comparisonCountry.period} · {comparisonCountry.cells} protected cells</p>
                         <div className="mt-3 grid grid-cols-2 gap-2">
-                          <div className="border border-[#D5B77A]/30 p-2">
+                          <div className="border border-[#FFC85F]/30 p-2">
                             <p className="text-[9px] uppercase tracking-wide text-slate">Birth aggregates</p>
                             <p className="mt-1 font-data text-sm text-navy">{comparisonCountry.births.toLocaleString()}</p>
                             <p className="mt-1 text-[9px] text-slate">Baseline · {comparisonCountry.name}</p>
@@ -909,7 +909,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                             <p className="text-[9px] text-slate">Selected · {selectedCountry.ADMIN}</p>
                             <p className="mt-2 border-t border-line pt-2 text-[10px] text-navy">{selectedCountrySummary.births - comparisonCountry.births > 0 ? "+" : ""}{(selectedCountrySummary.births - comparisonCountry.births).toLocaleString()} difference</p>
                           </div>
-                          <div className="border border-[#4B9B91]/30 p-2">
+                          <div className="border border-[#38E6B2]/30 p-2">
                             <p className="text-[9px] uppercase tracking-wide text-slate">Verified deaths</p>
                             <p className="mt-1 font-data text-sm text-navy">{comparisonCountry.deaths.toLocaleString()}</p>
                             <p className="mt-1 text-[9px] text-slate">Baseline · {comparisonCountry.name}</p>
