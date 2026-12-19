@@ -38,8 +38,8 @@ export const earthStyle = {
       id: "earth-surface",
       type: "raster" as const,
       source: "earth",
-      layout: { "raster-resampling": "linear" as const },
       paint: {
+        "raster-resampling": "linear" as const,
         "raster-opacity": 1,
         "raster-fade-duration": 0,
         "raster-saturation": -0.42,
