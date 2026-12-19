@@ -151,8 +151,9 @@ grant execute on function public.record_perspective_audit(text,uuid,text,text) t
 create or replace function public.edit_own_perspective(
   p_contribution_id uuid, p_title text, p_body text, p_topic text
 ) returns text language plpgsql security definer set search_path=public as $$
-declare current_row public.perspective_contributions%rowtype;
-declare next_version integer;
+declare
+  current_row public.perspective_contributions%rowtype;
+  next_version integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select * into current_row from public.perspective_contributions
