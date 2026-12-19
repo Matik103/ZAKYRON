@@ -20,6 +20,7 @@ export type TimelineEvent = {
   longitude?: number | null;
   locationKind?: string;
   locationPrecision?: string;
+  media?: Array<{ id: string; name: string; byteSize: number; url: string }>;
 };
 
 export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoordinates }: { events: TimelineEvent[]; notice?: string; allowDeathReports: boolean; enableCoordinates: boolean }) {
@@ -36,6 +37,14 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
               <p className="font-medium text-navy">{event.title}</p>
               <p className="mt-1 text-sm text-slate">{event.eventType === "death_report" ? "Death reported — under review" : event.eventType} · {formatStoredDate(event.datePrecision, event.occurredOn || null)}{event.place ? ` · ${event.place}` : ""}</p>
               {event.description ? <p className="mt-2 text-sm leading-relaxed">{event.description}</p> : null}
+              {event.media?.length ? (
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="text-xs font-medium uppercase tracking-wider text-gold-deep">Attached media</p>
+                  <ul className="mt-2 space-y-2">
+                    {event.media.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate text-navy">{item.name}</span><a href={item.url} target="_blank" rel="noreferrer" className="min-h-9 shrink-0 border border-navy px-3 py-2 text-xs text-navy underline underline-offset-2">Open file</a></li>)}
+                  </ul>
+                </div>
+              ) : null}
               <p className="mt-2 text-xs text-slate">{event.eventType === "death_report" ? "Reported · Under review · Private" : "Self-confirmed · Private"}</p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
