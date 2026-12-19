@@ -56,6 +56,7 @@ type DemographicSeries = { key: string; code: string; label: string; unit: strin
 type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string | null; cachedInDatabase?: boolean; stale?: boolean; note: string | null };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+const GLOBE_FILL_ZOOM = 2.2;
 let maplibreModule: Promise<[typeof import("maplibre-gl"), unknown]> | null = null;
 
 function loadMaplibre() {
@@ -283,7 +284,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           container: container.current,
           style: earthStyle,
           center: [18, 12],
-          zoom: compact ? 1.25 : 1.45,
+          zoom: GLOBE_FILL_ZOOM,
           minZoom: 1,
           maxZoom: 5,
           attributionControl: false,
@@ -626,7 +627,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
   function resetGlobe() {
     map.current?.stop();
-    map.current?.flyTo({ center: [18, 12], zoom: compact ? 1.25 : 1.45, duration: 1100, essential: true });
+    map.current?.flyTo({ center: [18, 12], zoom: GLOBE_FILL_ZOOM, duration: 1100, essential: true });
     setSelectedContinent("");
     setSelectedCountry(null);
     setSelectedCountryGeometry(null);
@@ -746,33 +747,35 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     <section className="w-full">
       <p className="sr-only" role="status">{mode === "map" ? "Interactive Earth ready. Drag to rotate, scroll to zoom, or select a location." : mode === "fallback" ? "Interactive map unavailable. Showing the Earth image fallback." : "Loading the interactive Earth."}</p>
       <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
-        <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
-          <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
-          <div className={`${compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}${mode === "map" ? " zakyron-globe-live" : ""}`}>
-            {mode !== "map" ? (
-              // The poster is a captured MapLibre globe, not the stretched flat Earth image.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src="/earth/zakyron-globe.jpg"
-                alt=""
-                width={878}
-                height={878}
-                decoding="sync"
-                fetchPriority="high"
-                className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
+        <div>
+          <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
+            <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
+            <div className={`${compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}${mode === "map" ? " zakyron-globe-live" : ""}`}>
+              {mode !== "map" ? (
+                // The poster is a captured MapLibre globe, not the stretched flat Earth image.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/earth/zakyron-globe.jpg"
+                  alt=""
+                  width={1088}
+                  height={1088}
+                  decoding="sync"
+                  fetchPriority="high"
+                  className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
+                />
+              ) : null}
+              <div
+                ref={container}
+                className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
+                aria-hidden={mode !== "map"}
+                aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death lights, when available, are privacy-protected aggregates. Nearby cells gather until the view moves closer."
               />
-            ) : null}
-            <div
-              ref={container}
-              className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
-              aria-hidden={mode !== "map"}
-              aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death lights, when available, are privacy-protected aggregates. Nearby cells gather until the view moves closer."
-            />
+            </div>
           </div>
           {!compact && mode === "map" ? (
-            <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-sm border border-white/10 bg-[#101F32]/85 px-3 py-2 text-[11px] text-[#F5F1E8]/80 backdrop-blur">
+            <p className="mt-2 text-center text-[11px] text-[#F5F1E8]/80">
               Drag to explore <span className="px-1 text-[#D5B77A]">·</span> Scroll to zoom <span className="px-1 text-[#D5B77A]">·</span> Select a country
-            </div>
+            </p>
           ) : null}
         </div>
 

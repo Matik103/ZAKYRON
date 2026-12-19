@@ -17,8 +17,8 @@ export function EarthGlobe({ compact = false, className = "", showCaption = true
         <img
           src="/earth/zakyron-globe.jpg"
           alt=""
-          width={878}
-          height={878}
+          width={1088}
+          height={1088}
           className="absolute inset-0 h-full w-full rounded-full object-cover"
         />
       </div>

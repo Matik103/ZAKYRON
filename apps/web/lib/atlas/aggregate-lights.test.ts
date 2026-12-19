@@ -160,6 +160,8 @@ describe("map lifecycle contracts", () => {
     expect(map).toContain('mode !== "map"');
     expect(map).toContain("zakyron-globe-live");
     expect(map).toContain("loadMaplibre");
+    expect(map).toContain("GLOBE_FILL_ZOOM = 2.2");
+    expect(map).toContain("zoom: GLOBE_FILL_ZOOM");
     expect(map).toContain('once("render"');
     expect(map).not.toContain("NavigationControl");
     expect(map).not.toContain("EarthGlobe");
