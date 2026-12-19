@@ -13,12 +13,14 @@ export function EarthGlobe({ compact = false, className = "", showCaption = true
       >
         <div className="earth-starfield absolute inset-[-12%]" />
         <div className="earth-halo absolute inset-[4%] rounded-full" />
-        <div className="earth-sphere absolute inset-[5%] overflow-hidden rounded-full">
-          <div className="earth-surface absolute inset-0" />
-          <div className="earth-cloud-haze absolute inset-0" />
-          <div className="earth-sphere-shade absolute inset-0" />
-          <div className="earth-atmosphere absolute inset-[-1.5%] rounded-full" />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/earth/zakyron-globe.jpg"
+          alt=""
+          width={878}
+          height={878}
+          className="absolute inset-0 h-full w-full rounded-full object-cover"
+        />
       </div>
       {showCaption ? (
         <p className="earth-caption relative z-[2] mt-2 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80 sm:mt-2.5 sm:text-[10px]">

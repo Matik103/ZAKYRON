@@ -1,6 +1,5 @@
 "use client";
 
-import { EarthGlobe } from "@/components/earth-globe";
 import {
   ATLAS_AGGREGATE_SOURCE,
   BIRTH_COLOR,
@@ -255,13 +254,16 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
     async function mount() {
       try {
-        const maplibregl = await import("maplibre-gl");
-        await import("maplibre-gl/dist/maplibre-gl.css");
-        if (cancelled || !container.current) return;
+        const maplibreReady = Promise.all([
+          import("maplibre-gl"),
+          import("maplibre-gl/dist/maplibre-gl.css"),
+        ]);
         for (let attempt = 0; attempt < 40 && container.current && (container.current.clientWidth < 2 || container.current.clientHeight < 2); attempt += 1) {
           await new Promise<void>((resolve) => { window.requestAnimationFrame(() => resolve()); });
           if (cancelled) return;
         }
+        const [maplibregl] = await maplibreReady;
+        if (cancelled || !container.current) return;
         if (!container.current || container.current.clientWidth < 2 || container.current.clientHeight < 2) {
           fail();
           return;
@@ -521,8 +523,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           instance.off("click", onMapClick);
           instance.on("click", onMapClick);
         };
+        let revealed = false;
         const revealMap = () => {
-          if (cancelled) return;
+          if (cancelled || revealed) return;
+          revealed = true;
           if (instance.getProjection()?.type !== "globe") instance.setProjection({ type: "globe" });
           instance.resize();
           instance.setSky(earthSky);
@@ -533,8 +537,15 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               window.requestAnimationFrame(() => { if (!cancelled) instance.resize(); });
             }
           });
-          window.clearTimeout(fallbackTimer);
-          setMode("map");
+          const showPaintedGlobe = () => {
+            if (cancelled) return;
+            window.clearTimeout(fallbackTimer);
+            setMode("map");
+          };
+          instance.once("render", () => {
+            window.requestAnimationFrame(showPaintedGlobe);
+          });
+          instance.triggerRepaint();
         };
         instance.on("style.load", () => {
           if (cancelled) return;
@@ -730,18 +741,26 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
           <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
           <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}>
+            {mode !== "map" ? (
+              // The poster is a captured MapLibre globe, not the stretched flat Earth image.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/earth/zakyron-globe.jpg"
+                alt=""
+                width={878}
+                height={878}
+                decoding="sync"
+                fetchPriority="high"
+                className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
+              />
+            ) : null}
             {mode === "pending" ? (
               <p className="pointer-events-none absolute inset-x-0 bottom-4 z-[3] text-center text-[11px] text-[#F5F1E8]/70">Loading the interactive Earth.</p>
             ) : null}
-            {mode === "fallback" ? (
-              <div className="absolute inset-[12%] z-[1] flex items-center justify-center">
-                <EarthGlobe compact showCaption={false} className="max-w-none" />
-              </div>
-            ) : null}
             <div
               ref={container}
-              className={`absolute inset-0 ${mode === "fallback" ? "pointer-events-none opacity-0" : "z-[2] opacity-100"}`}
-              aria-hidden={mode === "fallback"}
+              className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
+              aria-hidden={mode !== "map"}
               aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death lights, when available, are privacy-protected aggregates. Nearby cells gather until the view moves closer."
             />
           </div>

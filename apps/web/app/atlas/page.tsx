@@ -15,6 +15,7 @@ export default function AtlasPage() {
         <h1 className="mt-3 max-w-3xl text-4xl text-navy md:text-5xl">Humanity has a geography. Every generation leaves a trace.</h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed">People are born, move, settle, leave, and die in particular places. The Human Atlas is ZAKYRON&apos;s public lens on that shared geography: a way to understand population, change, and the uneven record of human life without turning people into points on a map.</p>
         
+        <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
         <section className="mt-12 bg-navy px-5 py-7 text-ivory sm:px-8 sm:py-10 md:px-10">
           <div className="mb-7 max-w-3xl">
             <p className="text-sm tracking-[0.14em] text-gold">A shared human home</p>

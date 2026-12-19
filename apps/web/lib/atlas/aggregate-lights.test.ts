@@ -155,7 +155,11 @@ describe("map lifecycle contracts", () => {
     expect(map).toContain("style.load");
     expect(map).toContain('setProjection({ type: "globe" })');
     expect(map).toContain('mode === "fallback"');
-    expect(map).not.toContain('mode !== "map" ?');
+    expect(map).toContain("/earth/zakyron-globe.jpg");
+    expect(map).toContain('mode !== "map"');
+    expect(map).toContain('once("render"');
+    expect(map).not.toContain("EarthGlobe");
+    expect(map).not.toContain("/earth/zakyron-earth.jpg");
     expect(map).toContain("cancelAnimationFrame(animationFrame)");
     expect(map).toContain("REALTIME_AGGREGATE_TABLE");
     expect(map).toContain("setData(visibleAggregates");
