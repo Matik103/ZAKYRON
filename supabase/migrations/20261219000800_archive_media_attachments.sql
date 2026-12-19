@@ -93,6 +93,9 @@ with check (
     or (parent_type = 'perspective_contribution' and exists (
       select 1 from public.perspective_contributions p where p.id = parent_id and p.owner_user_id = (select auth.uid())
     ))
+    or (parent_type = 'correction_request' and exists (
+      select 1 from public.correction_requests c where c.id = parent_id and c.requested_by = (select auth.uid())
+    ))
   )
 );
 
