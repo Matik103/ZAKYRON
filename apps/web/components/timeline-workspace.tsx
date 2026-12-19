@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 import { deleteEvent, saveEvent, submitEventEvidence } from "@/lib/archive/actions";
 import { LocationPicker } from "@/components/location-picker";
@@ -103,14 +103,15 @@ function EventFields({
         locationPrecision={event?.locationPrecision ?? "city"}
         enableCoordinates={enableCoordinates}
       />
-      <MediaAttachmentField parentType="life_event" title="Add photos, video or audio to this event" formPending={pending} submissionMessage={submissionMessage} />
-      <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
+      <MediaAttachmentField parentType="life_event" title="Add photos, video or audio to this event" formPending={pending} submissionMessage={submissionMessage} onBusyChange={setMediaBusy} />
+      <button type="submit" disabled={pending || mediaBusy} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
   );
 }
 
 function EvidenceFields({ eventId }: { eventId: string }) {
   const [message, submit, pending] = useActionState(submitEventEvidence, "");
+  const [mediaBusy, setMediaBusy] = useState(false);
   return (
     <details className="mt-3">
       <summary className="cursor-pointer text-sm text-navy">Add an evidence source</summary>
@@ -131,8 +132,8 @@ function EvidenceFields({ eventId }: { eventId: string }) {
         <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
-        <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." formPending={pending} submissionMessage={message} />
-        <button type="submit" disabled={pending} className="min-h-11 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Submitting…" : "Submit source"}</button>
+        <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." formPending={pending} submissionMessage={message} onBusyChange={setMediaBusy} />
+        <button type="submit" disabled={pending || mediaBusy} className="min-h-11 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Submitting…" : "Submit source"}</button>
         {message ? <p role="status" className="text-xs text-slate">{message}</p> : null}
       </form>
     </details>
