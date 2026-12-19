@@ -32,8 +32,8 @@ export const CLUSTER_RADIUS = 46;
 export const CLUSTER_MIN_POINTS = 2;
 export const COUNTRY_CELL_ZOOM = 4.1;
 export const BIRTH_BLOOM_PERIOD_MS = 4200;
-export const BIRTH_COLOR = "#D5B77A";
-export const DEATH_COLOR = "#4B9B91";
+export const BIRTH_COLOR = "#F2C66D";
+export const DEATH_COLOR = "#48D6B0";
 export const ATLAS_AGGREGATE_SOURCE = "zakyron-atlas-aggregates";
 export const REALTIME_AGGREGATE_TABLE = "public_atlas_aggregates";
 export const BIRTH_LIGHT_LAYERS = [
@@ -213,23 +213,23 @@ export function birthBloomAmount(elapsedMs: number) {
 
 export function birthBloomPaint(amount: number, prefersReducedMotion: boolean) {
   if (!shouldAnimateBirthBloom(prefersReducedMotion) || !Number.isFinite(amount)) {
-    return { radius: zoomScaledRadius("event_count", 11, 18), opacity: 0.42 };
+    return { radius: zoomScaledRadius("event_count", 15, 23), opacity: 0.62 };
   }
   const breath = Math.min(1, Math.max(0, amount));
   return {
-    radius: zoomScaledRadius("event_count", 10 + breath * 1.4, 16.5 + breath * 1.5),
-    opacity: 0.34 + breath * 0.12,
+    radius: zoomScaledRadius("event_count", 14 + breath * 2, 21 + breath * 3),
+    opacity: 0.52 + breath * 0.16,
   };
 }
 
 export function clusterBirthBloomPaint(amount: number, prefersReducedMotion: boolean) {
   if (!shouldAnimateBirthBloom(prefersReducedMotion) || !Number.isFinite(amount)) {
-    return { radius: mixedInnerRadius("birth_count", "death_count", 12, 18), opacity: 0.5 };
+    return { radius: mixedInnerRadius("birth_count", "death_count", 15, 22), opacity: 0.66 };
   }
   const breath = Math.min(1, Math.max(0, amount));
   return {
-    radius: mixedInnerRadius("birth_count", "death_count", 11.2 + breath * 1.2, 16.8 + breath * 1.4),
-    opacity: 0.42 + breath * 0.12,
+    radius: mixedInnerRadius("birth_count", "death_count", 14 + breath * 1.8, 21 + breath * 2.2),
+    opacity: 0.56 + breath * 0.14,
   };
 }
 
