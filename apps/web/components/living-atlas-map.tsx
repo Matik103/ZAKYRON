@@ -482,7 +482,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           setSelectedLabel(properties.ADMIN);
           const countryCenter: [number, number] = [Number(properties.LABEL_X ?? event.lngLat.lng), Number(properties.LABEL_Y ?? event.lngLat.lat)];
           instance.stop();
-          instance.flyTo({ center: countryCenter, zoom: Math.max(instance.getZoom(), COUNTRY_CELL_ZOOM), duration: 1100, essential: true });
+          instance.flyTo({ center: countryCenter, zoom: Math.max(instance.getZoom(), 3.2), duration: 1100, essential: true });
           setSelectedPoint(countryCenter);
           popup.current?.setLngLat(event.lngLat).setHTML(
             `<div class="atlas-popup-content"><strong>${String(properties.ADMIN).replace(/[&<>"]/g, "")}</strong><p>${String(properties.CONTINENT ?? "World region")}</p><small>Country boundary reference from Natural Earth. No ZAKYRON person-level records are shown.</small></div>`,
@@ -718,7 +718,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   function selectPlace(place: Place) {
     const coordinates: [number, number] = [place.lon, place.lat];
     map.current?.stop();
-    map.current?.flyTo({ center: coordinates, zoom: 4.2, duration: 1300, essential: true });
+    map.current?.flyTo({ center: coordinates, zoom: 3.2, duration: 1300, essential: true });
     setSelectedPoint(coordinates);
     setSelectedLabel(place.label);
     setSelectedContinent("");
