@@ -8,13 +8,17 @@ import {
   CLUSTER_HIT_LAYER,
   CLUSTER_PROPERTIES,
   DEATH_LIGHT_LAYERS,
+  DEATH_PULSE_PERIOD_MS,
   REALTIME_AGGREGATE_TABLE,
   aggregateFeatureCollection,
   birthBloomAmount,
   birthBloomPaint,
   clusterBirthBloomPaint,
+  clusterDeathPulsePaint,
   clusterDescription,
   clusterRenderKind,
+  deathPulseAmount,
+  deathPulsePaint,
   isPublishableAggregate,
   lightLayerState,
   missingAtlasLayers,
@@ -124,6 +128,21 @@ describe("layer filters", () => {
     expect(JSON.stringify(clusterStill.radius)).toContain("death_count");
     expect(clusterBreathing.opacity).toBeLessThanOrEqual(0.71);
     expect(clusterBreathing.opacity).toBeGreaterThan(0.56);
+    expect(DEATH_PULSE_PERIOD_MS).toBe(5600);
+    expect(deathPulseAmount(0)).toBeCloseTo(0.5);
+    expect(deathPulseAmount(DEATH_PULSE_PERIOD_MS / 4)).toBeCloseTo(1);
+    const deathStill = deathPulsePaint(1, true);
+    const deathPulse = deathPulsePaint(1, false);
+    expect(JSON.stringify(deathStill.radius)).toContain("20");
+    expect(deathStill.opacity).toBe(0.42);
+    expect(deathPulse.opacity).toBeGreaterThan(0.32);
+    expect(deathPulse.opacity).toBeLessThanOrEqual(0.52);
+    const clusterDeathStill = clusterDeathPulsePaint(1, true);
+    const clusterDeathPulse = clusterDeathPulsePaint(1, false);
+    expect(JSON.stringify(clusterDeathStill.radius)).toContain("death_count");
+    expect(clusterDeathStill.opacity).toBe(0.46);
+    expect(clusterDeathPulse.opacity).toBeGreaterThan(0.34);
+    expect(clusterDeathPulse.opacity).toBeLessThanOrEqual(0.54);
   });
 });
 
@@ -177,6 +196,9 @@ describe("map lifecycle contracts", () => {
     expect(css).toContain(".maplibregl-ctrl-top-right");
     expect(css).not.toContain(".maplibregl-ctrl-group");
     expect(map).toContain("cancelAnimationFrame(animationFrame)");
+    expect(map).toContain("deathPulsePaint");
+    expect(map).toContain("clusterDeathPulsePaint");
+    expect(map).toContain("prefers-reduced-motion");
     expect(map).toContain("REALTIME_AGGREGATE_TABLE");
     expect(map).toContain("setData(visibleAggregates");
     expect(map).not.toContain("life_events");

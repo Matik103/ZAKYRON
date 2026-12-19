@@ -15,7 +15,10 @@ import {
   birthBloomAmount,
   birthBloomPaint,
   clusterBirthBloomPaint,
+  clusterDeathPulsePaint,
   clusterDescription,
+  deathPulseAmount,
+  deathPulsePaint,
   lightLayerState,
   mixedInnerRadius,
   nextAggregateState,
@@ -321,14 +324,16 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             if (cancelled) return;
             const elapsed = now - startedAt;
             const amount = birthBloomAmount(elapsed);
-            const deathAmount = (Math.sin((elapsed / 5600) * Math.PI * 2) + 1) / 2;
+            const deathAmount = deathPulseAmount(elapsed);
             if (instance.getLayer("zakyron-death-glow")) {
-              instance.setPaintProperty("zakyron-death-glow", "circle-radius", zoomScaledRadius("event_count", 12 + deathAmount * 2, 19 + deathAmount * 3) as never);
-              instance.setPaintProperty("zakyron-death-glow", "circle-opacity", 0.32 + deathAmount * 0.2);
+              const deathPaint = deathPulsePaint(deathAmount, false);
+              instance.setPaintProperty("zakyron-death-glow", "circle-radius", deathPaint.radius as never);
+              instance.setPaintProperty("zakyron-death-glow", "circle-opacity", deathPaint.opacity);
             }
             if (instance.getLayer("zakyron-cluster-death-glow")) {
-              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", zoomScaledRadius("death_count", 13 + deathAmount * 2, 21 + deathAmount * 3) as never);
-              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", 0.34 + deathAmount * 0.2);
+              const clusterDeathPaint = clusterDeathPulsePaint(deathAmount, false);
+              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", clusterDeathPaint.radius as never);
+              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", clusterDeathPaint.opacity);
             }
             if (instance.getLayer("zakyron-birth-glow")) {
               const paint = birthBloomPaint(amount, false);
@@ -371,7 +376,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 id: "zakyron-country-fill", type: "fill", source: "zakyron-countries",
                 paint: {
                   "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#E2BD72", "#263A31"],
-                  "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.24, 0.34],
+                  "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.2, 0.18],
                 },
               });
               instance.addLayer({
@@ -381,6 +386,8 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             }
             const initial = lightLayerState({ year: yearRef.current, showBirths: birthsRef.current, showDeaths: deathsRef.current });
             const still = birthBloomPaint(0, true);
+            const deathStill = deathPulsePaint(0, true);
+            const clusterDeathStill = clusterDeathPulsePaint(0, true);
             const addLight = (id: string, paint: Record<string, unknown>) => {
               if (instance.getLayer(id)) return;
               const layer = initial[id];
@@ -392,10 +399,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               });
             };
             addLight("zakyron-birth-glow", { "circle-radius": still.radius, "circle-color": BIRTH_COLOR, "circle-opacity": still.opacity, "circle-blur": zoomScaledBlur(0.62, 0.78) });
-            addLight("zakyron-death-glow", { "circle-radius": zoomScaledRadius("event_count", 13, 20), "circle-color": DEATH_COLOR, "circle-opacity": 0.42, "circle-blur": zoomScaledBlur(0.58, 0.74) });
+            addLight("zakyron-death-glow", { "circle-radius": deathStill.radius, "circle-color": DEATH_COLOR, "circle-opacity": deathStill.opacity, "circle-blur": zoomScaledBlur(0.58, 0.74) });
             addLight("zakyron-birth-cells", { "circle-radius": zoomScaledRadius("event_count", 3.6, 6.8), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#FFF0C6", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
             addLight("zakyron-death-cells", { "circle-radius": zoomScaledRadius("event_count", 3.6, 6.8), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#D7FFF1", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
-            addLight("zakyron-cluster-death-glow", { "circle-radius": zoomScaledRadius("death_count", 14, 22), "circle-color": DEATH_COLOR, "circle-opacity": 0.46, "circle-blur": zoomScaledBlur(0.5, 0.66) });
+            addLight("zakyron-cluster-death-glow", { "circle-radius": clusterDeathStill.radius, "circle-color": DEATH_COLOR, "circle-opacity": clusterDeathStill.opacity, "circle-blur": zoomScaledBlur(0.5, 0.66) });
             addLight("zakyron-cluster-birth-glow", { "circle-radius": clusterBirthBloomPaint(0, true).radius, "circle-color": BIRTH_COLOR, "circle-opacity": clusterBirthBloomPaint(0, true).opacity, "circle-blur": zoomScaledBlur(0.5, 0.64) });
             addLight("zakyron-cluster-death-core", { "circle-radius": zoomScaledRadius("death_count", 5.6, 8.8), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#D7FFF1", "circle-stroke-width": 1.35, "circle-stroke-opacity": 1, "circle-translate": ["case", [">", ["coalesce", ["get", "birth_count"], 0], 0], [3, 0], [0, 0]] });
             addLight("zakyron-cluster-birth-core", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 3.8, 6.8), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#FFF0C6", "circle-stroke-width": 1.35, "circle-stroke-opacity": 1, "circle-translate": ["case", [">", ["coalesce", ["get", "death_count"], 0], 0], [-3, 0], [0, 0]] });
@@ -430,12 +437,14 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-opacity", reducedCluster.opacity);
                   }
                   if (instance.getLayer("zakyron-death-glow")) {
-                    instance.setPaintProperty("zakyron-death-glow", "circle-radius", zoomScaledRadius("event_count", 13, 20) as never);
-                    instance.setPaintProperty("zakyron-death-glow", "circle-opacity", 0.42);
+                    const reducedDeath = deathPulsePaint(0, true);
+                    instance.setPaintProperty("zakyron-death-glow", "circle-radius", reducedDeath.radius as never);
+                    instance.setPaintProperty("zakyron-death-glow", "circle-opacity", reducedDeath.opacity);
                   }
                   if (instance.getLayer("zakyron-cluster-death-glow")) {
-                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", zoomScaledRadius("death_count", 14, 22) as never);
-                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", 0.46);
+                    const reducedClusterDeath = clusterDeathPulsePaint(0, true);
+                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", reducedClusterDeath.radius as never);
+                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", reducedClusterDeath.opacity);
                   }
                   return;
                 }

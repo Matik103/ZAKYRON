@@ -14,10 +14,18 @@ describe("earth basemap", () => {
     expect(detail && "minzoom" in detail ? detail.minzoom : undefined).toBe(2);
     expect(earthStyle.projection.type).toBe("globe");
     expect(JSON.stringify(earthStyle)).not.toContain("openfreemap");
-    expect(surface && "paint" in surface ? surface.paint?.["raster-saturation"] : undefined).toBe(-0.42);
-    expect(surface && "paint" in surface ? surface.paint?.["raster-contrast"] : undefined).toBe(0.24);
-    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-min"] : undefined).toBe(-0.1);
-    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-max"] : undefined).toBe(0.76);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-saturation"] : undefined).toBe(-0.32);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-contrast"] : undefined).toBe(0.14);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-min"] : undefined).toBe(0.02);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-max"] : undefined).toBe(0.88);
+    expect(detail && "paint" in detail ? detail.paint?.["raster-brightness-min"] : undefined).toBe(0.04);
+    for (const layer of [surface, detail]) {
+      const paint = layer && "paint" in layer ? layer.paint : undefined;
+      const minimum = paint?.["raster-brightness-min"];
+      const maximum = paint?.["raster-brightness-max"];
+      expect(typeof minimum === "number" && minimum >= 0 && minimum <= 1).toBe(true);
+      expect(typeof maximum === "number" && maximum >= 0 && maximum <= 1).toBe(true);
+    }
   });
 
   it("uses a deep navy space background", () => {
