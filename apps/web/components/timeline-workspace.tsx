@@ -126,7 +126,7 @@ function EvidenceFields({ eventId }: { eventId: string }) {
         <label className="block text-sm text-navy">Describe the source
           <textarea name="sourceDescription" required minLength={20} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
         </label>
-        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional; no file upload)</span>
+        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
         <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." />
