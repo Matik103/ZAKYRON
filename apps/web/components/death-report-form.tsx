@@ -41,7 +41,7 @@ export function DeathReportForm() {
         <label className="block text-sm text-navy">Describe the source and your basis for reporting
           <textarea name="sourceDescription" required minLength={20} maxLength={2000} rows={4} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
         </label>
-        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional; no file upload)</span>
+        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
         <MediaAttachmentField parentType="death_report" title="Attach supporting media" help="Attach a relevant photograph, document, audio or video source. All files remain private for reviewer assessment." />
