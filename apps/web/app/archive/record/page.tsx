@@ -61,6 +61,7 @@ async function RecordSession() {
           }))}
         />
         {record ? <ArchiveMediaList parentType="human_record" parentId={record.id} /> : null}
+        {corrections.map((item) => <ArchiveMediaList key={item.id} parentType="correction_request" parentId={item.id} title="Correction request attachments" />)}
         </>
   );
 }
