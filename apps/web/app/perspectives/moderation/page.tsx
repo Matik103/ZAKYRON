@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { moderatePerspective } from "@/lib/perspectives/actions";
 import { moderatePerspectiveComment, reviewPerspectiveReport } from "@/lib/perspectives/discussion-actions";
@@ -16,6 +17,7 @@ export default function ModerationPage({
       <p className="text-sm tracking-[0.14em] text-gold-deep">Restricted workspace</p>
       <h1 className="mt-3 text-4xl text-navy">Human Perspectives moderation</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed">Access requires the out-of-band <code>app_metadata.zakyron_moderator</code> claim. This application does not provide role assignment.</p>
+      <Link href="/perspectives/moderation/appeals" className="mt-5 inline-flex min-h-10 items-center border border-navy px-4 text-sm text-navy">Review moderation appeals</Link>
       <Suspense fallback={<p className="mt-8 text-sm text-slate">Loading moderation queue…</p>}>
         <ModerationQueue searchParams={searchParams} />
       </Suspense>
