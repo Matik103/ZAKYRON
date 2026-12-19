@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const phase1 = readFileSync(join(root, "../../supabase/migrations/20261219000100_human_perspectives.sql"), "utf8");
+const phase2 = readFileSync(join(root, "../../supabase/migrations/20261219000200_human_perspectives_discussions.sql"), "utf8");
+const hardening = readFileSync(join(root, "../../supabase/migrations/20261219000300_human_perspectives_hardening.sql"), "utf8");
+const runtime = readFileSync(join(root, "../../supabase/migrations/20261219000400_human_perspectives_policy_runtime.sql"), "utf8");
+const rlsTest = readFileSync(join(root, "../../supabase/tests/human_perspectives_rls.sql"), "utf8");
+const actions = readFileSync(join(root, "lib/perspectives/actions.ts"), "utf8");
+const discussion = readFileSync(join(root, "lib/perspectives/discussion-actions.ts"), "utf8");
+const feed = readFileSync(join(root, "app/perspectives/page.tsx"), "utf8");
+const detail = readFileSync(join(root, "app/perspectives/[id]/page.tsx"), "utf8");
+const discussionUi = readFileSync(join(root, "components/perspective-discussion.tsx"), "utf8");
+const moderation = readFileSync(join(root, "app/perspectives/moderation/page.tsx"), "utf8");
+const contributions = readFileSync(join(root, "app/archive/contributions/page.tsx"), "utf8");
+
+describe("Human Perspectives security contract", () => {
+  it("keeps contributions private by default and requires explicit publication confirmation", () => {
+    expect(phase1).toContain("visibility text not null default 'private'");
+    expect(phase1).toContain("publication_notice_version='human-perspectives-publication-v1'");
+    expect(phase1).toContain("publication_confirmed_at is not null");
+    expect(actions).toContain('formData.get("confirmPublic") !== "yes"');
+    expect(actions).toContain('visibility === "public" ? "pending_review" : "draft"');
+  });
+
+  it("lets the public read only approved published contributions", () => {
+    expect(phase1).toContain("using(visibility='public' and moderation_status='published')");
+    expect(feed).toContain('.eq("visibility", "public")');
+    expect(feed).toContain('.eq("moderation_status", "published")');
+    expect(detail).toContain('.eq("moderation_status", "published")');
+    expect(feed).toContain("Published perspectives could not be loaded.");
+  });
+
+  it("scopes private reads to the owner and uses a trusted moderator claim", () => {
+    expect(phase1).toContain("owner_user_id=(select auth.uid())");
+    expect(phase1).toContain("auth.jwt()->'app_metadata'->>'zakyron_moderator'");
+    expect(phase1).not.toContain("user_metadata");
+    expect(hardening).toContain("Moderators read all perspectives");
+    expect(hardening).toContain("auth.jwt()->'app_metadata'->>'zakyron_moderator'");
+    expect(actions).toContain("user?.app_metadata?.zakyron_moderator !== true");
+    expect(moderation).toContain("user?.app_metadata?.zakyron_moderator !== true");
+  });
+
+  it("prevents authors from publishing, hiding, or restoring their own contributions", () => {
+    expect(hardening).toContain("Only a moderator can publish, hide, restore, or remove a contribution");
+    expect(hardening).toContain("moderation_status in ('draft','pending_review','returned')");
+    expect(hardening).toContain("Owners delete unpublished perspectives");
+  });
+
+  it("shows comments only on published contributions and enforces one-level replies in the database", () => {
+    expect(phase2).toContain("Discussion is only available on published perspectives");
+    expect(phase2).toContain("Replies must target a top-level comment on the same perspective");
+    expect(hardening).toContain("Replies must target a visible top-level comment on the same perspective");
+    expect(hardening).toContain("parent_row.moderation_status<>'visible'");
+    expect(discussionUi).not.toContain("author_user_id");
+    expect(discussionUi).toContain("Community member");
+  });
+
+  it("keeps reports private and moderator review on the server-side claim", () => {
+    expect(phase2).toContain("Reporters can view their reports");
+    expect(phase2).toContain("Moderators review reports");
+    expect(phase2).toContain("revoke all on public.perspective_comment_reports from public,anon,authenticated");
+    expect(hardening).toContain("Only a moderator can review a report");
+    expect(hardening).toContain("grant select (id, comment_id, reason, details, status, created_at, reviewed_at)");
+    expect(discussion).toContain("user?.app_metadata?.zakyron_moderator !== true");
+    expect(discussion).toContain("already-reported");
+  });
+
+  it("does not expose account identifiers on public contribution or comment queries", () => {
+    expect(feed).not.toContain("owner_user_id");
+    expect(detail).not.toContain("owner_user_id");
+    expect(discussionUi).not.toContain("author_user_id");
+    expect(contributions).toContain("own_perspective_contributions");
+    expect(hardening).toContain("grant select (\n  id, contribution_type, title, body, topic, visibility, moderation_status,\n  public_display_name, published_at, created_at\n) on public.perspective_contributions to anon");
+    expect(hardening).toContain("grant select (\n  id, perspective_id, parent_comment_id, body, moderation_status, created_at, updated_at\n) on public.perspective_comments to anon");
+    expect(runtime).toContain("(select auth.jwt()->'app_metadata'->>'zakyron_moderator')='true'");
+    expect(runtime).toContain("set search_path=public");
+    expect(rlsTest).toContain("owner cannot self-publish");
+    expect(rlsTest).toContain("user_metadata cannot moderate");
+    expect(rlsTest).toContain("FAIL nested replies are rejected");
+    expect(rlsTest).toContain("FAIL replies to hidden comments are rejected");
+  });
+});
