@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { IBM_Plex_Sans, Inter, Manrope } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col antialiased">
         <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2">Skip to content</a>
-        <SiteHeader />
+        <Suspense fallback={<header className="h-16 border-b border-line bg-ivory" aria-label="Loading navigation" />}><SiteHeader /></Suspense>
         <div id="content" className="flex flex-1 flex-col">{children}</div>
         <SiteFooter />
       </body>
