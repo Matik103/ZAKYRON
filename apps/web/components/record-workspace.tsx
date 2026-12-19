@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { requestCorrection, saveRecord } from "@/lib/archive/actions";
 import { signOut } from "@/lib/auth/actions";
+import { MediaAttachmentField } from "@/components/media-attachment-field";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
 
@@ -67,6 +68,7 @@ export function RecordWorkspace({
           Place label <span className="text-slate">(optional, not an address)</span>
           <input name="birthPlace" maxLength={160} defaultValue={record?.birthPlace ?? ""} className={field} />
         </label>
+        <MediaAttachmentField parentType="human_record" title="Add media to your human record" help="Add photographs, documents, audio or video that you want preserved with your private record." />
         <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : record ? "Save changes" : "Create record"}</button>
         {message ? <p role="status" className="text-sm leading-relaxed">{message}</p> : null}
       </form>
