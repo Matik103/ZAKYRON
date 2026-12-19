@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { requestCorrection, saveRecord } from "@/lib/archive/actions";
 import { signOut } from "@/lib/auth/actions";
@@ -29,6 +29,8 @@ export function RecordWorkspace({
 }) {
   const [message, save, pending] = useActionState(saveRecord, "");
   const [correction, submitCorrection, correctionPending] = useActionState(requestCorrection, "");
+  const [recordMediaBusy, setRecordMediaBusy] = useState(false);
+  const [correctionMediaBusy, setCorrectionMediaBusy] = useState(false);
   return (
     <section className="mt-10 max-w-2xl border-t border-line pt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -68,8 +70,8 @@ export function RecordWorkspace({
           Place label <span className="text-slate">(optional, not an address)</span>
           <input name="birthPlace" maxLength={160} defaultValue={record?.birthPlace ?? ""} className={field} />
         </label>
-        <MediaAttachmentField parentType="human_record" title="Add media to your human record" help="Add photographs, documents, audio or video that you want preserved with your private record." formPending={pending} submissionMessage={message} />
-        <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : record ? "Save changes" : "Create record"}</button>
+        <MediaAttachmentField parentType="human_record" title="Add media to your human record" help="Add photographs, documents, audio or video that you want preserved with your private record." formPending={pending} submissionMessage={message} onBusyChange={setRecordMediaBusy} />
+        <button type="submit" disabled={pending || recordMediaBusy} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : record ? "Save changes" : "Create record"}</button>
         {message ? <p role="status" className="text-sm leading-relaxed">{message}</p> : null}
       </form>
       {record ? (
@@ -87,8 +89,8 @@ export function RecordWorkspace({
             What should be reviewed?
             <textarea name="reason" required minLength={20} maxLength={2000} rows={5} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
           </label>
-          <MediaAttachmentField parentType="correction_request" title="Attach supporting material" help="Add a photograph, document, audio or video file that helps explain the correction." formPending={correctionPending} submissionMessage={correction} />
-          <button type="submit" disabled={correctionPending} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
+          <MediaAttachmentField parentType="correction_request" title="Attach supporting material" help="Add a photograph, document, audio or video file that helps explain the correction." formPending={correctionPending} submissionMessage={correction} onBusyChange={setCorrectionMediaBusy} />
+          <button type="submit" disabled={correctionPending || correctionMediaBusy} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
           {correction ? <p role="status" className="text-sm leading-relaxed">{correction}</p> : null}
         </form>
       ) : null}
