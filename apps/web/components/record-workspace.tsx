@@ -87,6 +87,7 @@ export function RecordWorkspace({
             What should be reviewed?
             <textarea name="reason" required minLength={20} maxLength={2000} rows={5} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
           </label>
+          <MediaAttachmentField parentType="correction_request" title="Attach supporting material" help="Add a photograph, document, audio or video file that helps explain the correction." />
           <button type="submit" disabled={correctionPending} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
           {correction ? <p role="status" className="text-sm leading-relaxed">{correction}</p> : null}
         </form>
