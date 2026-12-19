@@ -151,6 +151,7 @@ describe("map lifecycle contracts", () => {
     const present = new Set(["zakyron-birth-glow", "zakyron-death-glow"]);
     expect(missingAtlasLayers((id) => present.has(id))).toEqual(ATLAS_LIGHT_LAYERS.filter((id) => !present.has(id)));
     const map = readFileSync(join(process.cwd(), "components/living-atlas-map.tsx"), "utf8");
+    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     const route = readFileSync(join(process.cwd(), "app/api/atlas/aggregates/route.ts"), "utf8");
     expect(map).toContain("style.load");
     expect(map).toContain('setProjection({ type: "globe" })');
@@ -158,8 +159,13 @@ describe("map lifecycle contracts", () => {
     expect(map).toContain("/earth/zakyron-globe.jpg");
     expect(map).toContain('mode !== "map"');
     expect(map).toContain('once("render"');
+    expect(map).not.toContain("NavigationControl");
     expect(map).not.toContain("EarthGlobe");
     expect(map).not.toContain("/earth/zakyron-earth.jpg");
+    expect(css).toContain("clip-path: circle(50%)");
+    expect(css).toContain("border-radius: 0");
+    expect(css).toContain(".maplibregl-ctrl-top-right");
+    expect(css).not.toContain(".maplibregl-ctrl-group");
     expect(map).toContain("cancelAnimationFrame(animationFrame)");
     expect(map).toContain("REALTIME_AGGREGATE_TABLE");
     expect(map).toContain("setData(visibleAggregates");

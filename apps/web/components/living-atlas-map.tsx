@@ -288,9 +288,6 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         });
         map.current = instance;
         mapInstance = instance;
-        if (!compact) {
-          instance.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
-        }
         popup.current = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "zakyron-atlas-popup" });
         instance.on("error", (event) => {
           if (!instance.getCanvas() && event.error) fail();
