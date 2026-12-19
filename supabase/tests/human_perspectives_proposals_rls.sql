@@ -72,6 +72,13 @@ begin
   if seen <> 1 then raise exception 'FAIL owner transition did not persist'; end if;
 
   begin
+    perform public.transition_own_perspective_proposal(private_id, 'exploring');
+    raise exception 'FAIL invalid lifecycle edge discussing -> exploring was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+
+  begin
     perform public.transition_own_perspective_proposal(private_id, 'published');
     raise exception 'FAIL invalid lifecycle status was accepted';
   exception when others then
@@ -121,7 +128,18 @@ begin
     'Environment and future generations', true, 1, null
   );
   perform public.add_perspective_thematic_collection_item(saved_collection_id, published_id, 1);
-  perform public.add_perspective_thematic_collection_item(saved_collection_id, private_id, 2);
+  begin
+    perform public.add_perspective_thematic_collection_item(saved_collection_id, private_id, 2);
+    raise exception 'FAIL private proposal was added to a published collection';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  begin
+    perform public.add_perspective_thematic_collection_item(saved_collection_id, pending_id, 3);
+    raise exception 'FAIL pending proposal was added to a published collection';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
   perform public.moderate_perspective_proposal_lifecycle(published_id, 'researching', 'Editor stage note');
   execute 'reset role';
 
