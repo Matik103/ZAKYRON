@@ -231,7 +231,7 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required';
   end if;
-  if p_target_type not in ('proposal', 'collection')
+  if coalesce(p_target_type, '') not in ('proposal', 'collection')
      or nullif(btrim(coalesce(p_action, '')), '') is null then
     raise exception 'Invalid proposal audit event';
   end if;
@@ -548,11 +548,13 @@ begin
     raise exception 'Choose a valid topic';
   end if;
 
-  if coalesce(p_published, false) and p_collection_id is not null and exists (
+  if p_collection_id is not null and exists (
     select 1
-    from public.perspective_thematic_collection_items i
+    from public.perspective_thematic_collections c
+    join public.perspective_thematic_collection_items i on i.collection_id = c.id
     join public.perspective_contributions p on p.id = i.contribution_id
-    where i.collection_id = p_collection_id
+    where c.id = p_collection_id
+      and coalesce(p_published, c.published) = true
       and (p.contribution_type <> 'proposal' or p.visibility <> 'public' or p.moderation_status <> 'published')
   ) then
     raise exception 'A collection can be published only when every item is an approved public proposal';
