@@ -746,10 +746,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   return (
     <section className="w-full">
       <p className="sr-only" role="status">{mode === "map" ? "Interactive Earth ready. Drag to rotate, scroll to zoom, or select a location." : mode === "fallback" ? "Interactive map unavailable. Showing the Earth image fallback." : "Loading the interactive Earth."}</p>
-      <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
+      <div className={compact ? "mx-auto w-full max-w-[29rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
         <div>
           <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
-            <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
             <div className={`${compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}${mode === "map" ? " zakyron-globe-live" : ""}`}>
               {mode !== "map" ? (
                 // The poster is a captured MapLibre globe, not the stretched flat Earth image.
