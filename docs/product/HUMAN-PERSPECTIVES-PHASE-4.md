@@ -69,6 +69,18 @@ Cursor must inspect existing schema and migrations before finalizing names/signa
 7. Run lint, typecheck, unit tests, production build, and signed-in E2E.
 8. Do not apply the migration to production or promote a production deployment until review, backup, and approval.
 
+## Engineering hand-back status
+
+The Phase 4 database migration and proposal read/create/stage-update UI are implemented on the feature branch. The following items remain release gates:
+
+- Run the updated SQL/RLS harness after the lifecycle transition graph and collection publication guards are applied.
+- Run lint, typecheck, unit tests, and production build against the final branch tip.
+- Complete browser E2E with a proposal owner, a second authenticated account, and a trusted moderator/editor.
+- Wire proposal editing, moderator lifecycle controls, and collection management into the application, or explicitly defer them from the Phase 4 release scope.
+- Review the final migration and take a production backup before any production application. Do not apply this migration to production as part of the current PR.
+
+The owner lifecycle graph now rejects invalid edges. Published collections may contain only public, published proposal contributions; publishing an existing collection also validates its current items. These guarantees must be confirmed by the disposable database harness before Phase 4 is marked complete.
+
 ## Explicitly deferred
 
 Research integration and research-consent ledger, AI translation/classification, attachments, external embeds, proposal voting, popularity ranking, public consensus statements, impact claims, and institutional endorsement.
