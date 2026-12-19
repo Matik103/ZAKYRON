@@ -143,8 +143,12 @@ export function MediaAttachmentField({
       setRecording(true);
       setMessage("Recording audio. Select Stop recording when you are finished.");
     } catch {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      recorderRef.current = null;
+      setRecording(false);
       onBusyChange?.(false);
-      setMessage("Microphone access was not granted. You can still choose an existing audio file.");
+      setMessage("Microphone access was not granted or recording could not start. You can still choose an existing audio file.");
     }
   }
 
