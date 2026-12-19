@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { atlasDeathReportingEnabled } from "@/lib/atlas/flags";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeathReportForm } from "@/components/death-report-form";
+import { ArchiveMediaList } from "@/components/archive-media-list";
 
 export const metadata: Metadata = { title: "Report a death" };
 
@@ -38,6 +39,7 @@ async function DeathReportSession() {
                   <li key={report.id} className="flex flex-wrap justify-between gap-3 border border-line bg-white p-4 text-sm">
                     <span>{report.place_label ?? "Location not supplied"} · {report.submitted_at.slice(0, 10)}</span>
                     <span className="text-slate">{report.status.replaceAll("_", " ")}</span>
+                    <ArchiveMediaList parentType="death_report" parentId={report.id} />
                   </li>
                 ))}
               </ul>
