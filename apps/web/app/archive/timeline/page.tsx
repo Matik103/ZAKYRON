@@ -49,8 +49,25 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
     location_latitude?: number | null; location_longitude?: number | null;
     location_kind?: string; location_precision?: string;
   }>;
+  const mediaResult = supabase && events.length
+    ? await supabase.from("archive_media_attachments")
+        .select("id, parent_id, original_name, byte_size, storage_object_path")
+        .eq("parent_type", "life_event")
+        .in("parent_id", events.map((event) => event.id))
+        .order("created_at", { ascending: true })
+    : { data: [] };
+  const mediaByEvent = new Map<string, Array<{ id: string; name: string; byteSize: number; url: string }>>();
+  for (const item of mediaResult.data ?? []) {
+    const { data: signed } = await supabase!.storage.from("human-archive-private")
+      .createSignedUrl(item.storage_object_path, 15 * 60, { download: item.original_name });
+    if (!signed?.signedUrl) continue;
+    const current = mediaByEvent.get(item.parent_id) ?? [];
+    current.push({ id: item.id, name: item.original_name, byteSize: item.byte_size, url: signed.signedUrl });
+    mediaByEvent.set(item.parent_id, current);
+  }
   const timeline: TimelineEvent[] = events.map((event) => ({
     id: event.id,
+    media: mediaByEvent.get(event.id) ?? [],
     eventType: event.event_type,
     title: event.title,
     description: event.description ?? "",
