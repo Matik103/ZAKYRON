@@ -115,15 +115,15 @@ describe("layer filters", () => {
     expect(birthBloomAmount(BIRTH_BLOOM_PERIOD_MS / 4)).toBeCloseTo(1);
     const still = birthBloomPaint(1, true);
     const breathing = birthBloomPaint(1, false);
-    expect(JSON.stringify(still.radius)).toContain("18");
-    expect(breathing.opacity).toBeLessThanOrEqual(0.48);
-    expect(breathing.opacity).toBeGreaterThan(0.34);
+    expect(JSON.stringify(still.radius)).toContain("23");
+    expect(breathing.opacity).toBeLessThanOrEqual(0.68);
+    expect(breathing.opacity).toBeGreaterThan(0.52);
     const clusterStill = clusterBirthBloomPaint(1, true);
     const clusterBreathing = clusterBirthBloomPaint(1, false);
     expect(JSON.stringify(clusterStill.radius)).toContain("birth_count");
     expect(JSON.stringify(clusterStill.radius)).toContain("death_count");
-    expect(clusterBreathing.opacity).toBeLessThanOrEqual(0.54);
-    expect(clusterBreathing.opacity).toBeGreaterThan(0.42);
+    expect(clusterBreathing.opacity).toBeLessThanOrEqual(0.71);
+    expect(clusterBreathing.opacity).toBeGreaterThan(0.56);
   });
 });
 
@@ -153,6 +153,7 @@ describe("map lifecycle contracts", () => {
     const map = readFileSync(join(process.cwd(), "components/living-atlas-map.tsx"), "utf8");
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     const route = readFileSync(join(process.cwd(), "app/api/atlas/aggregates/route.ts"), "utf8");
+    expect(map).toContain("export function LivingAtlasMap");
     expect(map).toContain("style.load");
     expect(map).toContain('setProjection({ type: "globe" })');
     expect(map).toContain('mode === "fallback"');

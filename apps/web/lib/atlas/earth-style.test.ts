@@ -9,7 +9,11 @@ describe("earth basemap", () => {
     expect(earthStyle.sources.earth.tiles[0]).toBe("/earth/tiles/{z}/{x}/{y}.jpg");
     expect(earthStyle.projection.type).toBe("globe");
     expect(JSON.stringify(earthStyle)).not.toContain("openfreemap");
-    expect(JSON.stringify(earthStyle)).not.toContain("raster-brightness");
+    expect(surface && "paint" in surface ? surface.paint?.["raster-resampling"] : "").toBe("linear");
+    expect(surface && "paint" in surface ? surface.paint?.["raster-saturation"] : undefined).toBe(-0.32);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-contrast"] : undefined).toBe(0.18);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-min"] : undefined).toBe(0.03);
+    expect(surface && "paint" in surface ? surface.paint?.["raster-brightness-max"] : undefined).toBe(0.78);
   });
 
   it("uses the institutional navy as space, not a near-black fill", () => {
