@@ -8,6 +8,26 @@ export type ArchiveItemKind = "story" | "document" | "photograph" | "audio" | "v
 export type ConsentPurpose = "archive" | "family_access" | "health_data" | "research" | "media" | "legacy_preserve" | "legacy_remember" | "legacy_interact";
 export type ConsentDecision = "granted" | "withdrawn";
 
+export type ArchiveMediaParentType =
+  | "human_record"
+  | "life_event"
+  | "evidence_item"
+  | "death_report"
+  | "perspective_contribution"
+  | "correction_request";
+
+export interface ArchiveMediaAttachment {
+  id: string;
+  owner_user_id: string;
+  parent_type: ArchiveMediaParentType;
+  parent_id: string;
+  storage_object_path: string;
+  original_name: string;
+  mime_type: string;
+  byte_size: number;
+  created_at: string;
+}
+
 export interface Profile {
   user_id: string;
   display_name: string | null;
