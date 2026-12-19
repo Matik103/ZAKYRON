@@ -25,14 +25,14 @@ export const earthStyle = {
       tileSize: 256,
       minzoom: 0,
       maxzoom: 8,
-      attribution: "NASA Global Imagery Browse Services (GIBS), Blue Marble Next Generation",
+      attribution: "Imagery provided by NASA/GSFC Earth Science Data and Information System (ESDIS) Global Imagery Browse Services (GIBS), with funding from NASA/HQ.",
     },
   },
   layers: [
     {
       id: "space",
       type: "background" as const,
-      paint: { "background-color": "#101F32" },
+      paint: { "background-color": "#091523" },
     },
     {
       id: "earth-surface",
@@ -44,8 +44,8 @@ export const earthStyle = {
         "raster-fade-duration": 0,
         "raster-saturation": -0.42,
         "raster-contrast": 0.24,
-        "raster-brightness-min": -0.08,
-        "raster-brightness-max": 0.78,
+        "raster-brightness-min": -0.1,
+        "raster-brightness-max": 0.76,
         "raster-hue-rotate": -5,
       },
     },
@@ -61,7 +61,7 @@ export const earthStyle = {
         "raster-saturation": -0.4,
         "raster-contrast": 0.22,
         "raster-brightness-min": -0.08,
-        "raster-brightness-max": 0.8,
+        "raster-brightness-max": 0.78,
         "raster-hue-rotate": -5,
       },
     },
@@ -69,11 +69,11 @@ export const earthStyle = {
 };
 
 export const earthSky = {
-  "sky-color": "#101F32",
-  "horizon-color": "#101F32",
+  "sky-color": "#081321",
+  "horizon-color": "#172B3A",
   "fog-color": "#101F32",
-  "sky-horizon-blend": 0,
-  "horizon-fog-blend": 0,
-  "fog-ground-blend": 0,
-  "atmosphere-blend": 0,
+  "sky-horizon-blend": 0.16,
+  "horizon-fog-blend": 0.1,
+  "fog-ground-blend": 0.04,
+  "atmosphere-blend": 0.12,
 };
