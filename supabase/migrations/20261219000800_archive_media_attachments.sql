@@ -86,6 +86,14 @@ using (
   )
 );
 
+create policy "Moderators read public perspective submissions"
+on public.perspective_contributions for select to authenticated
+using (
+  coalesce(auth.jwt() -> 'app_metadata' ->> 'zakyron_moderator', 'false') = 'true'
+  and visibility = 'public'
+  and moderation_status in ('pending_review','published','returned')
+);
+
 create policy "Perspective moderators read submitted media metadata"
 on public.archive_media_attachments for select to authenticated
 using (
