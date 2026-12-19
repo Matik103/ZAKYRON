@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Explore structured, contributor-submitted proposals and curated themes.",
 };
 
-type Search = { topic?: string };
+type Search = { topic?: string; collection?: string };
 
 export default function ProposalsPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
@@ -29,7 +29,7 @@ export default function ProposalsPage({ searchParams }: { searchParams: Promise<
 }
 
 async function ProposalDirectory({ searchParams }: { searchParams: Promise<Search> }) {
-  const { topic } = await searchParams;
+  const { topic, collection } = await searchParams;
   const supabase = await createSupabaseServerClient();
   if (!supabase) return <Notice title="Proposal directory unavailable" body="The proposal service could not be reached. Please try again shortly."/>;
   const { data: collections, error: collectionError } = await supabase
@@ -49,7 +49,7 @@ async function ProposalDirectory({ searchParams }: { searchParams: Promise<Searc
     return <section className="mt-14"><Notice title="Proposals are being prepared" body="The structured proposal service is not available yet. Private drafts remain in their owners’ accounts and are not shown here."/></section>;
   }
 
-  const ids = (details ?? []).map((item) => item.contribution_id);
+  const selectedCollection = collection ? (collections ?? []).find((item) => item.slug === collection) : null;\n  let collectionIds: string[] | null = null;\n  if (collection && selectedCollection) {\n    const { data: items } = await supabase.from("perspective_thematic_collection_items").select("contribution_id").eq("collection_id", selectedCollection.id);\n    collectionIds = (items ?? []).map((item) => item.contribution_id);\n  }\n  const ids = (details ?? []).map((item) => item.contribution_id);
   const { data: contributions, error: contributionError } = ids.length
     ? await supabase.from("perspective_contributions")
         .select("id,title,topic,public_display_name,published_at")
@@ -59,7 +59,7 @@ async function ProposalDirectory({ searchParams }: { searchParams: Promise<Searc
         .eq("moderation_status", "published")
     : { data: [], error: null };
 
-  const visible = (contributions ?? []).filter((item) => !topic || item.topic === topic);
+  const visible = (contributions ?? []).filter((item) => (!topic || item.topic === topic) && (!collection || (collectionIds?.includes(item.id) ?? false)));
   const byId = new Map((details ?? []).map((item) => [item.contribution_id, item]));
 
   return (
