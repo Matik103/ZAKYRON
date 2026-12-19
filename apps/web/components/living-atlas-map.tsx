@@ -404,7 +404,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
               instance.addLayer({
                 id: "zakyron-selected-location-halo", type: "circle", source: "zakyron-selected-location",
-                paint: { "circle-radius": 13, "circle-color": "#D5B77A", "circle-opacity": 0.18, "circle-stroke-width": 1, "circle-stroke-color": "#D5B77A" },
+                paint: { "circle-radius": 13, "circle-color": "#FFC85F", "circle-opacity": 0.22, "circle-stroke-width": 1.25, "circle-stroke-color": "#FFC85F" },
               });
               instance.addLayer({
                 id: "zakyron-selected-location-dot", type: "circle", source: "zakyron-selected-location",
@@ -759,7 +759,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   }
 
   const count = data.reduce((sum, item) => sum + item.event_count, 0);
-  const sourceNote = "Surface imagery: NASA Blue Marble, a public-domain satellite composite graded for ZAKYRON. It is a reference image, not live population data or ZAKYRON archive data.";
+  const sourceNote = "Surface imagery: NASA Blue Marble and NASA GIBS Blue Marble Next Generation. Imagery provided by NASA/GSFC Earth Science Data and Information System (ESDIS) Global Imagery Browse Services, with funding from NASA/HQ. It is a reference image, not live population data or ZAKYRON archive data.";
 
   return (
     <section className="w-full">
@@ -1046,7 +1046,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           {sourcesOpen ? <div className="mt-3 border border-line bg-white/70 p-4 text-xs leading-relaxed text-slate">
             <p>{sourceNote}</p>
             <p className="mt-2">Public event markers use one-degree geographic cells and are published only when the database privacy threshold is met. Individual names, exact locations, record identifiers, and event dates are not exposed.</p>
-            <p className="mt-2">Country outlines and region names: Natural Earth, 1:110m Admin-0 Countries (public domain; boundaries reflect the dataset’s de facto boundary conventions). Basemap imagery: NASA Blue Marble. Public source terms remain applicable.</p>
+            <p className="mt-2">Country outlines and region names: Natural Earth, 1:110m Admin-0 Countries (public domain; boundaries reflect the dataset’s de facto boundary conventions). Earth imagery: NASA Blue Marble and NASA GIBS Global Imagery Browse Services (NASA/GSFC ESDIS). Public source terms remain applicable.</p>
             {data.length ? <p className="mt-2">Reference years: {years.join(", ")}</p> : <p className="mt-2">No ZAKYRON event aggregates are currently published.</p>}
           </div> : null}
         </>
