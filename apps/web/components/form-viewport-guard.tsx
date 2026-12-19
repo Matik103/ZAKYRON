@@ -11,7 +11,7 @@ export function FormViewportGuard() {
   useEffect(() => {
     const viewport = window.visualViewport;
     let frame = 0;
-    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    let settleTimer: number | undefined;
 
     const syncViewport = () => {
       const keyboardInset = viewport
