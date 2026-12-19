@@ -1,9 +1,9 @@
 /**
- * One graded Earth for every render path.
- * The texture is NASA Blue Marble (public domain), adjusted once so oceans
- * stay deep blue and land stays muted. Local tiles avoid a second image and
- * the OpenFreeMap dark style, which painted a near-black disk.
- * Globe projection is part of the style so it is not applied after the tiles load.
+ * ZAKYRON's graded Earth surface.
+ *
+ * NASA Blue Marble is the stable global arrival texture. NASA GIBS Blue Marble
+ * Next Generation tiles provide additional native resolution when people
+ * explore beyond the globe view, avoiding the overzoom blur of local z0-z2 tiles.
  */
 export const earthStyle = {
   version: 8 as const,
@@ -17,6 +17,16 @@ export const earthStyle = {
       maxzoom: 2,
       attribution: "NASA Blue Marble",
     },
+    earthDetail: {
+      type: "raster" as const,
+      tiles: [
+        "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
+      ],
+      tileSize: 256,
+      minzoom: 0,
+      maxzoom: 8,
+      attribution: "NASA Global Imagery Browse Services (GIBS), Blue Marble Next Generation",
+    },
   },
   layers: [
     {
@@ -28,14 +38,31 @@ export const earthStyle = {
       id: "earth-surface",
       type: "raster" as const,
       source: "earth",
+      layout: { "raster-resampling": "linear" as const },
       paint: {
         "raster-opacity": 1,
         "raster-fade-duration": 0,
-        "raster-saturation": -0.32,
-        "raster-contrast": 0.18,
-        "raster-brightness-min": 0.03,
+        "raster-saturation": -0.42,
+        "raster-contrast": 0.24,
+        "raster-brightness-min": -0.08,
         "raster-brightness-max": 0.78,
-        "raster-resampling": "linear" as const,
+        "raster-hue-rotate": -5,
+      },
+    },
+    {
+      id: "earth-detail",
+      type: "raster" as const,
+      source: "earthDetail",
+      minzoom: 2,
+      layout: { "raster-resampling": "linear" as const },
+      paint: {
+        "raster-opacity": 1,
+        "raster-fade-duration": 0,
+        "raster-saturation": -0.4,
+        "raster-contrast": 0.22,
+        "raster-brightness-min": -0.08,
+        "raster-brightness-max": 0.8,
+        "raster-hue-rotate": -5,
       },
     },
   ],
