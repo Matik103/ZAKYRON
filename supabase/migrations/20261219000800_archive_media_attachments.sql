@@ -70,6 +70,35 @@ using (
   )
 );
 
+create policy "Atlas reviewers read submitted evidence media metadata"
+on public.archive_media_attachments for select to authenticated
+using (
+  coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') = 'true'
+  and (
+    (parent_type = 'death_report' and exists (
+      select 1 from public.death_reports d where d.id = parent_id
+    ))
+    or (parent_type = 'evidence_item' and exists (
+      select 1 from public.evidence_items e
+      join public.life_events le on le.id = e.life_event_id
+      where e.id = parent_id and le.event_type in ('birth','death_report')
+    ))
+  )
+);
+
+create policy "Perspective moderators read submitted media metadata"
+on public.archive_media_attachments for select to authenticated
+using (
+  coalesce(auth.jwt() -> 'app_metadata' ->> 'zakyron_moderator', 'false') = 'true'
+  and parent_type = 'perspective_contribution'
+  and exists (
+    select 1 from public.perspective_contributions p
+    where p.id = parent_id
+      and p.visibility = 'public'
+      and p.moderation_status in ('pending_review','published','returned')
+  )
+);
+
 create policy "Owners attach media to their own archive submissions"
 on public.archive_media_attachments for insert to authenticated
 with check (
@@ -122,6 +151,39 @@ on storage.objects for select to authenticated
 using (
   bucket_id = 'human-archive-private'
   and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+create policy "Archive reviewers read submitted media"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'human-archive-private'
+  and exists (
+    select 1 from public.archive_media_attachments a
+    where a.storage_object_path = storage.objects.name
+      and (
+        (
+          coalesce(auth.jwt() -> 'app_metadata' ->> 'atlas_reviewer', 'false') = 'true'
+          and (
+            a.parent_type = 'death_report'
+            or (a.parent_type = 'evidence_item' and exists (
+              select 1 from public.evidence_items e
+              join public.life_events le on le.id = e.life_event_id
+              where e.id = a.parent_id and le.event_type in ('birth','death_report')
+            ))
+          )
+        )
+        or (
+          coalesce(auth.jwt() -> 'app_metadata' ->> 'zakyron_moderator', 'false') = 'true'
+          and a.parent_type = 'perspective_contribution'
+          and exists (
+            select 1 from public.perspective_contributions p
+            where p.id = a.parent_id
+              and p.visibility = 'public'
+              and p.moderation_status in ('pending_review','published','returned')
+          )
+        )
+      )
+  )
 );
 
 drop policy if exists "Archive media owner deletes" on storage.objects;
