@@ -9,7 +9,6 @@ import {
   CLUSTER_MIN_POINTS,
   CLUSTER_PROPERTIES,
   CLUSTER_RADIUS,
-  COUNTRY_CELL_ZOOM,
   DEATH_COLOR,
   REALTIME_AGGREGATE_TABLE,
   aggregateFeatureCollection,
@@ -648,7 +647,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     const coordinates: [number, number] | null = country.longitude != null && country.latitude != null ? [country.longitude, country.latitude] : null;
     if (coordinates && map.current) {
       map.current.stop();
-      map.current.flyTo({ center: coordinates, zoom: COUNTRY_CELL_ZOOM, duration: 1200, essential: true });
+      map.current.flyTo({ center: coordinates, zoom: 3.2, duration: 1200, essential: true });
       setSelectedPoint(coordinates);
       const source = map.current.getSource("zakyron-selected-location") as GeoJSONSource | undefined;
       source?.setData({
