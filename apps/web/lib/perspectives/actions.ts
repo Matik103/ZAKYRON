@@ -14,9 +14,11 @@ export async function createPerspective(_state:string,formData:FormData):Promise
  if(!TOPICS.includes(topic as typeof TOPICS[number]))return "Choose a valid topic.";
  if(visibility!=="private"&&visibility!=="public")return "Choose a valid visibility.";
  if(visibility==="public"&&formData.get("confirmPublic")!=="yes")return "Confirm your public submission.";
- const {error}=await supabase.from("perspective_contributions").insert({owner_user_id:user.id,contribution_type:type,title,body,topic,visibility,moderation_status:visibility==="public"?"pending_review":"draft",public_display_name:visibility==="public"?(displayName||"A ZAKYRON contributor"):null,publication_notice_version:visibility==="public"?"human-perspectives-publication-v1":null,publication_confirmed_at:visibility==="public"?new Date().toISOString():null});
- if(error)return "Your contribution could not be saved. Please try again.";
+ const {data,error}=await supabase.from("perspective_contributions").insert({owner_user_id:user.id,contribution_type:type,title,body,topic,visibility,moderation_status:visibility==="public"?"pending_review":"draft",public_display_name:visibility==="public"?(displayName||"A ZAKYRON contributor"):null,publication_notice_version:visibility==="public"?"human-perspectives-publication-v1":null,publication_confirmed_at:visibility==="public"?new Date().toISOString():null}).select("id").single();
+ if(error||!data)return "Your contribution could not be saved. Please try again.";
+ const media=await attachArchiveMediaToParent("perspective_contribution",data.id,formData.get("mediaAttachments"));
  revalidatePath("/archive/contributions"); revalidatePath("/perspectives");
+ if(media.error)return `Your contribution was saved. ${media.error}`;
  return visibility==="public"?"Submitted for human review. It will not appear publicly until approved.":"Your private draft has been saved.";
 }
 export async function moderatePerspective(formData:FormData){
