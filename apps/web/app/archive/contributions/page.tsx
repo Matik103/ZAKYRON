@@ -36,7 +36,10 @@ async function ContributionsSession() {
     .order("updated_at", { ascending: false });
   return (
     <>
-      <div className="mt-6 flex flex-wrap gap-3">\n        <Link href="/perspectives" className="inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy">Explore Human Perspectives</Link>\n        <Link href="/archive/contributions/proposal" className="inline-flex min-h-11 items-center bg-navy px-4 text-sm text-ivory">Develop a proposal</Link>\n      </div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/perspectives" className="inline-flex min-h-11 items-center border border-navy px-4 text-sm text-navy">Explore Human Perspectives</Link>
+        <Link href="/archive/contributions/proposal" className="inline-flex min-h-11 items-center bg-navy px-4 text-sm text-ivory">Develop a proposal</Link>
+      </div>
       <section className="mt-10">
         <h2 className="text-2xl text-navy">Your contributions</h2>
         {error ? <p className="mt-4 text-sm text-slate">Your contributions could not be loaded. Please try again shortly.</p> : null}

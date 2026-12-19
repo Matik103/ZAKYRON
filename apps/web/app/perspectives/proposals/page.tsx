@@ -49,7 +49,13 @@ async function ProposalDirectory({ searchParams }: { searchParams: Promise<Searc
     return <section className="mt-14"><Notice title="Proposals are being prepared" body="The structured proposal service is not available yet. Private drafts remain in their owners’ accounts and are not shown here."/></section>;
   }
 
-  const selectedCollection = collection ? (collections ?? []).find((item) => item.slug === collection) : null;\n  let collectionIds: string[] | null = null;\n  if (collection && selectedCollection) {\n    const { data: items } = await supabase.from("perspective_thematic_collection_items").select("contribution_id").eq("collection_id", selectedCollection.id);\n    collectionIds = (items ?? []).map((item) => item.contribution_id);\n  }\n  const ids = (details ?? []).map((item) => item.contribution_id);
+  const selectedCollection = collection ? (collections ?? []).find((item) => item.slug === collection) : null;
+  let collectionIds: string[] | null = null;
+  if (collection && selectedCollection) {
+    const { data: items } = await supabase.from("perspective_thematic_collection_items").select("contribution_id").eq("collection_id", selectedCollection.id);
+    collectionIds = (items ?? []).map((item) => item.contribution_id);
+  }
+  const ids = (details ?? []).map((item) => item.contribution_id);
   const { data: contributions, error: contributionError } = ids.length
     ? await supabase.from("perspective_contributions")
         .select("id,title,topic,public_display_name,published_at")

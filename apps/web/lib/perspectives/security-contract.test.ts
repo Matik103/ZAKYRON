@@ -8,6 +8,11 @@ const phase2 = readFileSync(join(root, "../../supabase/migrations/20261219000200
 const hardening = readFileSync(join(root, "../../supabase/migrations/20261219000300_human_perspectives_hardening.sql"), "utf8");
 const runtime = readFileSync(join(root, "../../supabase/migrations/20261219000400_human_perspectives_policy_runtime.sql"), "utf8");
 const lifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000500_human_perspectives_lifecycle.sql"), "utf8");
+const proposals = readFileSync(join(root, "../../supabase/migrations/20261219000600_human_perspectives_proposals.sql"), "utf8");
+const proposalActions = readFileSync(join(root, "lib/perspectives/proposal-actions.ts"), "utf8");
+const proposalDirectory = readFileSync(join(root, "app/perspectives/proposals/page.tsx"), "utf8");
+const proposalDetail = readFileSync(join(root, "app/perspectives/proposals/[id]/page.tsx"), "utf8");
+const proposalRlsTest = readFileSync(join(root, "../../supabase/tests/human_perspectives_proposals_rls.sql"), "utf8");
 const lifecycleActions = readFileSync(join(root, "lib/perspectives/lifecycle-actions.ts"), "utf8");
 const editPage = readFileSync(join(root, "app/archive/contributions/[id]/edit/page.tsx"), "utf8");
 const appealsPage = readFileSync(join(root, "app/perspectives/moderation/appeals/page.tsx"), "utf8");
@@ -114,6 +119,32 @@ describe("Human Perspectives security contract", () => {
     expect(actions).toContain('p_target_type: "contribution"');
     expect(discussion).toContain('p_target_type: "comment"');
     expect(discussion).toContain('p_target_type: "report"');
+  });
+
+  it("creates proposals privately by default and keeps public reads on published parents", () => {
+    expect(proposals).toContain("create_own_perspective_proposal");
+    expect(proposals).toContain("Public proposals require explicit publication confirmation");
+    expect(proposals).toContain("p.visibility = 'public'");
+    expect(proposals).toContain("p.moderation_status = 'published'");
+    expect(proposalActions).toContain('supabase.rpc("create_own_perspective_proposal"');
+    expect(proposalActions).toContain('p_confirm_public: visibility === "public"');
+    expect(proposalDirectory).toContain('.eq("moderation_status", "published")');
+    expect(proposalDetail).toContain('.eq("moderation_status", "published")');
+    expect(proposalDirectory).not.toContain("owner_user_id");
+    expect(proposalDetail).not.toContain("owner_user_id");
+  });
+
+  it("keeps proposal lifecycle and collection writes behind authorized functions", () => {
+    expect(proposals).toContain("transition_own_perspective_proposal");
+    expect(proposals).toContain("moderate_perspective_proposal_lifecycle");
+    expect(proposals).toContain("Proposal lifecycle changes must use the authorized transition functions");
+    expect(proposals).toContain("save_perspective_thematic_collection");
+    expect(proposals).toContain("Editor authorization required");
+    expect(proposals).toContain("revoke all on public.perspective_thematic_collections from public, anon, authenticated");
+    expect(proposalActions).toContain('supabase.rpc("transition_own_perspective_proposal"');
+    expect(proposalRlsTest).toContain("FAIL ordinary user created a collection");
+    expect(proposalRlsTest).toContain("FAIL public proposal edit did not return to review");
+    expect(proposalRlsTest).toContain("FAIL user_metadata moderated a proposal lifecycle");
   });
 
 });
