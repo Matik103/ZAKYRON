@@ -115,6 +115,7 @@ export function MediaAttachmentField({
       setMessage("Audio recording is not supported in this browser. You can still choose an audio file.");
       return;
     }
+    onBusyChange?.(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -140,7 +141,6 @@ export function MediaAttachmentField({
       };
       recorder.start();
       setRecording(true);
-      onBusyChange?.(true);
       setMessage("Recording audio. Select Stop recording when you are finished.");
     } catch {
       onBusyChange?.(false);
@@ -166,7 +166,7 @@ export function MediaAttachmentField({
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex min-h-11 cursor-pointer items-center border border-navy px-3 text-sm text-navy hover:bg-navy/5">
           Choose media
-          <input type="file" accept={ACCEPTED} multiple className="sr-only" disabled={busy || recording} onChange={(event) => {
+          <input type="file" accept={ACCEPTED} multiple className="sr-only" disabled={busy || recording || formPending} onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
             void uploadFiles(files);
@@ -191,7 +191,7 @@ export function MediaAttachmentField({
         {recording ? (
           <button type="button" onClick={stopAudioRecording} className="min-h-11 border border-red-700 px-3 text-sm text-red-800">Stop recording</button>
         ) : (
-          <button type="button" onClick={() => void startAudioRecording()} disabled={busy || attachments.length >= maxFiles} className="min-h-11 border border-navy px-3 text-sm text-navy disabled:opacity-50">Record audio</button>
+          <button type="button" onClick={() => void startAudioRecording()} disabled={busy || formPending || attachments.length >= maxFiles} className="min-h-11 border border-navy px-3 text-sm text-navy disabled:opacity-50">Record audio</button>
         )}
       </div>
       {busy ? <p role="status" aria-live="polite" className="text-xs text-navy">Uploading securely… keep this form open.</p> : null}
@@ -200,7 +200,7 @@ export function MediaAttachmentField({
           {attachments.map((item) => (
             <li key={item.path} className="flex min-w-0 items-center justify-between gap-3 border border-line bg-white px-3 py-2 text-xs">
               <span className="min-w-0 truncate text-navy">{item.name} <span className="text-slate">· {readableSize(item.byteSize)}</span></span>
-              <button type="button" onClick={() => void removeAttachment(item)} className="min-h-9 shrink-0 px-2 text-navy underline underline-offset-2">Remove</button>
+              <button type="button" onClick={() => void removeAttachment(item)} disabled={busy || recording || formPending} className="min-h-9 shrink-0 px-2 text-navy underline underline-offset-2">Remove</button>
             </li>
           ))}
         </ul>
