@@ -16,6 +16,7 @@ import {
   aggregateFeatureCollection,
   birthBloomAmount,
   birthBloomPaint,
+  clusterBirthBloomPaint,
   clusterDescription,
   lightLayerState,
   mixedInnerRadius,
@@ -299,10 +300,16 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           const startedAt = performance.now();
           const frame = (now: number) => {
             if (cancelled) return;
+            const amount = birthBloomAmount(now - startedAt);
             if (instance.getLayer("zakyron-birth-glow")) {
-              const paint = birthBloomPaint(birthBloomAmount(now - startedAt), false);
+              const paint = birthBloomPaint(amount, false);
               instance.setPaintProperty("zakyron-birth-glow", "circle-radius", paint.radius as never);
               instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", paint.opacity);
+            }
+            if (instance.getLayer("zakyron-cluster-birth-glow")) {
+              const clusterPaint = clusterBirthBloomPaint(amount, false);
+              instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-radius", clusterPaint.radius as never);
+              instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-opacity", clusterPaint.opacity);
             }
             animationFrame = window.requestAnimationFrame(frame);
           };
@@ -360,7 +367,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             addLight("zakyron-birth-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
             addLight("zakyron-death-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
             addLight("zakyron-cluster-death-glow", { "circle-radius": zoomScaledRadius("death_count", 13, 20), "circle-color": DEATH_COLOR, "circle-opacity": 0.48, "circle-blur": zoomScaledBlur(0.52, 0.68) });
-            addLight("zakyron-cluster-birth-glow", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 12, 18), "circle-color": BIRTH_COLOR, "circle-opacity": 0.5, "circle-blur": zoomScaledBlur(0.5, 0.64) });
+            addLight("zakyron-cluster-birth-glow", { "circle-radius": clusterBirthBloomPaint(0, true).radius, "circle-color": BIRTH_COLOR, "circle-opacity": clusterBirthBloomPaint(0, true).opacity, "circle-blur": zoomScaledBlur(0.5, 0.64) });
             addLight("zakyron-cluster-death-core", { "circle-radius": zoomScaledRadius("death_count", 5.2, 8.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
             addLight("zakyron-cluster-birth-core", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 3.6, 6.4), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
             addLight(CLUSTER_HIT_LAYER, { "circle-radius": 18, "circle-color": "#F5F1E8", "circle-opacity": 0 });
@@ -387,6 +394,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     const reduced = birthBloomPaint(0, true);
                     instance.setPaintProperty("zakyron-birth-glow", "circle-radius", reduced.radius as never);
                     instance.setPaintProperty("zakyron-birth-glow", "circle-opacity", reduced.opacity);
+                  }
+                  if (instance.getLayer("zakyron-cluster-birth-glow")) {
+                    const reducedCluster = clusterBirthBloomPaint(0, true);
+                    instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-radius", reducedCluster.radius as never);
+                    instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-opacity", reducedCluster.opacity);
                   }
                   return;
                 }
@@ -766,7 +778,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               <div className="mt-3 space-y-2">
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showBirths} onChange={(event) => setShowBirths(event.target.checked)} className="accent-[#A98545]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life / births
+                  <span className="atlas-birth-swatch h-2.5 w-2.5 rounded-full bg-[#D5B77A] shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" /> New life / births
                 </label>
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                   <input type="checkbox" checked={showDeaths} onChange={(event) => setShowDeaths(event.target.checked)} className="accent-[#2F7C73]" />
@@ -782,7 +794,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 </select>
                 <button type="button" onClick={() => changeReferenceYear(1)} disabled={!years.length || selectedYear === String(years[years.length - 1])} aria-label="Move to next year" className="min-h-10 min-w-10 border border-line bg-white text-navy disabled:opacity-40">→</button>
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates. Calm teal lights mark verified deaths. Nearby cells gather into a readable cluster until the view moves closer, and a mixed cluster keeps both a gold light and a teal light. Each light has a soft bloom and a crisp center. Size follows the grouped count and stays within a fixed range. Lights represent protected geographic cells, never individual people.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate">Warm gold lights mark approved new-life aggregates and breathe slowly. Calm teal lights mark verified deaths and stay steady. Neither light fades away while its aggregate remains published. Nearby cells gather into a readable cluster until the view moves closer, and a mixed cluster keeps both a gold light and a teal light. Each light has a soft bloom and a crisp center. Size follows the grouped count and stays within a fixed range. Lights represent protected geographic cells, never individual people.</p>
             </div>
 
             <div className="border-t border-line pt-4">
@@ -986,10 +998,10 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         <>
           <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p>
           <p className="mx-auto mt-2 max-w-sm px-4 text-center text-[10px] leading-relaxed text-[#d5c59e]/75">
-            <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#D5B77A] align-middle shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" />
-            Gold lights mark new life / births.
+            <span className="atlas-birth-swatch mr-1 inline-block h-2 w-2 rounded-full bg-[#D5B77A] align-middle shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" />
+            Gold lights mark new life / births and breathe slowly.
             <span className="mx-1 inline-block h-2 w-2 rounded-full bg-[#4B9B91] align-middle shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" />
-            Teal lights mark verified deaths. Nearby cells gather until the view moves closer. Lights represent protected geographic aggregates, never individual people.
+            Teal lights mark verified deaths and stay steady. Nearby cells gather until the view moves closer. Lights represent protected geographic aggregates, never individual people.
             {status === "ready" && data.length === 0 ? " None are published yet, so the globe stays clear." : ""}
           </p>
           <div className="mt-1 text-center">

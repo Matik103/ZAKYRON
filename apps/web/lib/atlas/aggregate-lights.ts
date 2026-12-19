@@ -222,6 +222,17 @@ export function birthBloomPaint(amount: number, prefersReducedMotion: boolean) {
   };
 }
 
+export function clusterBirthBloomPaint(amount: number, prefersReducedMotion: boolean) {
+  if (!shouldAnimateBirthBloom(prefersReducedMotion) || !Number.isFinite(amount)) {
+    return { radius: mixedInnerRadius("birth_count", "death_count", 12, 18), opacity: 0.5 };
+  }
+  const breath = Math.min(1, Math.max(0, amount));
+  return {
+    radius: mixedInnerRadius("birth_count", "death_count", 11.2 + breath * 1.2, 16.8 + breath * 1.4),
+    opacity: 0.42 + breath * 0.12,
+  };
+}
+
 export function nextAggregateState<T>(previous: T[], result: { ok: true; aggregates: T[] } | { ok: false }) {
   if (!result.ok) return { data: previous, status: "unavailable" as const };
   return { data: result.aggregates, status: "ready" as const };

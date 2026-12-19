@@ -73,6 +73,15 @@ h3 {
   animation: halo-breathe 8s ease-in-out infinite;
 }
 
+.atlas-birth-swatch {
+  animation: atlas-birth-breathe 4.2s ease-in-out infinite;
+}
+
+@keyframes atlas-birth-breathe {
+  0%, 100% { opacity: .72; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
 .earth-sphere {
   background: #163454;
   box-shadow:
@@ -228,5 +237,5 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .earth-stage, .earth-surface, .earth-halo { animation: none; }
+  .earth-stage, .earth-surface, .earth-halo, .atlas-birth-swatch { animation: none; }
 }

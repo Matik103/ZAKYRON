@@ -12,6 +12,7 @@ import {
   aggregateFeatureCollection,
   birthBloomAmount,
   birthBloomPaint,
+  clusterBirthBloomPaint,
   clusterDescription,
   clusterRenderKind,
   isPublishableAggregate,
@@ -117,6 +118,12 @@ describe("layer filters", () => {
     expect(JSON.stringify(still.radius)).toContain("18");
     expect(breathing.opacity).toBeLessThanOrEqual(0.48);
     expect(breathing.opacity).toBeGreaterThan(0.34);
+    const clusterStill = clusterBirthBloomPaint(1, true);
+    const clusterBreathing = clusterBirthBloomPaint(1, false);
+    expect(JSON.stringify(clusterStill.radius)).toContain("birth_count");
+    expect(JSON.stringify(clusterStill.radius)).toContain("death_count");
+    expect(clusterBreathing.opacity).toBeLessThanOrEqual(0.54);
+    expect(clusterBreathing.opacity).toBeGreaterThan(0.42);
   });
 });
 
