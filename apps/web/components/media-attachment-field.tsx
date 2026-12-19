@@ -24,6 +24,7 @@ export function MediaAttachmentField({
   maxFiles = 8,
   formPending = false,
   submissionMessage = "",
+  onBusyChange,
 }: {
   parentType: ArchiveMediaParent;
   title?: string;
@@ -31,6 +32,7 @@ export function MediaAttachmentField({
   maxFiles?: number;
   formPending?: boolean;
   submissionMessage?: string;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export function MediaAttachmentField({
       return;
     }
     setBusy(true);
+    onBusyChange?.(true);
     setMessage("");
     const added: Attachment[] = [];
     try {
@@ -103,6 +106,7 @@ export function MediaAttachmentField({
       setMessage(error instanceof Error ? error.message : "The media upload could not be completed.");
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -136,8 +140,10 @@ export function MediaAttachmentField({
       };
       recorder.start();
       setRecording(true);
+      onBusyChange?.(true);
       setMessage("Recording audio. Select Stop recording when you are finished.");
     } catch {
+      onBusyChange?.(false);
       setMessage("Microphone access was not granted. You can still choose an existing audio file.");
     }
   }
