@@ -1035,18 +1035,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         </>
       ) : (
         <>
-          <p className="earth-caption mt-3 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p>
-          <p className="mx-auto mt-2 max-w-sm px-4 text-center text-[10px] leading-relaxed text-[#d5c59e]/75">
-            <span className="atlas-birth-swatch mr-1 inline-block h-2 w-2 rounded-full bg-[#D5B77A] align-middle shadow-[0_0_8px_2px_rgba(213,183,122,0.65)]" />
-            Gold lights mark new life / births and breathe slowly.
-            <span className="mx-1 inline-block h-2 w-2 rounded-full bg-[#4B9B91] align-middle shadow-[0_0_8px_2px_rgba(75,155,145,0.58)]" />
-            Teal lights mark verified deaths and stay steady. Nearby cells gather until the view moves closer. Lights represent protected geographic aggregates, never individual people.
-            {status === "ready" && data.length === 0 ? " None are published yet, so the globe stays clear." : ""}
-          </p>
-          <div className="mt-1 text-center">
-            <button type="button" className="min-h-10 px-3 text-[10px] tracking-[0.14em] text-[#d5c59e]/70 underline-offset-4 hover:text-[#d5c59e] hover:underline" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((open) => !open)}>Imagery sources</button>
-            {sourcesOpen ? <p className="mx-auto max-w-sm px-4 pb-2 text-xs leading-relaxed text-[#F5F1E8]/75">{sourceNote}</p> : null}
-          </div>
+          <p className="earth-caption mt-1 text-center text-[9px] tracking-[0.22em] text-[#d5c59e]/80">ONE HUMAN STORY <span className="px-1.5 text-teal-soft/90">·</span> MANY GENERATIONS</p>
         </>
       )}
     </section>
