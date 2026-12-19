@@ -15,6 +15,7 @@ import {
 } from "@/lib/archive/input";
 import { atlasDeathReportingEnabled, atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { attachArchiveMediaToParent } from "@/lib/archive/media-actions";
 
 async function client() {
   const supabase = await createSupabaseServerClient();
@@ -46,9 +47,11 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
       birth_place_label: place,
     };
     const result = existing.data
-      ? await supabase.from("human_records").update(payload).eq("id", existing.data.id).eq("owner_user_id", user.id)
-      : await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id });
-    if (result.error) return failure(result.error);
+      ? await supabase.from("human_records").update(payload).eq("id", existing.data.id).eq("owner_user_id", user.id).select("id").single()
+      : await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id }).select("id").single();
+    if (result.error || !result.data) return failure(result.error);
+    const media = await attachArchiveMediaToParent("human_record", result.data.id, formData.get("mediaAttachments"));
+    if (media.error) return `Your provisional record is saved. ${media.error}`;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
@@ -103,7 +106,7 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
     }
     const eventId = String(formData.get("eventId") ?? "");
     const result = eventId
-      ? await supabase.from("life_events").update(row).eq("id", eventId).eq("record_id", record.data.id).eq("created_by", user.id)
+      ? await supabase.from("life_events").update(row).eq("id", eventId).eq("record_id", record.data.id).eq("created_by", user.id).select("id").single()
       : await supabase.from("life_events").insert({
           ...row,
           ...(geographyEnabled ? { verification_status: eventType === "death_report" ? "reported" : "unreviewed" } : {}),
@@ -111,8 +114,10 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
           created_by: user.id,
           visibility: "private",
           evidence_class: "self_confirmed",
-        });
-    if (result.error) return failure(result.error);
+        }).select("id").single();
+    if (result.error || !result.data) return failure(result.error);
+    const media = await attachArchiveMediaToParent("life_event", result.data.id, formData.get("mediaAttachments"));
+    if (media.error) return `The event was saved. ${media.error}`;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
@@ -142,8 +147,10 @@ export async function submitEventEvidence(_state: string, formData: FormData): P
       source_description: description,
       evidence_reference: reference,
       submitted_by: user.id,
-    });
-    if (result.error) return failure(result.error);
+    }).select("id").single();
+    if (result.error || !result.data) return failure(result.error);
+    const media = await attachArchiveMediaToParent("evidence_item", result.data.id, formData.get("mediaAttachments"));
+    if (media.error) return `The evidence source was submitted. ${media.error}`;
   } catch (error) {
     return error instanceof InputError ? error.message : "The evidence source could not be saved.";
   }
@@ -230,7 +237,7 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
     const sourceDescription = requiredLabel(String(formData.get("sourceDescription") ?? ""), 2000);
     if (sourceDescription.length < 20) throw new InputError("Describe the source in at least 20 characters.");
     const reference = optionalLabel(String(formData.get("sourceReference") ?? ""), 500);
-    const result = await supabase.rpc("submit_death_report", {
+    const result = await supabase.rpc("submit_death_report_with_media", {
       p_record_code: recordCode,
       p_relationship_label: relationship,
       p_occurred_on: date.iso,
@@ -245,6 +252,10 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
       p_evidence_reference: reference,
     });
     if (result.error) return "The report could not be submitted. Check the information and try again.";
+    if (result.data) {
+      const media = await attachArchiveMediaToParent("death_report", result.data, formData.get("mediaAttachments"));
+      if (media.error) return `The report was received for review. ${media.error}`;
+    }
   } catch (error) {
     return error instanceof InputError ? error.message : "The report could not be submitted.";
   }
