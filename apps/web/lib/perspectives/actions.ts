@@ -65,6 +65,8 @@ export async function moderatePerspective(formData: FormData) {
     ...(decision === "published" ? { visibility: "public", published_at: new Date().toISOString() } : {}),
   }).eq("id", id);
   if (error) redirect("/perspectives/moderation?error=not-saved");
+  const { error: auditError } = await supabase.rpc("record_perspective_audit", { p_target_type: "contribution", p_target_id: id, p_action: decision, p_reason: null });
+  if (auditError) redirect("/perspectives/moderation?error=audit-record");
   revalidatePath("/perspectives");
   revalidatePath(`/perspectives/${id}`);
   revalidatePath("/perspectives/moderation");
