@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earthStyle } from "./earth-style";
+import { earthSky, earthStyle } from "./earth-style";
 
 describe("earth basemap", () => {
   it("paints the project-owned graded Earth and starts in globe projection", () => {
@@ -15,5 +15,10 @@ describe("earth basemap", () => {
   it("uses the institutional navy as space, not a near-black fill", () => {
     const space = earthStyle.layers.find((layer) => layer.id === "space");
     expect(space?.paint["background-color"]).toBe("#101F32");
+  });
+
+  it("keeps the globe free of an atmospheric shadow", () => {
+    expect(earthSky["atmosphere-blend"]).toBe(0);
+    expect(earthSky["horizon-color"]).toBe("#101F32");
   });
 });

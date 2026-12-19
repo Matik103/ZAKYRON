@@ -56,7 +56,8 @@ type DemographicSeries = { key: string; code: string; label: string; unit: strin
 type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string | null; cachedInDatabase?: boolean; stale?: boolean; note: string | null };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-const GLOBE_FILL_ZOOM = 2.2;
+const GLOBE_HOME_ZOOM = 1.25;
+const GLOBE_ATLAS_ZOOM = 1.45;
 let maplibreModule: Promise<[typeof import("maplibre-gl"), unknown]> | null = null;
 
 function loadMaplibre() {
@@ -284,7 +285,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           container: container.current,
           style: earthStyle,
           center: [18, 12],
-          zoom: GLOBE_FILL_ZOOM,
+          zoom: compact ? GLOBE_HOME_ZOOM : GLOBE_ATLAS_ZOOM,
           minZoom: 1,
           maxZoom: 5,
           attributionControl: false,
@@ -627,7 +628,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
   function resetGlobe() {
     map.current?.stop();
-    map.current?.flyTo({ center: [18, 12], zoom: GLOBE_FILL_ZOOM, duration: 1100, essential: true });
+    map.current?.flyTo({ center: [18, 12], zoom: compact ? GLOBE_HOME_ZOOM : GLOBE_ATLAS_ZOOM, duration: 1100, essential: true });
     setSelectedContinent("");
     setSelectedCountry(null);
     setSelectedCountryGeometry(null);
@@ -746,7 +747,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
   return (
     <section className="w-full">
       <p className="sr-only" role="status">{mode === "map" ? "Interactive Earth ready. Drag to rotate, scroll to zoom, or select a location." : mode === "fallback" ? "Interactive map unavailable. Showing the Earth image fallback." : "Loading the interactive Earth."}</p>
-      <div className={compact ? "mx-auto w-full max-w-[29rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
+      <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
         <div>
           <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
             <div className={`${compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}${mode === "map" ? " zakyron-globe-live" : ""}`}>

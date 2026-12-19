@@ -38,10 +38,10 @@ export const earthStyle = {
 
 export const earthSky = {
   "sky-color": "#101F32",
-  "horizon-color": "#D5B77A",
+  "horizon-color": "#101F32",
   "fog-color": "#101F32",
-  "sky-horizon-blend": 0.72,
-  "horizon-fog-blend": 0.55,
+  "sky-horizon-blend": 0,
+  "horizon-fog-blend": 0,
   "fog-ground-blend": 0,
-  "atmosphere-blend": 0.28,
+  "atmosphere-blend": 0,
 };
