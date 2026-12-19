@@ -328,8 +328,10 @@ export async function requestCorrection(_state: string, formData: FormData): Pro
       proposed_correction: { source: "self-reported" },
       status: "submitted",
       resolved_at: null,
-    });
-    if (result.error) return failure(result.error);
+    }).select("id").single();
+    if (result.error || !result.data) return failure(result.error);
+    const media = await attachArchiveMediaToParent("correction_request", result.data.id, formData.get("mediaAttachments"));
+    if (media.error) return `Your correction request was submitted. ${media.error}`;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
