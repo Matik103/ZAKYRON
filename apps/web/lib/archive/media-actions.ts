@@ -24,7 +24,6 @@ function cleanMime(value: string) {
 
 function extensionFor(mime: string, name: string) {
   const extension = name.toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1];
-  if (extension) return extension;
   const map: Record<string, string> = {
     "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
     "image/heic": "heic", "image/heif": "heif", "video/mp4": "mp4",
