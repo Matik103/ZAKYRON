@@ -4,17 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { exploreAtlas, isCurrentPath, primaryNavigation, signIn } from "@/lib/site-nav";
+import { signOut } from "@/lib/auth/actions";
+import { archiveHome, exploreAtlas, isCurrentPath, primaryNavigation, signIn, signOutLabel } from "@/lib/site-nav";
 
 const linkClass = "inline-flex h-16 items-center px-3 text-sm text-ink transition-colors hover:text-navy aria-[current=page]:text-navy aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:underline-offset-8";
 const ctaClass = "inline-flex min-h-11 items-center justify-center bg-navy px-5 text-sm text-ivory transition-colors hover:bg-[#1b344f]";
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
   const menuId = useId();
   const menuButton = useRef<HTMLButtonElement>(null);
+  const accountHref = signedIn ? archiveHome.href : signIn.href;
+  const accountLabel = signedIn ? archiveHome.label : signIn.label;
 
   useEffect(() => {
     if (!open) return;
@@ -42,9 +45,14 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="col-start-3 hidden h-16 items-center justify-self-end gap-2 lg:flex">
-          <Link href={signIn.href} aria-current={isCurrentPath(pathname, signIn.href) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
-            {signIn.label}
+          <Link href={accountHref} aria-current={isCurrentPath(pathname, accountHref) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
+            {accountLabel}
           </Link>
+          {signedIn ? (
+            <form action={signOut}>
+              <button type="submit" className={`${linkClass} whitespace-nowrap`}>{signOutLabel}</button>
+            </form>
+          ) : null}
           <Link href={exploreAtlas.href} className={ctaClass}>{exploreAtlas.label}</Link>
         </div>
         <button
@@ -69,8 +77,15 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
-              <Link href={signIn.href} className="block min-h-11 py-3 text-navy" onClick={() => setOpenPath(null)}>{signIn.label}</Link>
+              <Link href={accountHref} className="block min-h-11 py-3 text-navy" onClick={() => setOpenPath(null)}>{accountLabel}</Link>
             </li>
+            {signedIn ? (
+              <li>
+                <form action={signOut}>
+                  <button type="submit" className="block min-h-11 py-3 text-navy">{signOutLabel}</button>
+                </form>
+              </li>
+            ) : null}
             <li className="pt-2">
               <Link href={exploreAtlas.href} className={`${ctaClass} w-full`} onClick={() => setOpenPath(null)}>{exploreAtlas.label}</Link>
             </li>

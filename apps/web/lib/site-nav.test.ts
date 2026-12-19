@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { exploreAtlas, footerNavigation, isCurrentPath, primaryNavigation, signIn } from "./site-nav";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { archiveHome, exploreAtlas, footerNavigation, isCurrentPath, primaryNavigation, signIn, signOutLabel } from "./site-nav";
 
 const headerLabels = primaryNavigation.map((link) => link.label);
 
@@ -13,6 +15,16 @@ describe("site navigation", () => {
     expect(headerLabels).not.toContain("Contact");
     expect(exploreAtlas.href).toBe("/atlas");
     expect(signIn.href).toBe("/account/sign-in");
+    expect(archiveHome).toEqual({ href: "/archive/record", label: "Your archive" });
+    expect(signOutLabel).toBe("Sign out");
+  });
+
+  it("keeps archive navigation labels unique", () => {
+    const nav = readFileSync(join(process.cwd(), "components/archive-nav.tsx"), "utf8");
+    const linksBlock = nav.slice(nav.indexOf("const links"), nav.indexOf("export function ArchiveNav"));
+    const labels = [...linksBlock.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
+    expect(labels.filter((label) => label === "My Contributions")).toHaveLength(1);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 
   it("moves institutional pages into the footer and only lists pages that exist", () => {

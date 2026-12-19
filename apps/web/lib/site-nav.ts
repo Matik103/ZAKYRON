@@ -8,6 +8,8 @@ export const primaryNavigation = [
 
 export const exploreAtlas = { href: "/atlas", label: "Explore Atlas" } as const;
 export const signIn = { href: "/account/sign-in", label: "Sign in" } as const;
+export const archiveHome = { href: "/archive/record", label: "Your archive" } as const;
+export const signOutLabel = "Sign out";
 
 export const footerNavigation = {
   explore: [

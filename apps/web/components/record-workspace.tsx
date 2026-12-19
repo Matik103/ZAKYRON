@@ -67,16 +67,18 @@ export function RecordWorkspace({
         <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : record ? "Save changes" : "Create record"}</button>
         {message ? <p role="status" className="text-sm leading-relaxed">{message}</p> : null}
       </form>
-      <form action={submitCorrection} className="mt-10 space-y-4 border-t border-line pt-8">
-        <h2 className="text-2xl text-navy">Request a correction</h2>
-        <p className="text-sm leading-relaxed">A request is recorded for review. Submitting it does not change the record, verify a fact, or decide the outcome.</p>
-        <label className="block text-sm text-navy">
-          What should be reviewed?
-          <textarea name="reason" required minLength={20} maxLength={2000} rows={5} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
-        </label>
-        <button type="submit" disabled={correctionPending} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
-        {correction ? <p role="status" className="text-sm leading-relaxed">{correction}</p> : null}
-      </form>
+      {record ? (
+        <form action={submitCorrection} className="mt-10 space-y-4 border-t border-line pt-8">
+          <h2 className="text-2xl text-navy">Request a correction</h2>
+          <p className="text-sm leading-relaxed">A request is recorded for review. Submitting it does not change the record, verify a fact, or decide the outcome.</p>
+          <label className="block text-sm text-navy">
+            What should be reviewed?
+            <textarea name="reason" required minLength={20} maxLength={2000} rows={5} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
+          </label>
+          <button type="submit" disabled={correctionPending} className="inline-flex min-h-12 items-center border border-navy px-6 text-sm text-navy disabled:opacity-60">{correctionPending ? "Submitting…" : "Submit correction request"}</button>
+          {correction ? <p role="status" className="text-sm leading-relaxed">{correction}</p> : null}
+        </form>
+      ) : null}
     </section>
   );
 }

@@ -1,15 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
-import { footerNavigation } from "@/lib/site-nav";
+import { signOut } from "@/lib/auth/actions";
+import { archiveHome, footerNavigation, signOutLabel } from "@/lib/site-nav";
 
 const groups = [
   ["Explore", footerNavigation.explore],
   ["Institution", footerNavigation.institution],
   ["Policies", footerNavigation.policies],
-  ["Connect", footerNavigation.connect],
 ] as const;
 
-export function SiteFooter() {
+export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
+  const connectLinks = signedIn
+    ? [
+        { href: "/contact", label: "Contact" },
+        archiveHome,
+      ]
+    : footerNavigation.connect;
+
   return (
     <footer className="mt-auto border-t border-line bg-ivory">
       <div className="mx-auto grid max-w-7xl gap-12 px-6 py-12 lg:grid-cols-[minmax(16rem,1.15fr)_minmax(0,3fr)]">
@@ -34,6 +41,23 @@ export function SiteFooter() {
               </ul>
             </nav>
           ))}
+          <nav aria-label="Connect">
+            <p className="text-xs tracking-[0.14em] text-gold-deep uppercase">Connect</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {connectLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-ink underline-offset-4 transition-colors hover:text-navy hover:underline hover:decoration-gold">{link.label}</Link>
+                </li>
+              ))}
+              {signedIn ? (
+                <li>
+                  <form action={signOut}>
+                    <button type="submit" className="text-ink underline-offset-4 transition-colors hover:text-navy hover:underline hover:decoration-gold">{signOutLabel}</button>
+                  </form>
+                </li>
+              ) : null}
+            </ul>
+          </nav>
         </div>
         <div className="border-t border-line pt-6 text-xs text-slate lg:col-span-2">
           <p className="font-medium text-navy">Direct contact</p>

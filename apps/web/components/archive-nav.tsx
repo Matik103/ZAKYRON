@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/archive", label: "Overview" },
   { href: "/archive/contributions", label: "My Contributions" },
-  { href: "/archive/contributions", label: "My Contributions" },
   { href: "/archive/record", label: "Human record" },
   { href: "/archive/timeline", label: "Life timeline" },
   { href: "/archive/library", label: "Personal archive" },
