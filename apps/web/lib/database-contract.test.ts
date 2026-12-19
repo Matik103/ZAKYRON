@@ -11,6 +11,7 @@ const tableGrants = readFileSync(join(root, "../../supabase/migrations/202612120
 const contactInsert = readFileSync(join(root, "../../supabase/migrations/20261212000700_contact_service_insert.sql"), "utf8");
 const accountAcceptance = readFileSync(join(root, "../../supabase/migrations/20261212000800_account_profile_and_legal_acceptance.sql"), "utf8");
 const rightsRequests = readFileSync(join(root, "../../supabase/migrations/20261219000700_archive_rights_requests.sql"), "utf8");
+const mediaAttachments = readFileSync(join(root, "../../supabase/migrations/20261219000800_archive_media_attachments.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -78,5 +79,20 @@ describe("ZAKYRON database security contract", () => {
   it("excludes privileged verification fields from client create types", () => {
     expect(types).toContain('"display_name" | "birth_date" | "birth_date_precision" | "birth_place_label"');
     expect(types).not.toContain("export type CreateHumanRecordInput = HumanRecord");
+  });
+
+  it("keeps submitted media private and scoped to the authenticated owner", () => {
+    expect(mediaAttachments).toContain("set public = false");
+    expect(mediaAttachments).toContain("file_size_limit = 52428800");
+    expect(mediaAttachments).toContain("create policy \"Archive media owner uploads\"");
+    expect(mediaAttachments).toContain("(storage.foldername(name))[1] = (select auth.uid())::text");
+    expect(mediaAttachments).toContain("create policy \"Owners attach media to their own archive submissions\"");
+    expect(mediaAttachments).toContain("parent_type = 'death_report'");
+    expect(mediaAttachments).toContain("parent_type = 'perspective_contribution'");
+    expect(mediaAttachments).toContain("parent_type = 'correction_request'");
+    expect(mediaAttachments).toContain("revoke all on public.archive_media_attachments from public, anon, authenticated");
+    expect(mediaAttachments).toContain("grant select, insert, delete on public.archive_media_attachments to authenticated");
+    expect(mediaAttachments).toContain("returns uuid");
+    expect(mediaAttachments).toContain("submit_death_report_with_media");
   });
 });
