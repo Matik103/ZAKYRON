@@ -2,6 +2,7 @@
 
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { publicSupabaseConfig } from "@/lib/supabase/config";
+import type { ArchiveMediaInput, ArchiveMediaParent } from "@/lib/archive/media-types";
 
 const BUCKET = "human-archive-private";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -14,9 +15,6 @@ const ALLOWED_TYPES = new Set([
 const PARENT_TYPES = new Set([
   "human_record", "life_event", "evidence_item", "death_report", "perspective_contribution", "correction_request",
 ]);
-
-export type ArchiveMediaParent = "human_record" | "life_event" | "evidence_item" | "death_report" | "perspective_contribution" | "correction_request";
-export type ArchiveMediaInput = { path: string; name: string; mimeType: string; byteSize: number };
 
 function cleanMime(value: string) {
   return value.toLowerCase().split(";")[0].trim();
