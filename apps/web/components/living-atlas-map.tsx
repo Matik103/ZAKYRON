@@ -319,7 +319,17 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           const startedAt = performance.now();
           const frame = (now: number) => {
             if (cancelled) return;
-            const amount = birthBloomAmount(now - startedAt);
+            const elapsed = now - startedAt;
+            const amount = birthBloomAmount(elapsed);
+            const deathAmount = (Math.sin((elapsed / 5600) * Math.PI * 2) + 1) / 2;
+            if (instance.getLayer("zakyron-death-glow")) {
+              instance.setPaintProperty("zakyron-death-glow", "circle-radius", zoomScaledRadius("event_count", 12 + deathAmount * 2, 19 + deathAmount * 3) as never);
+              instance.setPaintProperty("zakyron-death-glow", "circle-opacity", 0.32 + deathAmount * 0.2);
+            }
+            if (instance.getLayer("zakyron-cluster-death-glow")) {
+              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", zoomScaledRadius("death_count", 13 + deathAmount * 2, 21 + deathAmount * 3) as never);
+              instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", 0.34 + deathAmount * 0.2);
+            }
             if (instance.getLayer("zakyron-birth-glow")) {
               const paint = birthBloomPaint(amount, false);
               instance.setPaintProperty("zakyron-birth-glow", "circle-radius", paint.radius as never);
@@ -360,13 +370,13 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               instance.addLayer({
                 id: "zakyron-country-fill", type: "fill", source: "zakyron-countries",
                 paint: {
-                  "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#D5B77A", "#DCE6E8"],
-                  "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.2, 0.025],
+                  "fill-color": ["case", ["boolean", ["feature-state", "selected"], false], "#E2BD72", "#263A31"],
+                  "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.24, 0.34],
                 },
               });
               instance.addLayer({
                 id: "zakyron-country-borders", type: "line", source: "zakyron-countries",
-                paint: { "line-color": "#D5B77A", "line-opacity": 0.48, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 0.8, 6, 1.15] },
+                paint: { "line-color": "#C7A66C", "line-opacity": 0.36, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.3, 4, 0.72, 6, 1.05] },
               });
             }
             const initial = lightLayerState({ year: yearRef.current, showBirths: birthsRef.current, showDeaths: deathsRef.current });
@@ -382,13 +392,13 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
               });
             };
             addLight("zakyron-birth-glow", { "circle-radius": still.radius, "circle-color": BIRTH_COLOR, "circle-opacity": still.opacity, "circle-blur": zoomScaledBlur(0.62, 0.78) });
-            addLight("zakyron-death-glow", { "circle-radius": zoomScaledRadius("event_count", 11, 18), "circle-color": DEATH_COLOR, "circle-opacity": 0.42, "circle-blur": zoomScaledBlur(0.62, 0.78) });
-            addLight("zakyron-birth-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
-            addLight("zakyron-death-cells", { "circle-radius": zoomScaledRadius("event_count", 3.2, 6.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.1, "circle-stroke-opacity": 1 });
-            addLight("zakyron-cluster-death-glow", { "circle-radius": zoomScaledRadius("death_count", 13, 20), "circle-color": DEATH_COLOR, "circle-opacity": 0.48, "circle-blur": zoomScaledBlur(0.52, 0.68) });
+            addLight("zakyron-death-glow", { "circle-radius": zoomScaledRadius("event_count", 13, 20), "circle-color": DEATH_COLOR, "circle-opacity": 0.42, "circle-blur": zoomScaledBlur(0.58, 0.74) });
+            addLight("zakyron-birth-cells", { "circle-radius": zoomScaledRadius("event_count", 3.6, 6.8), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#FFF0C6", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
+            addLight("zakyron-death-cells", { "circle-radius": zoomScaledRadius("event_count", 3.6, 6.8), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#D7FFF1", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
+            addLight("zakyron-cluster-death-glow", { "circle-radius": zoomScaledRadius("death_count", 14, 22), "circle-color": DEATH_COLOR, "circle-opacity": 0.46, "circle-blur": zoomScaledBlur(0.5, 0.66) });
             addLight("zakyron-cluster-birth-glow", { "circle-radius": clusterBirthBloomPaint(0, true).radius, "circle-color": BIRTH_COLOR, "circle-opacity": clusterBirthBloomPaint(0, true).opacity, "circle-blur": zoomScaledBlur(0.5, 0.64) });
-            addLight("zakyron-cluster-death-core", { "circle-radius": zoomScaledRadius("death_count", 5.2, 8.2), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#E7F6F2", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
-            addLight("zakyron-cluster-birth-core", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 3.6, 6.4), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#F5F1E8", "circle-stroke-width": 1.25, "circle-stroke-opacity": 1 });
+            addLight("zakyron-cluster-death-core", { "circle-radius": zoomScaledRadius("death_count", 5.6, 8.8), "circle-color": DEATH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#D7FFF1", "circle-stroke-width": 1.35, "circle-stroke-opacity": 1, "circle-translate": ["case", [">", ["coalesce", ["get", "birth_count"], 0], 0], [3, 0], [0, 0]] });
+            addLight("zakyron-cluster-birth-core", { "circle-radius": mixedInnerRadius("birth_count", "death_count", 3.8, 6.8), "circle-color": BIRTH_COLOR, "circle-opacity": 1, "circle-stroke-color": "#FFF0C6", "circle-stroke-width": 1.35, "circle-stroke-opacity": 1, "circle-translate": ["case", [">", ["coalesce", ["get", "death_count"], 0], 0], [-3, 0], [0, 0]] });
             addLight(CLUSTER_HIT_LAYER, { "circle-radius": 18, "circle-color": "#F5F1E8", "circle-opacity": 0 });
             if (!instance.getSource("zakyron-selected-location")) {
               instance.addSource("zakyron-selected-location", { type: "geojson", data: EMPTY });
@@ -418,6 +428,14 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                     const reducedCluster = clusterBirthBloomPaint(0, true);
                     instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-radius", reducedCluster.radius as never);
                     instance.setPaintProperty("zakyron-cluster-birth-glow", "circle-opacity", reducedCluster.opacity);
+                  }
+                  if (instance.getLayer("zakyron-death-glow")) {
+                    instance.setPaintProperty("zakyron-death-glow", "circle-radius", zoomScaledRadius("event_count", 13, 20) as never);
+                    instance.setPaintProperty("zakyron-death-glow", "circle-opacity", 0.42);
+                  }
+                  if (instance.getLayer("zakyron-cluster-death-glow")) {
+                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-radius", zoomScaledRadius("death_count", 14, 22) as never);
+                    instance.setPaintProperty("zakyron-cluster-death-glow", "circle-opacity", 0.46);
                   }
                   return;
                 }
