@@ -7,7 +7,7 @@ export default function HomePage() {
     <main>
       <section className="home-hero relative isolate overflow-hidden bg-navy text-ivory md:min-h-[calc(100svh-5.5rem)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_48%,rgba(75,155,145,0.12),transparent_42%),linear-gradient(115deg,rgba(16,31,50,0.98),rgba(16,31,50,0.9)_55%,rgba(16,31,50,0.98))]" />
-        <div className="relative mx-auto grid max-w-[88rem] items-center gap-3 px-6 py-10 sm:px-8 md:min-h-[calc(100svh-5.5rem)] md:grid-cols-[1.02fr_0.98fr] md:gap-2 md:px-12 md:py-5 lg:py-6">
+        <div className="relative mx-auto grid max-w-[88rem] items-center gap-3 px-6 py-10 sm:px-8 md:min-h-[calc(100svh-5.5rem)] xl:grid-cols-[1.02fr_0.98fr] md:gap-2 md:px-12 md:py-5 lg:py-6">
           <div className="relative z-[2] max-w-[42rem] py-4 md:py-8">
             <div className="flex items-center gap-3">
               <Image src="/emblem.png" alt="ZAKYRON emblem" width={62} height={62} priority className="h-[3.875rem] w-[3.875rem] rounded-full object-contain" />
@@ -22,7 +22,7 @@ export default function HomePage() {
             <p className="mt-8 max-w-lg border-l border-gold/45 pl-4 text-sm leading-[1.75] text-ivory/65">A global effort to preserve human memory, advance understanding, and make the story of humanity more complete.</p>
           </div>
           <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
-          <div className="relative z-[1] mx-auto w-full max-w-[32rem] py-0 md:-my-2 md:translate-x-3 lg:max-w-[38rem]"><LivingAtlasMap compact /></div>
+          <div className="relative z-[1] mx-auto w-full max-w-none py-0 xl:-my-2 xl:translate-x-3"><LivingAtlasMap /></div>
         </div>
       </section>
 
