@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TimelineWorkspace, type TimelineEvent } from "@/components/timeline-workspace";
+import { ArchiveMediaList } from "@/components/archive-media-list";
 import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
 import { atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
@@ -49,6 +50,10 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
     location_latitude?: number | null; location_longitude?: number | null;
     location_kind?: string; location_precision?: string;
   }>;
+  const evidenceRows = supabase && events.length
+    ? await supabase.from("evidence_items").select("id, life_event_id, source_type")
+        .in("life_event_id", events.map((event) => event.id))
+    : { data: [] };
   const mediaResult = supabase && events.length
     ? await supabase.from("archive_media_attachments")
         .select("id, parent_id, original_name, byte_size, storage_object_path")
@@ -82,5 +87,10 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
   const notice = params.notice === "removed" ? "The event was removed from your private timeline." : params.error === "confirm" ? "Confirm the removal before deleting an event." : undefined;
   if (!user) return null;
   if (!record) return <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before adding private events.</p>;
-  return <TimelineWorkspace events={timeline} notice={notice} allowDeathReports={false} enableCoordinates={geographyEnabled} />;
+  return (
+    <>
+      <TimelineWorkspace events={timeline} notice={notice} allowDeathReports={false} enableCoordinates={geographyEnabled} />
+      {evidenceRows.data?.map((item) => <ArchiveMediaList key={item.id} parentType="evidence_item" parentId={item.id} title={`Evidence attachments · ${item.source_type}`} />)}
+    </>
+  );
 }
