@@ -16,7 +16,7 @@ export default function PerspectivesPage() {
       <p className="mt-6 max-w-3xl text-lg leading-relaxed">A place to share experiences, ask meaningful questions and develop ideas about the world we share. Different perspectives belong here. Every public contribution is reviewed.</p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/archive/contributions" className="inline-flex min-h-12 items-center bg-navy px-5 text-sm text-ivory">Share a perspective</Link>
-        <Link href="/archive/contributions" className="inline-flex min-h-12 items-center border border-navy px-5 text-sm text-navy">My Contributions</Link>
+        <Link href="/archive/contributions" className="inline-flex min-h-12 items-center border border-navy px-5 text-sm text-navy">My Contributions</Link>\n        <Link href="/perspectives/proposals" className="inline-flex min-h-12 items-center border border-navy px-5 text-sm text-navy">Explore proposals</Link>
       </div>
       <Suspense fallback={<p className="mt-10 text-sm text-slate">Loading published perspectives…</p>}>
         <PublishedPerspectives />
