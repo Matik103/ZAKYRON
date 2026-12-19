@@ -9,7 +9,7 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
   "video/mp4", "video/quicktime", "video/webm",
-  "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/webm",
+  "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/webm", "audio/ogg",
   "application/pdf",
 ]);
 const PARENT_TYPES = new Set([
@@ -27,7 +27,7 @@ function extensionFor(mime: string, name: string) {
     "image/heic": "heic", "image/heif": "heif", "video/mp4": "mp4",
     "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3",
     "audio/mp4": "m4a", "audio/wav": "wav", "audio/x-wav": "wav",
-    "audio/webm": "webm", "application/pdf": "pdf",
+    "audio/webm": "webm", "audio/ogg": "ogg", "application/pdf": "pdf",
   };
   return map[mime] ?? extension ?? "bin";
 }
