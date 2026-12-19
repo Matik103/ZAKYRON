@@ -56,6 +56,20 @@ type DemographicSeries = { key: string; code: string; label: string; unit: strin
 type DemographicPayload = { country: string; provider: string; dataset: string; series: DemographicSeries[]; retrievedAt: string | null; cachedInDatabase?: boolean; stale?: boolean; note: string | null };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+let maplibreModule: Promise<[typeof import("maplibre-gl"), unknown]> | null = null;
+
+function loadMaplibre() {
+  if (!maplibreModule) {
+    maplibreModule = Promise.all([
+      import("maplibre-gl"),
+      import("maplibre-gl/dist/maplibre-gl.css"),
+    ]);
+  }
+  return maplibreModule;
+}
+
+if (typeof window !== "undefined") void loadMaplibre();
+
 const CONTINENTS = [
   { name: "Africa", center: [20, 2] as [number, number], zoom: 1.9 },
   { name: "Asia", center: [92, 31] as [number, number], zoom: 1.65 },
@@ -254,10 +268,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
 
     async function mount() {
       try {
-        const maplibreReady = Promise.all([
-          import("maplibre-gl"),
-          import("maplibre-gl/dist/maplibre-gl.css"),
-        ]);
+        const maplibreReady = loadMaplibre();
         for (let attempt = 0; attempt < 40 && container.current && (container.current.clientWidth < 2 || container.current.clientHeight < 2); attempt += 1) {
           await new Promise<void>((resolve) => { window.requestAnimationFrame(() => resolve()); });
           if (cancelled) return;
@@ -737,7 +748,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
       <div className={compact ? "mx-auto w-full max-w-[34rem]" : "grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start"}>
         <div className={compact ? "relative mx-auto aspect-square w-full" : "relative aspect-square w-full overflow-hidden rounded-sm border border-[#D5B77A]/20 bg-[#101F32] md:aspect-[16/10]"}>
           <div className="earth-halo pointer-events-none absolute inset-[4%] rounded-full" aria-hidden="true" />
-          <div className={compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}>
+          <div className={`${compact ? "zakyron-globe relative h-full w-full" : "zakyron-globe absolute inset-y-0 left-1/2 aspect-square h-full w-auto -translate-x-1/2"}${mode === "map" ? " zakyron-globe-live" : ""}`}>
             {mode !== "map" ? (
               // The poster is a captured MapLibre globe, not the stretched flat Earth image.
               // eslint-disable-next-line @next/next/no-img-element
@@ -750,9 +761,6 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 fetchPriority="high"
                 className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
               />
-            ) : null}
-            {mode === "pending" ? (
-              <p className="pointer-events-none absolute inset-x-0 bottom-4 z-[3] text-center text-[11px] text-[#F5F1E8]/70">Loading the interactive Earth.</p>
             ) : null}
             <div
               ref={container}

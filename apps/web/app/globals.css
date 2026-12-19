@@ -156,6 +156,13 @@ h3 {
   border-radius: 50%;
   clip-path: circle(50%);
   isolation: isolate;
+  background-color: #101f32;
+  background-image: url("/earth/zakyron-globe.jpg");
+  background-position: center;
+  background-size: cover;
+}
+.zakyron-globe-live {
+  background-image: none;
 }
 .zakyron-globe .maplibregl-map,
 .zakyron-globe .maplibregl-canvas-container,

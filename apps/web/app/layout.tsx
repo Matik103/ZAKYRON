@@ -29,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${plex.variable} h-full`}>
       <body className="flex min-h-full flex-col antialiased">
+        <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2">Skip to content</a>
         <SiteHeader />
         <div id="content" className="flex flex-1 flex-col">{children}</div>

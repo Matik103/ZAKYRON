@@ -158,11 +158,15 @@ describe("map lifecycle contracts", () => {
     expect(map).toContain('mode === "fallback"');
     expect(map).toContain("/earth/zakyron-globe.jpg");
     expect(map).toContain('mode !== "map"');
+    expect(map).toContain("zakyron-globe-live");
+    expect(map).toContain("loadMaplibre");
     expect(map).toContain('once("render"');
     expect(map).not.toContain("NavigationControl");
     expect(map).not.toContain("EarthGlobe");
     expect(map).not.toContain("/earth/zakyron-earth.jpg");
     expect(css).toContain("clip-path: circle(50%)");
+    expect(css).toContain('url("/earth/zakyron-globe.jpg")');
+    expect(css).toContain(".zakyron-globe-live");
     expect(css).toContain("border-radius: 0");
     expect(css).toContain(".maplibregl-ctrl-top-right");
     expect(css).not.toContain(".maplibregl-ctrl-group");
