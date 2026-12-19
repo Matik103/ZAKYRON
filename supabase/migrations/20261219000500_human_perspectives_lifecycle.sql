@@ -37,7 +37,7 @@ create index if not exists perspective_appeal_queue_idx
 
 create table if not exists public.perspective_moderation_audit (
   id uuid primary key default gen_random_uuid(),
-  target_type text not null check (target_type in ('contribution','comment','appeal')),
+  target_type text not null check (target_type in ('contribution','comment','report','appeal')),
   target_id uuid not null,
   actor_user_id uuid references auth.users(id) on delete set null,
   action text not null check (char_length(action) between 2 and 80),
