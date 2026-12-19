@@ -26,7 +26,14 @@ grant select,insert,update,delete on public.perspective_contributions to authent
 grant select on public.perspective_contributions to anon;
 create policy "Owners read own perspectives" on public.perspective_contributions for select to authenticated using(owner_user_id=(select auth.uid()));
 create policy "Public read approved perspectives" on public.perspective_contributions for select to anon,authenticated using(visibility='public' and moderation_status='published');
-create policy "Owners create private drafts" on public.perspective_contributions for insert to authenticated with check(owner_user_id=(select auth.uid()) and visibility='private' and moderation_status='draft');
+create policy "Owners create private drafts or pending submissions" on public.perspective_contributions for insert to authenticated with check(
+ owner_user_id=(select auth.uid()) and (
+  (visibility='private' and moderation_status='draft')
+  or (visibility='public' and moderation_status='pending_review'
+      and publication_notice_version='human-perspectives-publication-v1'
+      and publication_confirmed_at is not null)
+ )
+);
 create policy "Owners update unpublished perspectives" on public.perspective_contributions for update to authenticated using(owner_user_id=(select auth.uid()) and moderation_status<>'published') with check(owner_user_id=(select auth.uid()) and moderation_status in ('draft','pending_review','returned','hidden'));
 create policy "Owners delete own perspectives" on public.perspective_contributions for delete to authenticated using(owner_user_id=(select auth.uid()));
 create policy "Moderators update moderation state" on public.perspective_contributions for update to authenticated using((auth.jwt()->'app_metadata'->>'zakyron_moderator')='true') with check((auth.jwt()->'app_metadata'->>'zakyron_moderator')='true');
