@@ -210,3 +210,36 @@ grant execute on function public.unpublish_own_perspective(uuid) to authenticate
 comment on table public.perspective_contribution_revisions is 'Private snapshots of earlier contribution versions; owner and authorized moderators only.';
 comment on table public.perspective_moderation_appeals is 'Private owner appeals of returned, hidden, or removed contributions.';
 comment on table public.perspective_moderation_audit is 'Restricted, append-only record of moderation actions; does not duplicate contribution content.';
+
+
+-- Resolve appeals atomically with the audit record and any return to review.
+create or replace function public.resolve_perspective_appeal(
+  p_appeal_id uuid, p_decision text, p_reviewer_note text default null
+) returns void language plpgsql security definer set search_path=public as $$
+declare appeal_row public.perspective_moderation_appeals%rowtype;
+begin
+  if auth.uid() is null or coalesce(auth.jwt()->'app_metadata'->>'zakyron_moderator','') <> 'true' then
+    raise exception 'Moderator authorization required';
+  end if;
+  if p_decision not in ('upheld','overturned','closed') then
+    raise exception 'Invalid appeal decision';
+  end if;
+  select * into appeal_row from public.perspective_moderation_appeals
+    where id=p_appeal_id and status='pending' for update;
+  if not found then raise exception 'Pending appeal not found'; end if;
+  update public.perspective_moderation_appeals
+  set status=p_decision, reviewer_user_id=auth.uid(),
+      reviewer_note=left(nullif(btrim(p_reviewer_note),''),2000), reviewed_at=now()
+  where id=p_appeal_id;
+  if p_decision='overturned' then
+    update public.perspective_contributions
+    set moderation_status='pending_review', published_at=null
+    where id=appeal_row.contribution_id
+      and moderation_status in ('returned','hidden','removed');
+  end if;
+  insert into public.perspective_moderation_audit(target_type,target_id,actor_user_id,action,reason)
+  values ('appeal',p_appeal_id,auth.uid(),p_decision,left(nullif(btrim(p_reviewer_note),''),2000));
+end;
+$$;
+revoke all on function public.resolve_perspective_appeal(uuid,text,text) from public, anon;
+grant execute on function public.resolve_perspective_appeal(uuid,text,text) to authenticated;
