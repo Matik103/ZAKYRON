@@ -34,7 +34,16 @@ create policy "Owners create private drafts or pending submissions" on public.pe
       and publication_confirmed_at is not null)
  )
 );
-create policy "Owners update unpublished perspectives" on public.perspective_contributions for update to authenticated using(owner_user_id=(select auth.uid()) and moderation_status<>'published') with check(owner_user_id=(select auth.uid()) and moderation_status in ('draft','pending_review','returned','hidden'));
+create policy "Owners update unpublished perspectives" on public.perspective_contributions for update to authenticated using(owner_user_id=(select auth.uid()) and moderation_status<>'published') with check(
+ owner_user_id=(select auth.uid())
+ and moderation_status in ('draft','pending_review','returned','hidden')
+ and (
+  (visibility='private' and moderation_status in ('draft','returned','hidden'))
+  or (visibility='public' and moderation_status in ('pending_review','returned','hidden')
+      and publication_notice_version='human-perspectives-publication-v1'
+      and publication_confirmed_at is not null)
+ )
+);
 create policy "Owners delete own perspectives" on public.perspective_contributions for delete to authenticated using(owner_user_id=(select auth.uid()));
 create policy "Moderators update moderation state" on public.perspective_contributions for update to authenticated using((auth.jwt()->'app_metadata'->>'zakyron_moderator')='true') with check((auth.jwt()->'app_metadata'->>'zakyron_moderator')='true');
 create or replace function public.set_perspective_updated_at() returns trigger language plpgsql as $$ begin new.updated_at=now(); return new; end; $$;
