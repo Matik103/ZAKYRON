@@ -1,0 +1,11 @@
+import {redirect} from "next/navigation";
+import {moderatePerspective} from "@/lib/perspectives/actions";
+import {createSupabaseServerClient,currentUser} from "@/lib/supabase/server";
+export const metadata={title:"Human Perspectives moderation"};
+export default async function ModerationPage(){
+ const user=await currentUser(); if(user?.app_metadata?.zakyron_moderator!==true)redirect("/perspectives");
+ const supabase=await createSupabaseServerClient(); if(!supabase)return <main className="mx-auto max-w-4xl px-6 py-16">Moderation unavailable.</main>;
+ const {data}=await supabase.from("perspective_contributions").select("id,contribution_type,title,body,topic,public_display_name").eq("visibility","public").eq("moderation_status","pending_review").order("created_at",{ascending:true});
+ return <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16"><p className="text-sm tracking-[0.14em] text-gold-deep">Restricted workspace</p><h1 className="mt-3 text-4xl text-navy">Human Perspectives moderation</h1><p className="mt-4 max-w-2xl text-sm leading-relaxed">Access requires the out-of-band <code>app_metadata.zakyron_moderator</code> claim. This application does not provide role assignment.</p>
+ {data?.length?<div className="mt-8 space-y-5">{data.map(x=><article key={x.id} className="border border-line bg-white p-6"><p className="text-xs uppercase tracking-wider text-gold-deep">{x.contribution_type} · {x.topic}</p><h2 className="mt-2 text-xl text-navy">{x.title}</h2><p className="mt-2 text-xs text-slate">Proposed attribution: {x.public_display_name||"A ZAKYRON contributor"}</p><p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{x.body}</p><div className="mt-6 flex flex-wrap gap-2">{["published","returned","hidden","removed"].map(decision=><form key={decision} action={moderatePerspective}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="decision" value={decision}/><button type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">{decision==="published"?"Approve and publish":decision}</button></form>)}</div></article>)}</div>:<p className="mt-8 border border-line p-6 text-sm text-slate">No contributions are waiting for review.</p>}</main>;
+}
