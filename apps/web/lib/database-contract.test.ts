@@ -90,6 +90,10 @@ describe("ZAKYRON database security contract", () => {
     expect(mediaAttachments).toContain("parent_type = 'death_report'");
     expect(mediaAttachments).toContain("parent_type = 'perspective_contribution'");
     expect(mediaAttachments).toContain("parent_type = 'correction_request'");
+    expect(mediaAttachments).toContain("create policy \"Atlas reviewers read submitted evidence media metadata\"");
+    expect(mediaAttachments).toContain("create policy \"Perspective moderators read submitted media metadata\"");
+    expect(mediaAttachments).toContain("create policy \"Archive reviewers read submitted media\"");
+    expect(mediaAttachments).toContain("create policy \"Moderators read public perspective submissions\"");
     expect(mediaAttachments).toContain("revoke all on public.archive_media_attachments from public, anon, authenticated");
     expect(mediaAttachments).toContain("grant select, insert, delete on public.archive_media_attachments to authenticated");
     expect(mediaAttachments).toContain("returns uuid");
