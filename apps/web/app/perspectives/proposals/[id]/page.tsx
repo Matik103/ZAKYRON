@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 import { PerspectiveDiscussion } from "@/components/perspective-discussion";
-import { transitionOwnProposal } from "@/lib/perspectives/proposal-actions";
 
 export const metadata: Metadata = { title: "Proposal" };
 
@@ -80,15 +79,7 @@ async function ProposalContent({ params, searchParams }: {
         <ProposalSection title="Feedback requested" value={proposal.feedback_requested}/>
       </section>
       {isOwner ? (
-        <section className="mt-12 border border-line p-5">
-          <h2 className="text-lg text-navy">Update proposal stage</h2>
-          <p className="mt-2 text-sm text-slate">Choose the stage that best describes where your work is. This is a self-reported status, not an assessment by ZAKYRON.</p>
-          <form action={transitionOwnProposal} className="mt-4 flex flex-wrap items-end gap-3">
-            <input type="hidden" name="proposalId" value={id}/>
-            <label className="min-w-48 flex-1 text-sm text-navy">Stage<select name="status" defaultValue={proposal.lifecycle_status} className="mt-2 min-h-11 w-full border border-line bg-white px-3">{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <button type="submit" className="min-h-11 bg-navy px-5 text-sm text-ivory">Save stage</button>
-          </form>
-        </section>
+        <p className="mt-10 text-sm"><Link href={"/archive/contributions/proposal/" + id} className="text-navy underline">Manage this proposal</Link></p>
       ) : null}
       <p className="mt-12 border-t border-line pt-6 text-sm text-slate">Discussion is available below. Please challenge ideas with care and respect the people participating.</p>
       <PerspectiveDiscussion perspectiveId={id}/>

@@ -12,6 +12,9 @@ const proposals = readFileSync(join(root, "../../supabase/migrations/20261219000
 const proposalActions = readFileSync(join(root, "lib/perspectives/proposal-actions.ts"), "utf8");
 const proposalDirectory = readFileSync(join(root, "app/perspectives/proposals/page.tsx"), "utf8");
 const proposalDetail = readFileSync(join(root, "app/perspectives/proposals/[id]/page.tsx"), "utf8");
+const proposalManage = readFileSync(join(root, "app/archive/contributions/proposal/[id]/page.tsx"), "utf8");
+const proposalEditor = readFileSync(join(root, "components/proposal-editor.tsx"), "utf8");
+const proposalCollections = readFileSync(join(root, "app/perspectives/moderation/collections/page.tsx"), "utf8");
 const proposalRlsTest = readFileSync(join(root, "../../supabase/tests/human_perspectives_proposals_rls.sql"), "utf8");
 const lifecycleActions = readFileSync(join(root, "lib/perspectives/lifecycle-actions.ts"), "utf8");
 const editPage = readFileSync(join(root, "app/archive/contributions/[id]/edit/page.tsx"), "utf8");
@@ -142,9 +145,27 @@ describe("Human Perspectives security contract", () => {
     expect(proposals).toContain("Editor authorization required");
     expect(proposals).toContain("revoke all on public.perspective_thematic_collections from public, anon, authenticated");
     expect(proposalActions).toContain('supabase.rpc("transition_own_perspective_proposal"');
+    expect(proposalActions).toContain('supabase.rpc("update_own_perspective_proposal"');
+    expect(proposalActions).toContain('supabase.rpc("submit_own_perspective_proposal"');
+    expect(proposalActions).toContain('supabase.rpc("moderate_perspective_proposal_lifecycle"');
+    expect(proposalActions).toContain('supabase.rpc("save_perspective_thematic_collection"');
+    expect(proposalActions).toContain("zakyron_editor");
+    expect(proposalEditor).toContain("Saving an edit will immediately remove the current version from public view");
+    expect(proposalManage).toContain("Submit for public review");
+    expect(proposalCollections).toContain("zakyron_editor");
+    expect(moderation).toContain("moderateProposalLifecycle");
+    expect(proposals).toContain("submit_own_perspective_proposal");
+    expect(proposals).toContain("Collections may include only published public proposals");
+    expect(proposals).toContain("Lifecycle transition from % to % is not permitted for proposal owners");
+    expect(proposals).toContain("A collection can be published only when every item is an approved public proposal");
+    expect(proposalRlsTest).toContain("FAIL invalid lifecycle edge discussing -> exploring was accepted");
+    expect(proposals).toContain("Use the proposal editor for structured proposals");
     expect(proposalRlsTest).toContain("FAIL ordinary user created a collection");
     expect(proposalRlsTest).toContain("FAIL public proposal edit did not return to review");
     expect(proposalRlsTest).toContain("FAIL user_metadata moderated a proposal lifecycle");
+    expect(proposalRlsTest).toContain("FAIL owner inserted an audit record directly");
+    expect(proposalRlsTest).toContain("FAIL editor added a private proposal to a collection");
+    expect(proposalRlsTest).toContain("FAIL newly submitted proposal appeared publicly before approval");
   });
 
 });

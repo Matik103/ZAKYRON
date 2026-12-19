@@ -32,10 +32,11 @@ async function EditContributionContent({ params }: { params: Promise<{ id: strin
   if (!supabase) return <p className="mt-8 text-sm text-slate">Contribution service unavailable.</p>;
   const { data, error } = await supabase
     .from("perspective_contributions")
-    .select("id,title,body,topic,visibility,moderation_status")
+    .select("id,contribution_type,title,body,topic,visibility,moderation_status")
     .eq("id", id)
     .maybeSingle();
   if (error || !data) notFound();
+  if (data.contribution_type === "proposal") redirect("/archive/contributions/proposal/" + id);
 
   const restricted = data.moderation_status === "hidden" || data.moderation_status === "removed";
   return (

@@ -48,8 +48,8 @@ async function ContributionsSession() {
             {data.map((item) => (
               <li key={item.id} className="py-4">
                 <p className="text-xs uppercase tracking-wider text-gold-deep">{item.contribution_type} · {item.topic}</p>
-                <h3 className="mt-1 text-lg text-navy"><Link href={`/archive/contributions/${item.id}/edit`} className="underline decoration-gold underline-offset-4">{item.title}</Link></h3>
-                <p className="mt-2"><Link href={`/archive/contributions/${item.id}/edit`} className="text-xs text-navy underline">Manage contribution</Link></p>
+                <h3 className="mt-1 text-lg text-navy"><Link href={item.contribution_type === "proposal" ? `/archive/contributions/proposal/${item.id}` : `/archive/contributions/${item.id}/edit`} className="underline decoration-gold underline-offset-4">{item.title}</Link></h3>
+                <p className="mt-2"><Link href={item.contribution_type === "proposal" ? `/archive/contributions/proposal/${item.id}` : `/archive/contributions/${item.id}/edit`} className="text-xs text-navy underline">{item.contribution_type === "proposal" ? "Manage proposal" : "Manage contribution"}</Link></p>
                 <p className="mt-1 text-xs text-slate">{item.visibility === "private" ? "Only me" : "Public submission"} · {item.moderation_status.replace("_", " ")}</p>
               </li>
             ))}

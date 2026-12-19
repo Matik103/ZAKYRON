@@ -609,9 +609,12 @@ begin
   end if;
   if not exists (
     select 1 from public.perspective_contributions
-    where id = p_contribution_id and contribution_type = 'proposal'
+    where id = p_contribution_id
+      and contribution_type = 'proposal'
+      and visibility = 'public'
+      and moderation_status = 'published'
   ) then
-    raise exception 'Collections may include only proposal contributions';
+    raise exception 'Collections may include only published public proposals';
   end if;
   if exists (
     select 1 from public.perspective_thematic_collections c
@@ -659,6 +662,101 @@ end;
 $$;
 revoke all on function public.remove_perspective_thematic_collection_item(uuid, uuid) from public, anon;
 grant execute on function public.remove_perspective_thematic_collection_item(uuid, uuid) to authenticated;
+
+create or replace function public.submit_own_perspective_proposal(
+  p_contribution_id uuid,
+  p_public_display_name text,
+  p_confirm_public boolean
+) returns void
+language plpgsql
+security definer
+set search_path=public
+as $$
+declare
+  current_row public.perspective_contributions%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+  if coalesce(p_confirm_public, false) is not true then
+    raise exception 'Public proposals require explicit publication confirmation';
+  end if;
+
+  select * into current_row
+  from public.perspective_contributions
+  where id = p_contribution_id
+    and owner_user_id = auth.uid()
+    and contribution_type = 'proposal'
+  for update;
+  if not found then
+    raise exception 'Proposal not found';
+  end if;
+  if current_row.visibility <> 'private'
+     or current_row.moderation_status not in ('draft', 'returned') then
+    raise exception 'Only a private proposal draft can be submitted for review';
+  end if;
+
+  update public.perspective_contributions
+  set visibility = 'public',
+      moderation_status = 'pending_review',
+      public_display_name = coalesce(nullif(btrim(coalesce(p_public_display_name, '')), ''), 'A ZAKYRON contributor'),
+      publication_notice_version = 'human-perspectives-publication-v1',
+      publication_confirmed_at = now(),
+      published_at = null
+  where id = p_contribution_id;
+
+  perform public.record_perspective_proposal_audit(
+    'proposal', p_contribution_id, 'submit-public', 'owner confirmed publication notice'
+  );
+end;
+$$;
+revoke all on function public.submit_own_perspective_proposal(uuid, text, boolean) from public, anon;
+grant execute on function public.submit_own_perspective_proposal(uuid, text, boolean) to authenticated;
+
+create or replace function public.edit_own_perspective(
+  p_contribution_id uuid, p_title text, p_body text, p_topic text
+) returns text language plpgsql security definer set search_path=public as $$
+declare
+  current_row public.perspective_contributions%rowtype;
+  next_version integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into current_row from public.perspective_contributions
+    where id=p_contribution_id and owner_user_id=auth.uid() for update;
+  if not found then raise exception 'Contribution not found'; end if;
+  if current_row.contribution_type = 'proposal' then
+    raise exception 'Use the proposal editor for structured proposals';
+  end if;
+  if current_row.moderation_status in ('hidden','removed') then
+    raise exception 'This contribution cannot be edited while restricted; submit an appeal';
+  end if;
+  if p_title is null or char_length(btrim(p_title)) not between 3 and 180
+     or p_body is null or char_length(btrim(p_body)) not between 20 and 20000 then
+    raise exception 'Title or contribution text is outside the allowed length';
+  end if;
+  if p_topic is null or p_topic not in ('Human dignity and rights','Society and governance','Education and learning','Health and wellbeing','Work and economic life','Family and relationships','Culture and identity','Science and technology','Environment and future generations','Philosophy and meaning','Peace and conflict','Community and belonging') then
+    raise exception 'Choose a valid topic';
+  end if;
+  select coalesce(max(version_number),0)+1 into next_version
+    from public.perspective_contribution_revisions where contribution_id=p_contribution_id;
+  insert into public.perspective_contribution_revisions(
+    contribution_id,owner_user_id,version_number,title,body,topic,visibility,moderation_status
+  ) values (
+    current_row.id,current_row.owner_user_id,next_version,current_row.title,current_row.body,
+    current_row.topic,current_row.visibility,current_row.moderation_status
+  );
+  update public.perspective_contributions
+  set title=btrim(p_title), body=btrim(p_body), topic=p_topic,
+      moderation_status=case
+        when current_row.visibility='public' then 'pending_review'
+        else 'draft'
+      end,
+      published_at=null
+  where id=p_contribution_id;
+  return case when current_row.visibility='public'
+    then 'updated_pending_review' else 'updated_private' end;
+end;
+$$;
 
 comment on table public.perspective_proposal_details is 'Structured proposal fields for a contribution; public only when the parent proposal is published.';
 comment on table public.perspective_thematic_collections is 'Human-curated proposal collections; editorial selections, not rankings.';

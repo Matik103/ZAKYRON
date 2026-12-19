@@ -1,86 +1,150 @@
 # Human Perspectives — Phase 4: proposals and collective understanding
 
 **Branch:** `feature/human-perspectives-proposals`
+**PR:** `#11` (keep draft until production migration review and explicit approval)
 **Base:** `feature/human-perspectives-lifecycle` at `a7ad8c988c064ece496ee6e5fc6594451f0bee07`
-**Status:** Application work in progress; database migration is delegated to Cursor and must be reviewed before use.
+**Status:** Application and database implementation complete for local/disposable verification. Production migration `20261219000600_human_perspectives_proposals.sql` has not been applied.
 
 ## Product objective
 
 Move from individual perspectives to structured, contributor-owned proposals that people can understand, discuss, and develop over time. This is not a voting or popularity system. ZAKYRON does not certify a proposal, claim consensus, or imply institutional endorsement.
 
-## Scope
+## Implemented functionality
 
-1. Structured proposal content: problem/opportunity, proposed approach, intended beneficiaries, trade-offs/risks, optional evidence/references, and the feedback requested.
-2. Explicit proposal lifecycle: exploring, discussing, researching, testing, concluded, archived. Only the author or a trusted moderator may perform the permitted transitions; every transition is auditable.
-3. Public proposal directory that shows only public, published contributions and their structured details.
-4. Curated thematic collections assembled by authorized editors/moderators. Collections are editorial selections, not rankings.
-5. Related proposals are discovered only through shared controlled topics and human-curated collections. No opaque recommendation, consensus, truth, impact, or popularity score.
-6. Clear contributor-submitted and non-endorsement notices.
+### Database
 
-## Application/database contract for Cursor
+Migration: `supabase/migrations/20261219000600_human_perspectives_proposals.sql`
 
-Keep `perspective_contributions` as the canonical owner, visibility, and moderation record. Do not create a parallel public proposal identity.
+- `perspective_proposal_details` stores structured proposal fields and lifecycle status against the canonical `perspective_contributions` row.
+- `perspective_thematic_collections` and `perspective_thematic_collection_items` store editor-curated collections.
+- RPCs:
+  - `create_own_perspective_proposal` — private by default; public creation requires explicit confirmation and enters `pending_review`.
+  - `submit_own_perspective_proposal` — owner-only public submission of a private draft; confirmation required.
+  - `update_own_perspective_proposal` — owner-only structured edit; public edits return to `pending_review`.
+  - `transition_own_perspective_proposal` — owner lifecycle changes limited to the permitted transition graph.
+  - `moderate_perspective_proposal_lifecycle` — trusted moderator/editor lifecycle changes with audit.
+  - `save_perspective_thematic_collection`, `add_perspective_thematic_collection_item`, `remove_perspective_thematic_collection_item`.
+- `edit_own_perspective` rejects structured proposals and requires the proposal editor.
+- Collection items may include only published public proposals.
 
-### Suggested tables
+### Application
 
-- `perspective_proposal_details`: one row per proposal contribution; `contribution_id` primary key/FK, `problem`, `proposed_approach`, `intended_beneficiaries`, `tradeoffs_and_risks`, `evidence_references` (text), `feedback_requested`, `lifecycle_status`, `created_at`, `updated_at`.
-- `perspective_thematic_collections`: curated collection metadata; opaque UUID, unique safe slug, title, description, topic, published flag, display order, creator, timestamps.
-- `perspective_thematic_collection_items`: collection/contribution join, display order, creator, created_at; unique pair.
+- Proposal composer at `/archive/contributions/proposal`. New proposals default to private.
+- Owner manage page at `/archive/contributions/proposal/[id]` for view, structured edit, lifecycle, public submission, unpublish, and appeal.
+- Explicit public submission requires the publication confirmation checkbox.
+- Editing a public proposal returns it to human review and removes it from public pages and published collections.
+- Public directory `/perspectives/proposals` and detail `/perspectives/proposals/[id]` show only public published proposals.
+- Moderator workspace `/perspectives/moderation` includes proposal publication review and lifecycle controls.
+- Collection workspace `/perspectives/moderation/collections` is limited to trusted `app_metadata.zakyron_moderator` or `zakyron_editor` claims. Role assignment is not available in the app.
+- Server actions authorize moderator and collection writes before calling the database RPCs. RLS remains the final boundary.
 
-### Security requirements
+## Verified security guarantees
 
-- RLS enabled on all new tables; revoke broad grants first.
-- Public reads may return proposal details only when the parent contribution is `visibility='public'` and `moderation_status='published'`, and only when its collection is published.
-- Owners may read/edit only their own proposal details. Do not trust client-supplied owner IDs, lifecycle state, reviewer IDs, publication state, or collection editor role.
-- Collection writes are restricted to a trusted out-of-band editor/moderator claim; never expose role assignment in the app.
-- Proposal lifecycle transitions go through security-definer RPCs with fixed `search_path`, explicit authorization, allowed transition graph, and audit records. No direct client updates to lifecycle state.
-- Public content edits continue to trigger the existing human re-review lifecycle.
-- No automatic publication, automated consensus, automated truth/impact assessment, or AI-only consequential moderation.
-- Keep evidence/reference content plain text in this phase; no uploads or arbitrary embeds.
-- Do not define legal retention periods or claim research consent from public proposal publication.
+Verified on a disposable PostgreSQL 17 harness and on isolated local Supabase project `ZAKYRONP4`. Production data was not used.
 
-### RPC contract
+- Anonymous users cannot read private, pending, or otherwise unpublished proposal details or contributions.
+- Anonymous users cannot create proposals.
+- Authenticated owners can read and manage only their own proposals.
+- A second authenticated user cannot read, edit, submit, or transition another owner's proposal.
+- `user_metadata` moderator/editor flags cannot moderate lifecycle or create collections.
+- Ordinary authenticated users cannot create collections.
+- Direct lifecycle updates are rejected.
+- Invalid lifecycle values such as `published`, `ranked`, and `Exploring` are rejected.
+- Owner lifecycle edges outside the permitted graph, including `discussing` → `exploring`, are rejected.
+- Publishing a collection is rejected if any current item is not an approved public proposal.
+- Audit rows cannot be inserted by clients. The internal proposal audit writer and ordinary `record_perspective_audit` calls are rejected for unauthorized users.
+- Private and pending proposals cannot be added to collections.
+- Unpublished collections and their items are hidden from anonymous readers.
+- Public proposal edits return the contribution to `pending_review`, clear publication, and remove the proposal from public details and published collection items.
+- Confirmed public submission enters review and stays hidden from anonymous readers until approval.
 
-- `create_own_perspective_proposal(p_title, p_topic, p_public_display_name, p_problem, p_proposed_approach, p_intended_beneficiaries, p_tradeoffs_and_risks, p_evidence_references, p_feedback_requested, p_visibility, p_confirm_public)` — authenticated owner only; creates the base contribution and structured details atomically; private by default; public submissions enter `pending_review` and require the existing publication notice confirmation.
-- `update_own_perspective_proposal(p_contribution_id, ...)` — owner only; validates fields, stores a private revision or proposal snapshot, and sends public edits back to `pending_review`.
-- `transition_own_perspective_proposal(p_contribution_id, p_next_status)` — owner-only transitions limited to safe author transitions, never moderation or publication.
-- `moderate_perspective_proposal_lifecycle(p_contribution_id, p_next_status, p_reason)` — trusted moderator/editor only; records audit metadata.
-- Curated collection writes should use restricted moderator RPCs or a server-only path. No direct authenticated table write grants.
+## Application journeys verified in the browser
 
-Cursor must inspect existing schema and migrations before finalizing names/signatures. If an existing table/function already covers a need, reuse it rather than duplicating it. Add tests for RLS, grants, transition graph, owner isolation, collection authorization, and public visibility.
+Local Next.js at `http://127.0.0.1:3470` against disposable local Supabase `ZAKYRONP4`. Accounts existed only on that local stack.
 
-## UX
+- Unauthenticated `/archive/contributions/proposal` redirected to `/account/sign-in?next=/archive/contributions/proposal`.
+- Unauthenticated `/archive/record` redirected to sign-in with `next`.
+- Invalid sign-in showed the generic error `Those details could not be used. Check them and try again.`
+- `/account/sign-in?error=expired` and `?error=unavailable` rendered the corresponding notices.
+- Account A created a private proposal, edited it, changed lifecycle, and submitted it only after confirmation. Submit without confirmation showed the confirm-public error.
+- After the owner lifecycle graph was applied, Account A's manage page offered only permitted next stages. A permitted researching → testing change persisted.
+- Private and pending proposals did not appear on the public directory or public detail page.
+- Account B received not-found for Account A's proposal manage page, saw an empty My Contributions list, and was redirected from moderation and collections to `/perspectives`.
+- The trusted moderator account approved the pending proposal. After approval, the proposal appeared on `/perspectives/proposals` and its public detail page.
+- The moderator changed lifecycle from discussing to researching through the moderation UI.
+- The moderator created and published collection `water-stewardship` and added the published proposal. The public collection filter showed only that eligible published proposal.
+- Account A then edited the published proposal. The manage page showed pending review, and the proposal disappeared from the public directory, public detail page, and published collection filter.
 
-- Add a dedicated proposal composer linked from My Contributions and Human Perspectives.
-- Explain that public proposals are contributor-submitted and reviewed before publication.
-- Make every structured field optional except problem and proposed approach; provide helpful prompts, not policy claims.
-- Public directory: recent proposals, lifecycle label, topic, contributor display name, and curated collections. No vote count, likes, ranking, or impact score.
-- Detail page: structured sections, status explanation, discussion link, and clear non-endorsement notice.
-- Empty/error/loading states must be explicit. Private and pending proposals never appear in public pages or collection queries.
+## Tests actually executed
+
+Commands were run from `/Users/ematik/Desktop/ZAKYRON` unless noted.
+
+1. Disposable PostgreSQL migration harness
+   - Started throwaway `pgvector/pgvector:pg17`.
+   - Applied perspectives migrations `20261219000100` through `20261219000600`.
+   - Ran `supabase/tests/human_perspectives_proposals_rls.sql`.
+   - Result: `PSQL_EXIT:0`. The harness container was removed afterwards.
+
+2. Local disposable Supabase RLS
+   - `psql` against `supabase_db_ZAKYRONP4` with `supabase/tests/human_perspectives_proposals_rls.sql`.
+   - Result: `LOCAL_RLS_EXIT:0`.
+
+3. `npm run lint --prefix apps/web`
+   - Result: exit 0.
+
+4. `apps/web/node_modules/.bin/tsc --noEmit -p apps/web/tsconfig.json`
+   - Result: exit 0.
+
+5. `npm test --prefix apps/web`
+   - Result: 10 files, 67 tests, all passed.
+
+6. `npm run build --prefix apps/web`
+   - Result: exit 0. Phase 4 routes included `/archive/contributions/proposal/[id]`, `/perspectives/moderation/collections`, `/perspectives/proposals`, and `/perspectives/proposals/[id]`.
+
+7. Browser journeys listed above against the local app and local Supabase.
+
+There is no separate Playwright suite in this repository. Browser verification was executed directly against the local authenticated app.
+
+## Deferred functionality and limitations
+
+These items remain out of Phase 4:
+
+- Research integration and a research-consent ledger.
+- AI translation or classification.
+- Attachments and external embeds.
+- Proposal voting, popularity ranking, public consensus statements, impact claims, and institutional endorsement.
+- In-app assignment of moderator or editor roles. Claims remain out-of-band `app_metadata`.
+- Automatic publication.
+
+Known limitations of this release:
+
+- The public header still shows **Sign in** even when a session exists. Session authorization itself was verified on the protected pages.
+- Local development can log Next.js `Date.now()` prerender warnings on some Perspectives and Archive routes. Production build completed successfully.
+- Next.js served the not-found page for unpublished proposal URLs. In local development that response was observed as HTTP 200 with no proposal content.
+- Collection editing currently adds only currently published proposals. If a collected proposal later returns to review, it disappears from the public collection until it is published again.
+- Phase 4 is not live on production until the reviewed migration is applied and a production deployment is approved.
+
+## Remaining production migration requirements
+
+Do not apply `20261219000600_human_perspectives_proposals.sql` to production without explicit approval.
+
+Before any production migration:
+
+1. Confirm the linked project is ZAKYRON (`knkxdzaglerpytxafmjv`).
+2. Inspect remote migration history and schema drift.
+3. Take and verify a database backup.
+4. Review this migration and the RLS results.
+5. Apply the migration only after approval.
+6. Keep PR `#11` in draft until that review is complete.
+7. Do not merge, promote a production deployment, modify production data, or begin Phase 5 without explicit approval.
 
 ## Validation gates
 
-1. Cursor applies the migration to a disposable Supabase project first and reports exact commands/results.
-2. RLS tests cover anonymous, owner, another authenticated user, and moderator/editor.
-3. Verify private proposal and pending public proposal are absent from anonymous queries and collections.
-4. Verify public edits return to pending review and invalidate public pages.
-5. Verify lifecycle transitions reject invalid and forged transitions.
-6. Verify collections cannot be edited by ordinary users.
-7. Run lint, typecheck, unit tests, production build, and signed-in E2E.
-8. Do not apply the migration to production or promote a production deployment until review, backup, and approval.
-
-## Engineering hand-back status
-
-The Phase 4 database migration and proposal read/create/stage-update UI are implemented on the feature branch. The following items remain release gates:
-
-- Run the updated SQL/RLS harness after the lifecycle transition graph and collection publication guards are applied.
-- Run lint, typecheck, unit tests, and production build against the final branch tip.
-- Complete browser E2E with a proposal owner, a second authenticated account, and a trusted moderator/editor.
-- Wire proposal editing, moderator lifecycle controls, and collection management into the application, or explicitly defer them from the Phase 4 release scope.
-- Review the final migration and take a production backup before any production application. Do not apply this migration to production as part of the current PR.
-
-The owner lifecycle graph now rejects invalid edges. Published collections may contain only public, published proposal contributions; publishing an existing collection also validates its current items. These guarantees must be confirmed by the disposable database harness before Phase 4 is marked complete.
-
-## Explicitly deferred
-
-Research integration and research-consent ledger, AI translation/classification, attachments, external embeds, proposal voting, popularity ranking, public consensus statements, impact claims, and institutional endorsement.
+1. Disposable database migration and RLS: complete.
+2. Anonymous, owner, second user, and moderator/editor coverage: complete.
+3. Private and pending proposals absent from anonymous queries and collections: complete.
+4. Public edits return to pending review and leave public pages: complete.
+5. Invalid and forged lifecycle transitions rejected: complete.
+6. Ordinary users cannot edit collections: complete.
+7. Lint, typecheck, unit tests, production build, and signed-in browser journeys: complete.
+8. Production migration and production promotion: not started; waiting for review, backup, and approval.
