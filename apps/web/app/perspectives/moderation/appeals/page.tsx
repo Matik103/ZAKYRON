@@ -1,26 +1,37 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { resolvePerspectiveAppeal } from "@/lib/perspectives/lifecycle-actions";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
 export const metadata = { title: "Human Perspectives appeals" };
 
-export default async function AppealsModerationPage() {
-  const user = await currentUser();
-  if (user?.app_metadata?.zakyron_moderator !== true) redirect("/perspectives");
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return <main className="mx-auto max-w-4xl px-6 py-16"><p>Appeals are unavailable.</p></main>;
-  const { data, error } = await supabase
-    .from("perspective_moderation_appeals")
-    .select("id,contribution_id,reason,created_at,status")
-    .eq("status", "pending")
-    .order("created_at", { ascending: true });
+export default function AppealsModerationPage() {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
       <Link href="/perspectives/moderation" className="text-sm text-navy underline">← Moderation workspace</Link>
       <p className="mt-8 text-xs uppercase tracking-wider text-gold-deep">Restricted workspace</p>
       <h1 className="mt-3 text-3xl text-navy">Moderation appeals</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate">Appeals are reviewed separately from the original moderation decision where staffing permits. Overturning an appeal returns the contribution to pending review; it does not publish it automatically.</p>
+      <Suspense fallback={<p className="mt-8 text-sm text-slate">Loading appeal queue…</p>}>
+        <AppealsQueue />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AppealsQueue() {
+  const user = await currentUser();
+  if (user?.app_metadata?.zakyron_moderator !== true) redirect("/perspectives");
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return <p className="mt-8">Appeals are unavailable.</p>;
+  const { data, error } = await supabase
+    .from("perspective_moderation_appeals")
+    .select("id,contribution_id,reason,created_at,status")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  return (
+    <>
       {error ? <p role="alert" className="mt-8 border border-line p-4 text-sm">The appeal queue could not be loaded.</p> : null}
       {!error && !data?.length ? <p className="mt-8 text-sm text-slate">No pending appeals.</p> : null}
       <div className="mt-8 space-y-5">
@@ -42,6 +53,6 @@ export default async function AppealsModerationPage() {
           </article>
         ))}
       </div>
-    </main>
+    </>
   );
 }

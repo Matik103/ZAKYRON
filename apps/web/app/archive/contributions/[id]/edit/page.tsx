@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { editPerspective, unpublishPerspective, appealPerspectiveModeration } from "@/lib/perspectives/lifecycle-actions";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
@@ -12,12 +13,23 @@ const topics = [
 
 export const metadata = { title: "Edit contribution" };
 
-export default async function EditContributionPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditContributionPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+      <Link href="/archive/contributions" className="text-sm text-navy underline">← My Contributions</Link>
+      <Suspense fallback={<p className="mt-8 text-sm text-slate">Loading contribution…</p>}>
+        <EditContributionContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function EditContributionContent({ params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/account/sign-in?next=/archive/contributions");
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return <main className="mx-auto max-w-3xl px-6 py-16"><p>Contribution service unavailable.</p></main>;
+  if (!supabase) return <p className="mt-8 text-sm text-slate">Contribution service unavailable.</p>;
   const { data, error } = await supabase
     .from("perspective_contributions")
     .select("id,title,body,topic,visibility,moderation_status")
@@ -27,8 +39,7 @@ export default async function EditContributionPage({ params }: { params: Promise
 
   const restricted = data.moderation_status === "hidden" || data.moderation_status === "removed";
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-      <Link href="/archive/contributions" className="text-sm text-navy underline">← My Contributions</Link>
+    <>
       <p className="mt-8 text-xs uppercase tracking-wider text-gold-deep">Contribution · {data.visibility} · {data.moderation_status.replaceAll("_", " ")}</p>
       <h1 className="mt-3 text-3xl text-navy">Manage contribution</h1>
       {restricted ? (
@@ -69,6 +80,6 @@ export default async function EditContributionPage({ params }: { params: Promise
           <button className="mt-3 min-h-10 border border-line px-4 text-sm text-navy">Unpublish and make private</button>
         </form>
       ) : null}
-    </main>
+    </>
   );
 }
