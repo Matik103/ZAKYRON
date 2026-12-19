@@ -39,7 +39,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
               <p className="mt-2 text-xs text-slate">{event.eventType === "death_report" ? "Reported · Under review · Private" : "Self-confirmed · Private"}</p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-navy">Edit this event</summary>
-                <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} />
+                <EventFields action={save} pending={pending} event={event} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} submissionMessage={message} />
               </details>
               <EvidenceFields eventId={event.id} />
               <form action={deleteEvent} className="mt-3 flex flex-wrap items-center gap-3">
@@ -52,7 +52,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
         </ul>
       )}
       <h2 className="mt-10 text-2xl text-navy">Add an event</h2>
-      <EventFields action={save} pending={pending} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} />
+      <EventFields action={save} pending={pending} allowDeathReports={allowDeathReports} enableCoordinates={enableCoordinates} submissionMessage={message} />
       {message ? <p role="status" className="mt-4 text-sm leading-relaxed">{message}</p> : null}
     </section>
   );
@@ -64,12 +64,14 @@ function EventFields({
   event,
   allowDeathReports,
   enableCoordinates,
+  submissionMessage,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   pending: boolean;
   event?: TimelineEvent;
   allowDeathReports: boolean;
   enableCoordinates: boolean;
+  submissionMessage: string;
 }) {
   return (
     <form action={action} className="mt-4 space-y-4">
@@ -101,7 +103,7 @@ function EventFields({
         locationPrecision={event?.locationPrecision ?? "city"}
         enableCoordinates={enableCoordinates}
       />
-      <MediaAttachmentField parentType="life_event" title="Add photos, video or audio to this event" />
+      <MediaAttachmentField parentType="life_event" title="Add photos, video or audio to this event" formPending={pending} submissionMessage={submissionMessage} />
       <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : event ? "Save event" : "Add event"}</button>
     </form>
   );
@@ -129,7 +131,7 @@ function EvidenceFields({ eventId }: { eventId: string }) {
         <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
-        <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." />
+        <MediaAttachmentField parentType="evidence_item" title="Attach supporting evidence" help="Add a scan, photograph, audio or video source for this event. Files stay private until reviewed." formPending={pending} submissionMessage={message} />
         <button type="submit" disabled={pending} className="min-h-11 border border-navy px-4 text-sm text-navy disabled:opacity-60">{pending ? "Submitting…" : "Submit source"}</button>
         {message ? <p role="status" className="text-xs text-slate">{message}</p> : null}
       </form>
