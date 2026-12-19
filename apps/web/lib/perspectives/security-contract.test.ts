@@ -7,6 +7,10 @@ const phase1 = readFileSync(join(root, "../../supabase/migrations/20261219000100
 const phase2 = readFileSync(join(root, "../../supabase/migrations/20261219000200_human_perspectives_discussions.sql"), "utf8");
 const hardening = readFileSync(join(root, "../../supabase/migrations/20261219000300_human_perspectives_hardening.sql"), "utf8");
 const runtime = readFileSync(join(root, "../../supabase/migrations/20261219000400_human_perspectives_policy_runtime.sql"), "utf8");
+const lifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000500_human_perspectives_lifecycle.sql"), "utf8");
+const lifecycleActions = readFileSync(join(root, "lib/perspectives/lifecycle-actions.ts"), "utf8");
+const editPage = readFileSync(join(root, "app/archive/contributions/[id]/edit/page.tsx"), "utf8");
+const appealsPage = readFileSync(join(root, "app/perspectives/moderation/appeals/page.tsx"), "utf8");
 const rlsTest = readFileSync(join(root, "../../supabase/tests/human_perspectives_rls.sql"), "utf8");
 const actions = readFileSync(join(root, "lib/perspectives/actions.ts"), "utf8");
 const discussion = readFileSync(join(root, "lib/perspectives/discussion-actions.ts"), "utf8");
@@ -82,4 +86,34 @@ describe("Human Perspectives security contract", () => {
     expect(rlsTest).toContain("FAIL nested replies are rejected");
     expect(rlsTest).toContain("FAIL replies to hidden comments are rejected");
   });
+  it("keeps contribution edits owner-scoped, versioned, and re-reviewed when public", () => {
+    expect(lifecycle).toContain("owner_user_id=auth.uid()");
+    expect(lifecycle).toContain("perspective_contribution_revisions");
+    expect(lifecycle).toContain("moderation_status=case");
+    expect(lifecycle).toContain("when current_row.visibility='public' then 'pending_review'");
+    expect(lifecycle).toContain("edit_own_perspective");
+    expect(lifecycleActions).toContain('supabase.rpc("edit_own_perspective"');
+    expect(editPage).toContain("Saving an edit will immediately remove the current version from public view");
+  });
+
+  it("supports immediate unpublishing and private moderation appeals", () => {
+    expect(lifecycle).toContain("unpublish_own_perspective");
+    expect(lifecycle).toContain("perspective_moderation_appeals");
+    expect(lifecycle).toContain("Owners submit appeals for own moderated contributions");
+    expect(lifecycle).toContain("Only a moderator can resolve an appeal");
+    expect(lifecycleActions).toContain('supabase.rpc("unpublish_own_perspective"');
+    expect(lifecycleActions).toContain('supabase.rpc("resolve_perspective_appeal"');
+    expect(appealsPage).toContain("Overturn and return to review");
+  });
+
+  it("keeps moderation audit writes restricted and append-only from client access", () => {
+    expect(lifecycle).toContain("perspective_moderation_audit");
+    expect(lifecycle).toContain("revoke all on public.perspective_moderation_audit from public, anon, authenticated");
+    expect(lifecycle).toContain("record_perspective_audit");
+    expect(lifecycle).toContain("resolve_perspective_appeal");
+    expect(actions).toContain('p_target_type: "contribution"');
+    expect(discussion).toContain('p_target_type: "comment"');
+    expect(discussion).toContain('p_target_type: "report"');
+  });
+
 });
