@@ -25,6 +25,10 @@ async function client() {
   return { supabase, user: data.user };
 }
 
+function withMediaNotice(message: string, attached: boolean): string {
+  return attached ? `${message} Media attached privately.` : message;
+}
+
 function failure(error: { code?: string } | null): string {
   if (!error) return "";
   if (error.code === "23505") return "You already have a record. It is shown below.";
@@ -34,6 +38,7 @@ function failure(error: { code?: string } | null): string {
 
 export async function saveRecord(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
+  let mediaAttached = false;
   try {
     const displayName = optionalLabel(String(formData.get("displayName") ?? ""), 120);
     const place = optionalLabel(String(formData.get("birthPlace") ?? ""), 160);
@@ -52,6 +57,7 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
     if (result.error || !result.data) return failure(result.error);
     const media = await attachArchiveMediaToParent("human_record", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `Your provisional record is saved. ${media.error}`;
+    mediaAttached = media.attached > 0;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
@@ -59,11 +65,12 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
   revalidatePath("/archive/record");
   revalidatePath("/archive/timeline");
   revalidatePath("/archive/consent");
-  return "Your provisional record is saved. It is self-reported and not verified.";
+  return withMediaNotice("Your provisional record is saved. It is self-reported and not verified.", mediaAttached);
 }
 
 export async function saveEvent(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
+  let mediaAttached = false;
   try {
     const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
     if (record.error || !record.data) return "Create your provisional record before adding a timeline event.";
@@ -118,15 +125,17 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
     if (result.error || !result.data) return failure(result.error);
     const media = await attachArchiveMediaToParent("life_event", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `The event was saved. ${media.error}`;
+    mediaAttached = media.attached > 0;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
   revalidatePath("/archive/timeline");
-  return "The private event is saved. It is self-confirmed, not verified.";
+  return withMediaNotice("The private event is saved. It is self-confirmed, not verified.", mediaAttached);
 }
 
 export async function submitEventEvidence(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
+  let mediaAttached = false;
   try {
     const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
     if (record.error || !record.data) return "Create your provisional record before submitting evidence.";
@@ -151,12 +160,13 @@ export async function submitEventEvidence(_state: string, formData: FormData): P
     if (result.error || !result.data) return failure(result.error);
     const media = await attachArchiveMediaToParent("evidence_item", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `The evidence source was submitted. ${media.error}`;
+    mediaAttached = media.attached > 0;
   } catch (error) {
     return error instanceof InputError ? error.message : "The evidence source could not be saved.";
   }
   revalidatePath("/archive/timeline");
   revalidatePath("/archive/review");
-  return "The evidence source was submitted for review. It is not verified.";
+  return withMediaNotice("The evidence source was submitted for review. It is not verified.", mediaAttached);
 }
 
 export async function deleteEvent(formData: FormData) {
@@ -211,6 +221,7 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
 export async function submitDeathReport(_state: string, formData: FormData): Promise<string> {
   const { supabase } = await client();
   if (!atlasDeathReportingEnabled()) return "Death reporting is not enabled yet.";
+  let mediaAttached = false;
   try {
     const recordCode = requiredLabel(String(formData.get("recordCode") ?? ""), 36);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recordCode)) {
@@ -255,13 +266,14 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
     if (result.data) {
       const media = await attachArchiveMediaToParent("death_report", result.data, formData.get("mediaAttachments"));
       if (media.error) return `The report was received for review. ${media.error}`;
+      mediaAttached = media.attached > 0;
     }
   } catch (error) {
     return error instanceof InputError ? error.message : "The report could not be submitted.";
   }
   revalidatePath("/archive/death-report");
   revalidatePath("/archive/review");
-  return "If a matching eligible record exists, the report has been received for review. A submission is not a verified death.";
+  return withMediaNotice("If a matching eligible record exists, the report has been received for review. A submission is not a verified death.", mediaAttached);
 }
 
 export async function reviewDeathReport(_state: string, formData: FormData): Promise<string> {
@@ -314,6 +326,7 @@ export async function reviewLifeEvent(_state: string, formData: FormData): Promi
 
 export async function requestCorrection(_state: string, formData: FormData): Promise<string> {
   const { supabase, user } = await client();
+  let mediaAttached = false;
   try {
     const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
     if (record.error || !record.data) return "Create your provisional record before requesting a correction.";
@@ -332,9 +345,10 @@ export async function requestCorrection(_state: string, formData: FormData): Pro
     if (result.error || !result.data) return failure(result.error);
     const media = await attachArchiveMediaToParent("correction_request", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `Your correction request was submitted. ${media.error}`;
+    mediaAttached = media.attached > 0;
   } catch (error) {
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
   revalidatePath("/archive/record");
-  return "Your correction request is submitted. It is not applied or verified by this form.";
+  return withMediaNotice("Your correction request is submitted. It is not applied or verified by this form.", mediaAttached);
 }
