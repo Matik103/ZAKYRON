@@ -56,7 +56,7 @@ revoke all on public.perspective_moderation_appeals from public, anon, authentic
 revoke all on public.perspective_moderation_audit from public, anon, authenticated;
 
 grant select on public.perspective_contribution_revisions to authenticated;
-grant select, insert on public.perspective_moderation_appeals to authenticated;
+grant select, insert, update on public.perspective_moderation_appeals to authenticated;
 grant select on public.perspective_moderation_audit to authenticated;
 
 create policy "Owners and moderators read contribution revisions"
@@ -161,11 +161,11 @@ begin
   if current_row.moderation_status in ('hidden','removed') then
     raise exception 'This contribution cannot be edited while restricted; submit an appeal';
   end if;
-  if char_length(btrim(p_title)) not between 3 and 180
-     or char_length(btrim(p_body)) not between 20 and 20000 then
+  if p_title is null or char_length(btrim(p_title)) not between 3 and 180
+     or p_body is null or char_length(btrim(p_body)) not between 20 and 20000 then
     raise exception 'Title or contribution text is outside the allowed length';
   end if;
-  if p_topic not in ('Human dignity and rights','Society and governance','Education and learning','Health and wellbeing','Work and economic life','Family and relationships','Culture and identity','Science and technology','Environment and future generations','Philosophy and meaning','Peace and conflict','Community and belonging') then
+  if p_topic is null or p_topic not in ('Human dignity and rights','Society and governance','Education and learning','Health and wellbeing','Work and economic life','Family and relationships','Culture and identity','Science and technology','Environment and future generations','Philosophy and meaning','Peace and conflict','Community and belonging') then
     raise exception 'Choose a valid topic';
   end if;
   select coalesce(max(version_number),0)+1 into next_version
