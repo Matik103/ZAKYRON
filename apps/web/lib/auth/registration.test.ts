@@ -49,6 +49,10 @@ describe("page access", () => {
       allow: false,
       redirect: "/account/sign-in?next=%2Farchive%2Fdeath-report",
     });
+    expect(accessDecision("/archive/contributions", false, null)).toEqual({
+      allow: false,
+      redirect: "/account/sign-in?next=%2Farchive%2Fcontributions",
+    });
   });
 
   it("leaves the library and password recovery public", () => {

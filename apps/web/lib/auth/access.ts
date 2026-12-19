@@ -1,6 +1,6 @@
 import { safeNextPath } from "@/lib/archive/input";
 
-const PRIVATE = ["/archive/record", "/archive/timeline", "/archive/consent", "/archive/review", "/archive/death-report"];
+const PRIVATE = ["/archive/record", "/archive/timeline", "/archive/consent", "/archive/review", "/archive/death-report", "/archive/contributions"];
 
 export function isPrivateArchivePath(pathname: string): boolean {
   return PRIVATE.some((path) => pathname === path || pathname.startsWith(`${path}/`));
