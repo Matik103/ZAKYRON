@@ -5,8 +5,8 @@ import { createClient } from "@supabase/supabase-js";
 import {
   createArchiveMediaUpload,
   deleteUnattachedArchiveMedia,
-  type ArchiveMediaParent,
 } from "@/lib/archive/media-actions";
+import type { ArchiveMediaParent } from "@/lib/archive/media-types";
 
 type Attachment = { path: string; name: string; mimeType: string; byteSize: number };
 
