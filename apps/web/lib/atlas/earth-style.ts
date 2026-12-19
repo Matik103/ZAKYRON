@@ -31,6 +31,11 @@ export const earthStyle = {
       paint: {
         "raster-opacity": 1,
         "raster-fade-duration": 0,
+        "raster-saturation": -0.32,
+        "raster-contrast": 0.18,
+        "raster-brightness-min": -0.12,
+        "raster-brightness-max": 0.78,
+        "raster-resampling": "linear",
       },
     },
   ],
