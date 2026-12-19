@@ -1,6 +1,7 @@
 "use client";
 import {useActionState} from "react";
 import {createPerspective} from "@/lib/perspectives/actions";
+import { MediaAttachmentField } from "@/components/media-attachment-field";
 const field="mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink";
 const topics=["Human dignity and rights","Society and governance","Education and learning","Health and wellbeing","Work and economic life","Family and relationships","Culture and identity","Science and technology","Environment and future generations","Philosophy and meaning","Peace and conflict","Community and belonging"];
 export function PerspectiveComposer(){
@@ -17,6 +18,7 @@ export function PerspectiveComposer(){
  <label className="block text-sm text-navy">Public display name<input name="displayName" maxLength={120} className={field} placeholder="A name or pseudonym"/></label>
  <label className="flex items-start gap-3 text-sm leading-relaxed"><input type="checkbox" name="confirmPublic" value="yes" className="mt-1"/><span>I understand that public submissions are reviewed first. Publication does not grant research permission or AI model-training permission.</span></label>
  <p className="text-xs leading-relaxed text-slate">Private is the default. Do not include another person&apos;s private information without permission.</p>
+ <MediaAttachmentField parentType="perspective_contribution" title="Add supporting media" help="Include photographs, audio, video or documents that help explain your contribution. Public submissions are still reviewed before publication." />
  <button type="submit" disabled={pending} className="min-h-12 bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending?"Saving…":"Save contribution"}</button>{message?<p role="status" className="text-sm">{message}</p>:null}
  </form>;
 }
