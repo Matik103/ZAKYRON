@@ -12,10 +12,10 @@ const ALLOWED_TYPES = new Set([
   "application/pdf",
 ]);
 const PARENT_TYPES = new Set([
-  "human_record", "life_event", "evidence_item", "death_report", "perspective_contribution",
+  "human_record", "life_event", "evidence_item", "death_report", "perspective_contribution", "correction_request",
 ]);
 
-export type ArchiveMediaParent = "human_record" | "life_event" | "evidence_item" | "death_report" | "perspective_contribution";
+export type ArchiveMediaParent = "human_record" | "life_event" | "evidence_item" | "death_report" | "perspective_contribution" | "correction_request";
 export type ArchiveMediaInput = { path: string; name: string; mimeType: string; byteSize: number };
 
 function cleanMime(value: string) {
@@ -32,7 +32,7 @@ function extensionFor(mime: string, name: string) {
     "audio/mp4": "m4a", "audio/wav": "wav", "audio/x-wav": "wav",
     "audio/webm": "webm", "application/pdf": "pdf",
   };
-  return map[mime] ?? "bin";
+  return map[mime] ?? extension ?? "bin";
 }
 
 export async function createArchiveMediaUpload(input: {
