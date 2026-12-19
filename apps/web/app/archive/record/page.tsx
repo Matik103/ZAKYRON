@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RecordWorkspace } from "@/components/record-workspace";
+import { ArchiveMediaList } from "@/components/archive-media-list";
 import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
@@ -39,6 +40,7 @@ async function RecordSession() {
     : [];
   if (!user) return null;
   return (
+        <>
         <RecordWorkspace
           email={user.email ?? "your account"}
           record={record ? {
@@ -58,5 +60,7 @@ async function RecordSession() {
             createdAt: item.created_at,
           }))}
         />
+        {record ? <ArchiveMediaList parentType="human_record" parentId={record.id} /> : null}
+        </>
   );
 }
