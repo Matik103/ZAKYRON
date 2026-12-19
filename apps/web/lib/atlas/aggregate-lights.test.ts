@@ -153,6 +153,9 @@ describe("map lifecycle contracts", () => {
     const map = readFileSync(join(process.cwd(), "components/living-atlas-map.tsx"), "utf8");
     const route = readFileSync(join(process.cwd(), "app/api/atlas/aggregates/route.ts"), "utf8");
     expect(map).toContain("style.load");
+    expect(map).toContain('setProjection({ type: "globe" })');
+    expect(map).toContain('mode === "fallback"');
+    expect(map).not.toContain('mode !== "map" ?');
     expect(map).toContain("cancelAnimationFrame(animationFrame)");
     expect(map).toContain("REALTIME_AGGREGATE_TABLE");
     expect(map).toContain("setData(visibleAggregates");

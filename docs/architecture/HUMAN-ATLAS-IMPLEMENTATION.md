@@ -11,7 +11,7 @@ Birthplace, place of death, residence, and the place associated with another eve
 
 ## Current implementation
 
-- Map renderer: MapLibre GL JS, with the globe projection. The homepage and the Human Atlas route both render `LivingAtlasMap`; the homepage passes `compact`.
+- Map renderer: MapLibre GL JS, with the globe projection. The homepage and the Human Atlas route both render `LivingAtlasMap`; the homepage passes `compact`. The map waits until its square container has a real size, then keeps the globe projection after style load. While the interactive globe is loading, the flat fallback Earth is not shown, because that fallback stretches the world image into a circle and looks like a broken oversized globe. The fallback appears only if the interactive map fails.
 - Basemap: graded NASA Blue Marble tiles served from `/earth/tiles/{z}/{x}/{y}.jpg`, with a midnight-navy background. Country outlines are the Natural Earth 1:110m Admin-0 GeoJSON. The style has no glyph source, so cluster counts are communicated by paired gold and teal lights and by the click popup rather than by symbol text.
 - Place search: Geoapify forward geocoding through a server-side Next.js route. The API key is never sent to the browser.
 - Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
