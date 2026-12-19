@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient,currentUser } from "@/lib/supabase/server";
+import { attachArchiveMediaToParent } from "@/lib/archive/media-actions";
 const TYPES=["reflection","question","idea","proposal"] as const;
 const TOPICS=["Human dignity and rights","Society and governance","Education and learning","Health and wellbeing","Work and economic life","Family and relationships","Culture and identity","Science and technology","Environment and future generations","Philosophy and meaning","Peace and conflict","Community and belonging"] as const;
 const value=(v:FormDataEntryValue|null,max:number)=>String(v??"").trim().slice(0,max);
