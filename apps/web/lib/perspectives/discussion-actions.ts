@@ -63,6 +63,8 @@ export async function moderatePerspectiveComment(formData: FormData) {
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
   const { error } = await supabase.from("perspective_comments").update({ moderation_status: decision }).eq("id", commentId);
   if (error) redirect("/perspectives/moderation?error=not-saved");
+  const { error: auditError } = await supabase.rpc("record_perspective_audit", { p_target_type: "comment", p_target_id: commentId, p_action: decision, p_reason: null });
+  if (auditError) redirect("/perspectives/moderation?error=audit-record");
   revalidatePath("/perspectives");
   revalidatePath("/perspectives/moderation");
   redirect("/perspectives/moderation?discussion=updated");
@@ -82,6 +84,8 @@ export async function reviewPerspectiveReport(formData: FormData) {
     reviewed_by: user.id,
   }).eq("id", reportId);
   if (error) redirect("/perspectives/moderation?error=not-saved");
+  const { error: auditError } = await supabase.rpc("record_perspective_audit", { p_target_type: "report", p_target_id: reportId, p_action: `report_${decision}`, p_reason: null });
+  if (auditError) redirect("/perspectives/moderation?error=audit-record");
   revalidatePath("/perspectives/moderation");
   redirect("/perspectives/moderation?report=updated");
 }

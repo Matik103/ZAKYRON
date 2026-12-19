@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/archive", label: "Overview" },
   { href: "/archive/contributions", label: "My Contributions" },
-  { href: "/archive/contributions", label: "My Contributions" },
   { href: "/archive/record", label: "Human record" },
   { href: "/archive/timeline", label: "Life timeline" },
   { href: "/archive/library", label: "Personal archive" },
@@ -39,6 +38,22 @@ export function ArchiveNav({ atlasReviewer = false, deathReportingEnabled = fals
           </Link>
         );
       })}
+    </nav>
+  );
+}
+
+export function ArchiveNavFallback() {
+  return (
+    <nav aria-label="Archive" className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-1 text-sm text-ink"
+        >
+          {link.label}
+        </Link>
+      ))}
     </nav>
   );
 }
