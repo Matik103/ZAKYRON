@@ -231,6 +231,20 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required';
   end if;
+  if p_target_type not in ('proposal', 'collection')
+     or nullif(btrim(coalesce(p_action, '')), '') is null then
+    raise exception 'Invalid proposal audit event';
+  end if;
+  if p_target_type = 'proposal' and not exists (
+    select 1 from public.perspective_proposal_details where contribution_id = p_target_id
+  ) then
+    raise exception 'Proposal audit target not found';
+  end if;
+  if p_target_type = 'collection' and not exists (
+    select 1 from public.perspective_thematic_collections where id = p_target_id
+  ) then
+    raise exception 'Collection audit target not found';
+  end if;
   insert into public.perspective_moderation_audit(target_type, target_id, actor_user_id, action, reason)
   values (p_target_type, p_target_id, auth.uid(), left(p_action, 80), left(p_reason, 2000));
 end;
@@ -447,6 +461,16 @@ begin
     return;
   end if;
 
+  if not (
+    (current_status = 'exploring' and p_next_status in ('discussing', 'researching', 'archived'))
+    or (current_status = 'discussing' and p_next_status in ('researching', 'testing', 'concluded', 'archived'))
+    or (current_status = 'researching' and p_next_status in ('discussing', 'testing', 'concluded', 'archived'))
+    or (current_status = 'testing' and p_next_status in ('researching', 'concluded', 'archived'))
+    or (current_status = 'concluded' and p_next_status = 'archived')
+  ) then
+    raise exception 'Lifecycle transition from % to % is not permitted for proposal owners', current_status, p_next_status;
+  end if;
+
   update public.perspective_proposal_details
   set lifecycle_status = p_next_status
   where contribution_id = p_contribution_id;
@@ -524,6 +548,16 @@ begin
     raise exception 'Choose a valid topic';
   end if;
 
+  if coalesce(p_published, false) and p_collection_id is not null and exists (
+    select 1
+    from public.perspective_thematic_collection_items i
+    join public.perspective_contributions p on p.id = i.contribution_id
+    where i.collection_id = p_collection_id
+      and (p.contribution_type <> 'proposal' or p.visibility <> 'public' or p.moderation_status <> 'published')
+  ) then
+    raise exception 'A collection can be published only when every item is an approved public proposal';
+  end if;
+
   if p_collection_id is null then
     insert into public.perspective_thematic_collections(
       slug, title, description, topic, published, display_order, created_by
@@ -576,6 +610,18 @@ begin
     where id = p_contribution_id and contribution_type = 'proposal'
   ) then
     raise exception 'Collections may include only proposal contributions';
+  end if;
+  if exists (
+    select 1 from public.perspective_thematic_collections c
+    where c.id = p_collection_id and c.published = true
+  ) and not exists (
+    select 1 from public.perspective_contributions p
+    where p.id = p_contribution_id
+      and p.contribution_type = 'proposal'
+      and p.visibility = 'public'
+      and p.moderation_status = 'published'
+  ) then
+    raise exception 'Published collections may contain only approved public proposals';
   end if;
 
   insert into public.perspective_thematic_collection_items(
