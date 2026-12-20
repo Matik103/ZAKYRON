@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RecordWorkspace } from "@/components/record-workspace";
+import { ArchiveMediaList } from "@/components/archive-media-list";
 import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export default function RecordPage() {
     <main>
       <p className="text-sm tracking-[0.14em] text-gold-deep">Human record</p>
       <h1 className="mt-3 max-w-3xl text-4xl text-navy">A record is a description of a person, not a verdict on them.</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed">Create or update the one provisional record this account can hold. It stays private, self-reported, and separate from legal identity.</p>
+      <p className="mt-4 max-w-2xl leading-relaxed">Create the one provisional record this account can hold. After it is saved, the details stay locked. Later changes go through a correction request or ZAKYRON support. The record stays private, self-reported, and separate from legal identity.</p>
       <Suspense fallback={<p className="mt-8 text-sm">Loading your record…</p>}>
         <RecordSession />
       </Suspense>
@@ -39,6 +40,7 @@ async function RecordSession() {
     : [];
   if (!user) return null;
   return (
+        <>
         <RecordWorkspace
           email={user.email ?? "your account"}
           record={record ? {
@@ -58,5 +60,8 @@ async function RecordSession() {
             createdAt: item.created_at,
           }))}
         />
+        {record ? <ArchiveMediaList parentType="human_record" parentId={record.id} /> : null}
+        {corrections.map((item) => <ArchiveMediaList key={item.id} parentType="correction_request" parentId={item.id} title="Correction request attachments" />)}
+        </>
   );
 }

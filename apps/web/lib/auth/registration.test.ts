@@ -59,8 +59,13 @@ describe("page access", () => {
     });
   });
 
-  it("leaves the library and password recovery public", () => {
-    expect(accessDecision("/archive/library", false, null)).toEqual({ allow: true });
+  it("sends unsigned visitors away from private archive pages and leaves password recovery public", () => {
+    expect(accessDecision("/archive/library", false, null)).toEqual({
+      allow: false,
+      redirect: "/account/sign-in?next=%2Farchive%2Flibrary",
+    });
+    expect(accessDecision("/archive/family", false, null).allow).toBe(false);
+    expect(accessDecision("/archive/legacy", false, null).allow).toBe(false);
     expect(accessDecision("/account/recover", false, null)).toEqual({ allow: true });
     expect(accessDecision("/account/recover", true, null)).toEqual({ allow: true });
   });
@@ -74,11 +79,23 @@ describe("page access", () => {
     expect(accessDecision("/account/sign-in", true, "https://evil.example")).toEqual({ allow: false, redirect: "/archive/record" });
   });
 
-  it("does not query private records from the public library page", () => {
+  it("keeps personal archive files private to the signed-in owner", () => {
     const library = readFileSync(join(process.cwd(), "app/archive/library/page.tsx"), "utf8");
-    expect(library).not.toContain("human_records");
-    expect(library).not.toContain("user_consents");
-    expect(library).toContain("Uploads are not available");
+    expect(library).toContain("human_records");
+    expect(library).toContain("archive_media_attachments");
+    expect(library).toContain("LibraryWorkspace");
+    expect(library).not.toContain("Uploads are not open");
+  });
+
+  it("keeps family notes private and legacy choices available without opening sharing", () => {
+    const family = readFileSync(join(process.cwd(), "app/archive/family/page.tsx"), "utf8");
+    const legacy = readFileSync(join(process.cwd(), "app/archive/legacy/page.tsx"), "utf8");
+    expect(family).toContain("FamilyWorkspace");
+    expect(family).toContain("record_relationships");
+    expect(family).not.toContain("Family sharing is not open");
+    expect(legacy).toContain("LegacyWorkspace");
+    expect(legacy).toContain("consent_grants");
+    expect(legacy).not.toContain("Legacy is not a service yet");
   });
 
   it("allows an authenticated owner onto their own private route", () => {

@@ -8,6 +8,28 @@ export type ArchiveItemKind = "story" | "document" | "photograph" | "audio" | "v
 export type ConsentPurpose = "archive" | "family_access" | "health_data" | "research" | "media" | "legacy_preserve" | "legacy_remember" | "legacy_interact";
 export type ConsentDecision = "granted" | "withdrawn";
 
+export type ArchiveMediaParentType =
+  | "human_record"
+  | "life_event"
+  | "evidence_item"
+  | "death_report"
+  | "perspective_contribution"
+  | "correction_request";
+
+export interface ArchiveMediaAttachment {
+  id: string;
+  owner_user_id: string;
+  parent_type: ArchiveMediaParentType;
+  parent_id: string;
+  storage_object_path: string;
+  original_name: string;
+  mime_type: string;
+  byte_size: number;
+  checksum_sha256: string | null;
+  scan_status: "pending" | "content_checked" | "rejected";
+  created_at: string;
+}
+
 export interface Profile {
   user_id: string;
   display_name: string | null;
@@ -31,6 +53,16 @@ export interface HumanRecord {
   created_at: string;
   updated_at: string;
   archived_at: string | null;
+}
+
+export interface RecordRelationship {
+  id: string;
+  record_id: string;
+  related_record_id: string | null;
+  relationship_label: string;
+  related_person_label: string | null;
+  created_by: string;
+  created_at: string;
 }
 
 export interface LifeEvent {

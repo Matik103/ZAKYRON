@@ -67,7 +67,17 @@ begin
     raise exception 'FAIL evidence promotion was allowed';
   exception
     when others then
-      if sqlerrm not ilike '%authorised%' and sqlerrm not ilike '%verification%' then
+      if sqlerrm not ilike '%authorised%' and sqlerrm not ilike '%verification%' and sqlerrm not ilike '%contacting the archive%' and sqlerrm not ilike '%permission denied%' then
+        raise;
+      end if;
+  end;
+
+  begin
+    update public.human_records set display_name = 'Changed after lock' where id = record_a;
+    raise exception 'FAIL locked record edit was allowed';
+  exception
+    when others then
+      if sqlerrm not ilike '%contacting the archive%' and sqlerrm not ilike '%permission denied%' then
         raise;
       end if;
   end;
@@ -77,7 +87,7 @@ begin
     raise exception 'FAIL record code change was allowed';
   exception
     when others then
-      if sqlerrm not ilike '%identity%' then
+      if sqlerrm not ilike '%identity%' and sqlerrm not ilike '%contacting the archive%' and sqlerrm not ilike '%permission denied%' then
         raise;
       end if;
   end;

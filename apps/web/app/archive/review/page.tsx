@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { ReviewEventForm } from "@/components/review-event-form";
 import { ReviewDeathReportForm } from "@/components/review-death-report-form";
+import { ArchiveMediaList } from "@/components/archive-media-list";
 
 export const metadata: Metadata = { title: "Atlas event review" };
 
@@ -57,6 +58,7 @@ async function AtlasReviewSession() {
                 <p className="mt-4 text-sm leading-relaxed">{report.source_description}</p>
                 <p className="mt-2 text-xs text-slate">Source type: {report.source_type}</p>
                 {report.evidence_reference ? <p className="mt-2 break-all text-xs text-slate">Reference: {report.evidence_reference}</p> : null}
+                <ArchiveMediaList parentType="death_report" parentId={report.id} title="Submitted supporting media" />
                 <ReviewDeathReportForm reportId={report.id} />
               </li>
             ))}
@@ -83,6 +85,7 @@ async function AtlasReviewSession() {
                     <p className="font-medium text-navy">{item.source_type}</p>
                     <p className="mt-1 leading-relaxed">{item.source_description}</p>
                     {item.evidence_reference ? <p className="mt-1 break-all text-xs text-slate">Reference: {item.evidence_reference}</p> : null}
+                    <ArchiveMediaList parentType="evidence_item" parentId={item.id} title="Evidence attachments" />
                   </li>
                 ))}
                 {!(evidence ?? []).some((item) => item.life_event_id === event.id) ? <li className="text-sm text-slate">No evidence source has been submitted.</li> : null}

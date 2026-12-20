@@ -17,12 +17,40 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: calc(2rem + env(safe-area-inset-bottom) + var(--archive-keyboard-inset, 0px));
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  min-height: 100dvh;
   background: #f5f1e8;
   color: #273442;
   font-family: var(--font-body), sans-serif;
+  overscroll-behavior-y: contain;
+}
+
+form, fieldset {
+  min-width: 0;
+}
+
+input, select, textarea, button {
+  scroll-margin-block: 7rem;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+@supports not (height: 100dvh) {
+  body { min-height: 100vh; }
 }
 
 h1,

@@ -6,12 +6,12 @@ export const DATE_PRECISIONS: DatePrecision[] = ["day", "month", "year", "approx
 
 export const CONSENT_PURPOSES: { purpose: ConsentPurpose; title: string; detail: string; locked?: boolean }[] = [
   { purpose: "archive", title: "Preserve this record", detail: "Keep the provisional record you create. This does not publish it or open it to research." },
-  { purpose: "family_access", title: "Family access", detail: "Allow a future, separate family-sharing workflow. Nothing is shared by turning this on today." },
+  { purpose: "family_access", title: "Family access", detail: "Record that you may later choose a separate sharing workflow. Turning this on does not open your archive to relatives." },
   { purpose: "health_data", title: "Health information", detail: "A separate permission for health details. This archive does not collect health information." },
   { purpose: "research", title: "Research use", detail: "Allow an approved study to request a de-identified form later. Account creation does not grant this." },
-  { purpose: "media", title: "Photographs and recordings", detail: "A separate permission for media. Uploads are not available." },
-  { purpose: "legacy_preserve", title: "Legacy preservation", detail: "Keep selected original material after death, if a future legal review allows it." },
-  { purpose: "legacy_remember", title: "Legacy remembrance", detail: "Let designated people open selected original memories later. This does not create a likeness." },
+  { purpose: "media", title: "Photographs and recordings", detail: "Allow private photographs, documents, audio, and video to be stored with this record. Files stay private." },
+  { purpose: "legacy_preserve", title: "Legacy preservation", detail: "Record that selected original material may be kept after death. Heir access is not scheduled from this choice alone." },
+  { purpose: "legacy_remember", title: "Legacy remembrance", detail: "Record that designated people may later open selected original memories. This does not create a likeness or open access today." },
   { purpose: "legacy_interact", title: "Generated likeness", detail: "Unavailable. A generated representation is not offered and cannot be consented to here.", locked: true },
 ];
 

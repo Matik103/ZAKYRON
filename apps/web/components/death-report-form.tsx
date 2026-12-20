@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { submitDeathReport } from "@/lib/archive/actions";
 import { LocationPicker } from "@/components/location-picker";
+import { MediaAttachmentField } from "@/components/media-attachment-field";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
 
 export function DeathReportForm() {
   const [message, submit, pending] = useActionState(submitDeathReport, "");
+  const [mediaBusy, setMediaBusy] = useState(false);
   return (
     <form action={submit} className="mt-8 max-w-2xl space-y-5 border-t border-line pt-8">
       <label className="block text-sm text-navy">ZAKYRON record code
@@ -40,12 +42,13 @@ export function DeathReportForm() {
         <label className="block text-sm text-navy">Describe the source and your basis for reporting
           <textarea name="sourceDescription" required minLength={20} maxLength={2000} rows={4} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
         </label>
-        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional; no file upload)</span>
+        <label className="block text-sm text-navy">Reference or citation <span className="text-slate">(optional)</span>
           <input name="sourceReference" maxLength={500} className={field} />
         </label>
+        <MediaAttachmentField parentType="death_report" title="Attach supporting media" help="Attach a relevant photograph, document, audio or video source. All files remain private for reviewer assessment." formPending={pending} submissionMessage={message} onBusyChange={setMediaBusy} />
       </fieldset>
       <p className="text-xs leading-relaxed text-slate">Submitting a report does not change the person&apos;s life status or publish their location. A reviewer must examine the source and make a separate decision. The report may be rejected or require further information.</p>
-      <button type="submit" disabled={pending} className="min-h-12 bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Submitting…" : "Submit private death report"}</button>
+      <button type="submit" disabled={pending || mediaBusy} className="min-h-12 bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Submitting…" : "Submit private death report"}</button>
       {message ? <p role="status" className="text-sm leading-relaxed text-slate">{message}</p> : null}
     </form>
   );
