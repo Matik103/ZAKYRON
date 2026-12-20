@@ -50,15 +50,16 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
     const birth = normalizeDate(String(formData.get("birthPrecision") ?? "unknown"), String(formData.get("birthDate") ?? ""));
     const existing = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
     if (existing.error) return failedSubmission(formData, failure(existing.error));
+    if (existing.data) {
+      return failedSubmission(formData, "This record is locked. Request a correction or contact ZAKYRON to change it.");
+    }
     const payload = {
       display_name: displayName,
       birth_date: birth.iso,
       birth_date_precision: birth.precision,
       birth_place_label: place,
     };
-    const result = existing.data
-      ? await supabase.from("human_records").update(payload).eq("id", existing.data.id).eq("owner_user_id", user.id).select("id").single()
-      : await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id }).select("id").single();
+    const result = await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id }).select("id").single();
     if (result.error || !result.data) return failedSubmission(formData, failure(result.error));
     const media = await attachArchiveMediaToParent("human_record", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `Your provisional record is saved. ${media.error}`;
@@ -70,7 +71,120 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
   revalidatePath("/archive/record");
   revalidatePath("/archive/timeline");
   revalidatePath("/archive/consent");
-  return withMediaNotice("Your provisional record is saved. It is self-reported and not verified.", mediaAttached);
+  revalidatePath("/archive/library");
+  return withMediaNotice("Your provisional record is saved and locked. It is self-reported and not verified.", mediaAttached);
+}
+
+async function latestConsent(recordId: string, purpose: string): Promise<string | null> {
+  const { supabase } = await client();
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).eq("purpose", purpose).order("decided_at", { ascending: false }).limit(1);
+  return history.data?.[0]?.decision ?? null;
+}
+
+export async function attachRecordMedia(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (record.error || !record.data) return failedSubmission(formData, "Create your provisional record before adding private media.");
+  if ((await latestConsent(record.data.id, "media")) !== "granted") {
+    return failedSubmission(formData, "Grant photographs and recordings consent before adding private media.");
+  }
+  const media = await attachArchiveMediaToParent("human_record", record.data.id, formData.get("mediaAttachments"));
+  if (media.error) return media.error;
+  if (!media.attached) return failedSubmission(formData, "Choose a file before saving it to the personal archive.");
+  revalidatePath("/archive/record");
+  revalidatePath("/archive/library");
+  return "The file is saved privately with your record.";
+}
+
+export async function saveFamilyRelationship(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  try {
+    const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+    if (record.error || !record.data) return "Create your provisional record before recording a family connection.";
+    const relationship = requiredLabel(String(formData.get("relationship") ?? ""), 80);
+    const person = requiredLabel(String(formData.get("person") ?? ""), 120);
+    const result = await supabase.from("record_relationships").insert({
+      record_id: record.data.id,
+      related_record_id: null,
+      relationship_label: relationship,
+      related_person_label: person,
+      created_by: user.id,
+    });
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/family");
+  return "The private family connection is saved. It does not open another person's archive.";
+}
+
+export async function deleteFamilyRelationship(formData: FormData) {
+  const { supabase, user } = await client();
+  const relationshipId = String(formData.get("relationshipId") ?? "");
+  const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (!record.data || !/^[0-9a-f-]{36}$/i.test(relationshipId)) redirect("/archive/family");
+  await supabase.from("record_relationships").delete().eq("id", relationshipId).eq("record_id", record.data.id).eq("created_by", user.id);
+  revalidatePath("/archive/family");
+  redirect("/archive/family");
+}
+
+export async function saveLegacyConsent(_state: string, formData: FormData): Promise<string> {
+  const { supabase, user } = await client();
+  const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (record.error || !record.data) return "Create your provisional record before recording a legacy decision.";
+  const recordId = record.data.id;
+  const purposes = ["legacy_preserve", "legacy_remember"] as const;
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).in("purpose", [...purposes, "legacy_interact"]).order("decided_at", { ascending: false });
+  if (history.error) return failure(history.error);
+  const latest = new Map<string, string>();
+  for (const row of history.data ?? []) {
+    if (!latest.has(row.purpose)) latest.set(row.purpose, row.decision);
+  }
+  try {
+    const inserts: Array<{
+      record_id: string;
+      purpose: "legacy_preserve" | "legacy_remember" | "legacy_interact";
+      decision: "granted" | "withdrawn";
+      policy_version: string;
+      explanation_version: string;
+      granted_by: string;
+      withdrawn_at: string | null;
+      context: { source: string };
+    }> = purposes.flatMap((purpose) => {
+      const decision = consentDecisionFor(purpose, formData.get(purpose) === "on");
+      if (latest.get(purpose) === decision) return [];
+      return [{
+        record_id: recordId,
+        purpose,
+        decision,
+        policy_version: POLICY_VERSION,
+        explanation_version: EXPLANATION_VERSION,
+        granted_by: user.id,
+        withdrawn_at: decision === "withdrawn" ? new Date().toISOString() : null,
+        context: { source: "legacy-page" },
+      }];
+    });
+    if (latest.get("legacy_interact") !== "withdrawn") {
+      inserts.push({
+        record_id: recordId,
+        purpose: "legacy_interact",
+        decision: "withdrawn",
+        policy_version: POLICY_VERSION,
+        explanation_version: EXPLANATION_VERSION,
+        granted_by: user.id,
+        withdrawn_at: new Date().toISOString(),
+        context: { source: "legacy-page" },
+      });
+    }
+    if (inserts.length === 0) return "Those legacy choices are already recorded.";
+    const result = await supabase.from("consent_grants").insert(inserts);
+    if (result.error) return failure(result.error);
+  } catch (error) {
+    return error instanceof InputError ? error.message : "The archive could not save that change.";
+  }
+  revalidatePath("/archive/legacy");
+  revalidatePath("/archive/consent");
+  return "Your legacy decision was added to the consent history. Earlier decisions remain.";
 }
 
 export async function saveEvent(_state: string, formData: FormData): Promise<string> {

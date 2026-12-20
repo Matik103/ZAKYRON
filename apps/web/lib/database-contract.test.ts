@@ -13,6 +13,7 @@ const accountAcceptance = readFileSync(join(root, "../../supabase/migrations/202
 const rightsRequests = readFileSync(join(root, "../../supabase/migrations/20261219000700_archive_rights_requests.sql"), "utf8");
 const mediaAttachments = readFileSync(join(root, "../../supabase/migrations/20261219000800_archive_media_attachments.sql"), "utf8");
 const mediaLifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000900_archive_media_storage_lifecycle.sql"), "utf8");
+const recordLock = readFileSync(join(root, "../../supabase/migrations/20261220000100_record_lock_and_private_family_notes.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -112,5 +113,14 @@ describe("ZAKYRON database security contract", () => {
     expect(mediaLifecycle).toContain("using (false)");
     expect(types).toContain("checksum_sha256");
     expect(types).toContain("scan_status");
+  });
+
+  it("locks saved human records and keeps family notes private to the owner", () => {
+    expect(recordLock).toContain("revoke update on public.human_records from authenticated");
+    expect(recordLock).toContain("A saved human record can only be changed by contacting the archive");
+    expect(recordLock).toContain("current_user in ('authenticated', 'anon')");
+    expect(recordLock).toContain("grant select, insert, delete on public.record_relationships to authenticated");
+    expect(recordLock).toContain("related_person_label");
+    expect(recordLock).not.toContain("grant select on public.record_relationships to anon");
   });
 });

@@ -38,6 +38,8 @@ describe("archive media lifecycle", () => {
     expect(field).toContain("mediaFieldShouldReset");
     expect(deathForm).toContain("disabled={pending || mediaBusy}");
     expect(recordForm).toContain("disabled={pending || recordMediaBusy}");
+    expect(recordForm).toContain("This record is locked");
+    expect(recordForm).not.toContain("Save changes");
     expect(timelineForm).toContain("disabled={pending || mediaBusy}");
     expect(perspectiveForm).toContain("disabled={pending||mediaBusy}");
   });

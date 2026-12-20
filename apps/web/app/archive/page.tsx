@@ -23,7 +23,7 @@ export default function ArchiveOverviewPage() {
         </div>
         <aside className="mt-10 max-w-3xl border-l-2 border-gold bg-[#eee8dc] px-5 py-4">
           <p className="font-medium text-navy">A clear boundary</p>
-          <p className="mt-2 text-sm leading-relaxed">A signed-in person can keep one provisional, self-reported record, private timeline events, and separate consent or correction requests. Photographs, recordings, health information, family invitations, and generated likenesses are not accepted. Do not send those through the contact form.</p>
+          <p className="mt-2 text-sm leading-relaxed">A signed-in person can keep one locked provisional record, private timeline events, private media, private family notes, and separate consent or correction requests. After a record is saved, its details stay locked. Family invitations, health information, and generated likenesses are not accepted. Do not send personal files through the contact form.</p>
         </aside>
         <p className="mt-8 max-w-3xl leading-relaxed">The archive&apos;s governing standards are dignity, provenance, privacy, consent, correction, and control. They are not optional additions to a database; they determine whether an archive deserves to be trusted.</p>
       </div>

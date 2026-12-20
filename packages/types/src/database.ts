@@ -55,6 +55,16 @@ export interface HumanRecord {
   archived_at: string | null;
 }
 
+export interface RecordRelationship {
+  id: string;
+  record_id: string;
+  related_record_id: string | null;
+  relationship_label: string;
+  related_person_label: string | null;
+  created_by: string;
+  created_at: string;
+}
+
 export interface LifeEvent {
   id: string;
   record_id: string;
