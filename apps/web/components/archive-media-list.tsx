@@ -18,9 +18,10 @@ export async function ArchiveMediaList({
   if (!supabase) return null;
   const { data } = await supabase
     .from("archive_media_attachments")
-    .select("id, original_name, mime_type, byte_size, storage_object_path")
+    .select("id, original_name, mime_type, byte_size, storage_object_path, scan_status")
     .eq("parent_type", parentType)
     .eq("parent_id", parentId)
+    .eq("scan_status", "content_checked")
     .order("created_at", { ascending: true });
   if (!data?.length) return null;
 

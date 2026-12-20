@@ -18,6 +18,7 @@ describe("mobile form viewport resilience", () => {
 
   it("avoids iOS input zoom and reserves scroll space around the keyboard", () => {
     expect(css).toContain("font-size: 16px");
+    expect(css).toContain('input:not([type="checkbox"]):not([type="radio"])');
     expect(css).toContain("scroll-padding-bottom:");
     expect(css).toContain("--archive-keyboard-inset");
     expect(css).toContain("min-height: 100dvh");

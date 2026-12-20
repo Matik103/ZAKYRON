@@ -12,6 +12,7 @@ const contactInsert = readFileSync(join(root, "../../supabase/migrations/2026121
 const accountAcceptance = readFileSync(join(root, "../../supabase/migrations/20261212000800_account_profile_and_legal_acceptance.sql"), "utf8");
 const rightsRequests = readFileSync(join(root, "../../supabase/migrations/20261219000700_archive_rights_requests.sql"), "utf8");
 const mediaAttachments = readFileSync(join(root, "../../supabase/migrations/20261219000800_archive_media_attachments.sql"), "utf8");
+const mediaLifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000900_archive_media_storage_lifecycle.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -98,5 +99,18 @@ describe("ZAKYRON database security contract", () => {
     expect(mediaAttachments).toContain("grant select, insert, delete on public.archive_media_attachments to authenticated");
     expect(mediaAttachments).toContain("returns uuid");
     expect(mediaAttachments).toContain("submit_death_report_with_media");
+  });
+
+  it("provisions private media storage and lifecycle cleanup", () => {
+    expect(mediaLifecycle).toContain("insert into storage.buckets");
+    expect(mediaLifecycle).toContain("on conflict (id) do update");
+    expect(mediaLifecycle).toContain("checksum_sha256");
+    expect(mediaLifecycle).toContain("scan_status = 'content_checked'");
+    expect(mediaLifecycle).toContain("Archive media owner updates");
+    expect(mediaLifecycle).toContain("purge_owner_archive_media");
+    expect(mediaLifecycle).toContain("cleanup_abandoned_archive_media");
+    expect(mediaLifecycle).toContain("using (false)");
+    expect(types).toContain("checksum_sha256");
+    expect(types).toContain("scan_status");
   });
 });

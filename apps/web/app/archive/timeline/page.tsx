@@ -56,8 +56,9 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
     : { data: [] };
   const mediaResult = supabase && events.length
     ? await supabase.from("archive_media_attachments")
-        .select("id, parent_id, original_name, byte_size, storage_object_path")
+        .select("id, parent_id, original_name, byte_size, storage_object_path, scan_status")
         .eq("parent_type", "life_event")
+        .eq("scan_status", "content_checked")
         .in("parent_id", events.map((event) => event.id))
         .order("created_at", { ascending: true })
     : { data: [] };

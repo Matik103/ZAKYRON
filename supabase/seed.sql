@@ -1,0 +1,1 @@
+-- Disposable local databases start empty. Do not seed people or archive records.

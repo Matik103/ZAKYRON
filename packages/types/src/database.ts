@@ -25,6 +25,8 @@ export interface ArchiveMediaAttachment {
   original_name: string;
   mime_type: string;
   byte_size: number;
+  checksum_sha256: string | null;
+  scan_status: "pending" | "content_checked" | "rejected";
   created_at: string;
 }
 

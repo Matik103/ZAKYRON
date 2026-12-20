@@ -6,6 +6,7 @@ import {
   createArchiveMediaUpload,
   deleteUnattachedArchiveMedia,
 } from "@/lib/archive/media-actions";
+import { inferMediaMime, mediaFieldShouldReset } from "@/lib/archive/media-content";
 import type { ArchiveMediaParent } from "@/lib/archive/media-types";
 
 type Attachment = { path: string; name: string; mimeType: string; byteSize: number };
@@ -38,16 +39,30 @@ export function MediaAttachmentField({
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("");
+  const [canRetry, setCanRetry] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const retryFilesRef = useRef<File[]>([]);
   const previousPendingRef = useRef(false);
   useEffect(() => {
-    if (previousPendingRef.current && !formPending && submissionMessage.includes("Media attached privately.")) {
+    if (previousPendingRef.current && !formPending && mediaFieldShouldReset(submissionMessage)) {
       setAttachments([]);
+      retryFilesRef.current = [];
+      setCanRetry(false);
+      setMessage("");
     }
     previousPendingRef.current = formPending;
   }, [formPending, submissionMessage]);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!busy && !recording) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy, recording]);
   useEffect(() => () => {
     if (recorderRef.current?.state === "recording") {
       recorderRef.current.onstop = null;
@@ -71,10 +86,11 @@ export function MediaAttachmentField({
         if (file.size <= 0 || file.size > MAX_BYTES) {
           throw new Error(`${file.name}: each file must be smaller than 50 MB.`);
         }
+        const mimeType = inferMediaMime(file.name, file.type || "application/octet-stream");
         const prepared = await createArchiveMediaUpload({
           parentType,
           fileName: file.name,
-          mimeType: file.type || "application/octet-stream",
+          mimeType,
           byteSize: file.size,
         });
         if ("error" in prepared) throw new Error(prepared.error);
@@ -84,7 +100,7 @@ export function MediaAttachmentField({
         const { error } = await client.storage
           .from("human-archive-private")
           .uploadToSignedUrl(prepared.path, prepared.token, file, {
-            contentType: file.type || "application/octet-stream",
+            contentType: mimeType,
             cacheControl: "3600",
             upsert: false,
           });
@@ -95,14 +111,18 @@ export function MediaAttachmentField({
         added.push({
           path: prepared.path,
           name: file.name.slice(0, 240),
-          mimeType: file.type.split(";")[0].toLowerCase(),
+          mimeType,
           byteSize: file.size,
         });
       }
+      retryFilesRef.current = [];
+      setCanRetry(false);
       setAttachments((current) => [...current, ...added]);
       setMessage(added.length === 1 ? "File uploaded and ready to attach." : `${added.length} files uploaded and ready to attach.`);
     } catch (error) {
       if (added.length) await Promise.all(added.map((item) => deleteUnattachedArchiveMedia(item.path)));
+      retryFilesRef.current = files;
+      setCanRetry(files.length > 0);
       setMessage(error instanceof Error ? error.message : "The media upload could not be completed.");
     } finally {
       setBusy(false);
@@ -178,7 +198,7 @@ export function MediaAttachmentField({
         </label>
         <label className="inline-flex min-h-11 cursor-pointer items-center border border-navy px-3 text-sm text-navy hover:bg-navy/5">
           Take photo
-          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy || recording} onChange={(event) => {
+          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy || recording || formPending} onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
             void uploadFiles(files);
@@ -186,7 +206,7 @@ export function MediaAttachmentField({
         </label>
         <label className="inline-flex min-h-11 cursor-pointer items-center border border-navy px-3 text-sm text-navy hover:bg-navy/5">
           Record video
-          <input type="file" accept="video/*" capture="environment" className="sr-only" disabled={busy || recording} onChange={(event) => {
+          <input type="file" accept="video/*" capture="environment" className="sr-only" disabled={busy || recording || formPending} onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
             void uploadFiles(files);
@@ -210,6 +230,9 @@ export function MediaAttachmentField({
         </ul>
       ) : null}
       {message ? <p role="status" aria-live="polite" className="text-xs leading-relaxed text-slate">{message}</p> : null}
+      {canRetry && !busy ? (
+        <button type="button" onClick={() => void uploadFiles(retryFilesRef.current)} disabled={recording || formPending} className="min-h-11 border border-navy px-3 text-sm text-navy disabled:opacity-50">Retry upload</button>
+      ) : null}
       <p className="text-[11px] leading-relaxed text-slate">Camera and microphone are requested only when you choose those actions. Do not upload another person&apos;s private material without appropriate permission.</p>
     </fieldset>
   );

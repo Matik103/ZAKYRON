@@ -289,8 +289,8 @@ begin
   return v_report_id;
 end;
 $$;
-revoke all on function public.submit_death_report_with_media(uuid,text,date,text,text,double precision,double precision,text,text,text,text) from public, anon;
-grant execute on function public.submit_death_report_with_media(uuid,text,date,text,text,double precision,double precision,text,text,text,text) to authenticated;
+revoke all on function public.submit_death_report_with_media(uuid,text,date,text,text,text,double precision,double precision,text,text,text,text) from public, anon;
+grant execute on function public.submit_death_report_with_media(uuid,text,date,text,text,text,double precision,double precision,text,text,text,text) to authenticated;
 
 comment on table public.archive_media_attachments is
   'Private media metadata for user-owned archive records, events, evidence, death reports, and Human Perspectives contributions. Storage objects remain private.';
