@@ -139,13 +139,7 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
             Specific area
             <select name="subcategory" defaultValue={subcategory || ""} disabled={!selectedProgramme} className="mt-2 min-h-12 w-full rounded-sm border border-line bg-white px-3 font-normal text-ink disabled:bg-[#f1f0ed] disabled:text-slate focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15">
               <option value="">All areas</option>
-              {PROGRAMMES.map((item) => (
-                <optgroup key={item.key} label={item.label}>
-                  {item.subcategories.map((area) => (
-                    <option key={item.key + "-" + area.key} value={area.key}>{area.label}</option>
-                  ))}
-                </optgroup>
-              ))}
+              {selectedProgramme?.subcategories.map((area) => <option key={area.key} value={area.key}>{area.label}</option>)}
             </select>
           </label>
           <label className="text-sm font-medium text-navy">
