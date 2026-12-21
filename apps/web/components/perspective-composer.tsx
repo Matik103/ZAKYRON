@@ -78,7 +78,7 @@ export function PerspectiveComposer({
             ["01", "Choose a direction"],
             ["02", "Develop your thought"],
             ["03", "Review and share"],
-          ].map(([number, label], index) => (
+          ].map(([number, label]) => (
             <li key={number} className="border-t-2 border-gold pt-2">
               <span className="block font-data text-[11px] text-gold-deep">{number}</span>
               <span className="mt-1 block text-xs text-navy">{label}</span>
