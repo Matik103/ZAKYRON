@@ -97,9 +97,11 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
   if (resultsQuery && subcategory) resultsQuery = resultsQuery.eq("subcategory_key", subcategory);
   if (resultsQuery && type) resultsQuery = resultsQuery.eq("contribution_type", type);
   if (resultsQuery && q) resultsQuery = resultsQuery.or(`title.ilike.%${q}%,body.ilike.%${q}%`);
-  const { data } = resultsQuery
+  const result = resultsQuery
     ? await resultsQuery.order("published_at", { ascending: sort === "oldest" }).range(from, from + PAGE_SIZE - 1)
-    : { data: [] };
+    : { data: [], error: null };
+  const data = result.data;
+  const queryFailed = Boolean(countResult.error || result.error);
 
   return (
     <section className="mt-12" aria-labelledby="published-perspectives-heading">
@@ -137,7 +139,13 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
             Specific area
             <select name="subcategory" defaultValue={subcategory || ""} disabled={!selectedProgramme} className="mt-2 min-h-12 w-full rounded-sm border border-line bg-white px-3 font-normal text-ink disabled:bg-[#f1f0ed] disabled:text-slate focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15">
               <option value="">All areas</option>
-              {selectedProgramme?.subcategories.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+              {PROGRAMMES.map((item) => (
+                <optgroup key={item.key} label={item.label}>
+                  {item.subcategories.map((area) => (
+                    <option key={item.key + "-" + area.key} value={area.key}>{area.label}</option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label className="text-sm font-medium text-navy">
@@ -154,7 +162,12 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
         </div>
       </form>
 
-      {data?.length ? (
+      {queryFailed ? (
+        <div className="mt-7 border border-line bg-[#fbfaf7] p-7" role="alert">
+          <p className="text-lg text-navy">The public collection is temporarily unavailable.</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate">Please try again shortly. Your filters have not been lost.</p>
+        </div>
+      ) : data?.length ? (
         <>
           <div className="mt-7 divide-y divide-line border-y border-line">
             {data.map((item) => {
