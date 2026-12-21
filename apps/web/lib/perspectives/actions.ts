@@ -257,7 +257,13 @@ export async function reviewPerspectiveReport(formData: FormData) {
   if (!id || !["reviewing", "resolved", "dismissed"].includes(status)) redirect("/perspectives/moderation");
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
-  const { data: updated, error } = await supabase.from("perspective_reports").update({ status }).eq("id", id).select("id").maybeSingle();
+  const { data: updated, error } = await supabase
+    .from("perspective_reports")
+    .update({ status })
+    .eq("id", id)
+    .in("status", ["open", "reviewing"])
+    .select("id")
+    .maybeSingle();
   if (error || !updated) redirect("/perspectives/moderation?error=report-failed");
   refreshPerspectivePaths();
   redirect("/perspectives/moderation?notice=report-updated");
