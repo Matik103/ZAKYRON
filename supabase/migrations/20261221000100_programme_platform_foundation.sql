@@ -64,6 +64,11 @@ alter table public.perspective_contributions
 alter table public.perspective_contributions
   drop constraint if exists perspective_contributions_programme_category_fk;
 alter table public.perspective_contributions
+  add constraint perspective_contributions_programme_pair_check check (
+    (programme_key is null and subcategory_key is null)
+    or (programme_key is not null and subcategory_key is not null)
+  );
+alter table public.perspective_contributions
   add constraint perspective_contributions_programme_category_fk
   foreign key (programme_key, subcategory_key)
   references public.programme_categories(programme_key, subcategory_key);
@@ -83,8 +88,6 @@ alter table public.perspective_contributions
         and authorship_notice_version='human-authorship-v1'
         and authorship_attested_at is not null)
   ) not valid;
-alter table public.perspective_contributions
-  validate constraint perspective_public_human_authorship_check;
 
 create table if not exists public.perspective_comments (
   id uuid primary key default gen_random_uuid(),
