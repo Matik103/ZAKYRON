@@ -14,32 +14,32 @@ ZAKYRON's programme pillars are:
 
 Human Truth is not a separate programme or AI-content detection product. ZAKYRON does not publish AI-generated submissions. Public contributions require an explicit human-authorship attestation and human editorial review. No automated AI detector is introduced, and a detector must never be treated as the sole basis for an editorial decision.
 
-## Foundation added in this branch
+## Shared foundation
 
-Migration `20261221000100_programme_platform_foundation.sql`:
+Migrations:
 
-- Establishes a controlled 47-subcategory taxonomy across the seven programme pillars.
-- Adds programme classification and explicit human-authorship attestation to Human Perspectives contributions.
-- Adds a moderated comment foundation, with replies limited to one level.
-- Adds user reporting and moderator-only report access.
-- Adds an append-only moderation decision log written by a database trigger in the same transaction as a moderation status change.
-- Requires a reason for each contribution moderation decision in the current server action.
-- Preserves private-by-default and published-only public visibility.
+- `20261221000100_programme_platform_foundation.sql` establishes the 47-subcategory taxonomy, authorship fields, comments, reports and the first moderation audit trigger.
+- `20261221000200_programme_platform_hardening.sql` closes the remaining permission, publication, appeal, rate-limit and privacy gaps.
 
-The composer now collects programme and subcategory information and requires the human-authorship attestation for public submissions. Public feed, detail and moderation surfaces show the programme classification.
+The application uses one taxonomy in `apps/web/lib/programmes/taxonomy.ts`. Programme pages, Human Perspectives discovery, the composer and server validation all read that same list.
 
-## Important implementation and deployment gates
+## What the platform now supports
 
-- Apply the migration to a disposable/non-production Supabase project first.
-- Run the structural SQL contract check in `supabase/tests/programme_platform_contract.sql`.
-- Add role-based integration tests for owner, anonymous, ordinary authenticated user and moderator.
-- Confirm the Supabase migration is applied before deploying UI code that selects the new columns.
-- Existing public pending submissions predate the attestation fields. They must not be published until the contributor makes the attestation; review and handle these records individually.
-- Review media lifecycle carefully: a public contribution must not expose private source media by implication.
-- Comment/report/moderation-event tables currently have database foundations; their complete user and moderator interfaces are not yet implemented.
-- Contribution edit/unpublish, comment/report UI, appeal workflow, structured programme-specific forms, public search, pagination, accessibility review and E2E coverage remain follow-up work.
-- The migration does not make Planet, Knowledge, Cooperation or Future programmes operational by itself.
+- Public discovery with programme and subcategory filters, search, pagination and newest/oldest sorting.
+- Programme landing pages and subcategory pages that show only approved public contributions.
+- Progressive contribution fields for sources, evidence kind, geographic context, references, rights, uncertainty, institutional context and time horizon.
+- Contributor edit, delete, unpublish, resubmission and legacy re-attestation.
+- Reviewed comments and one-level replies.
+- Comment and contribution reporting.
+- Moderator review of contributions, comments, reports and appeals, with required reasons and append-only history.
+- Contributor-visible status, review notes, moderation history and appeal outcomes.
 
-## Cursor intervention requested
+Private remains the default. Supporting media stays in the private archive bucket and is not published merely because a contribution is approved.
 
-Cursor should take the remaining work from this branch and complete the product surfaces, tests and deployment validation. Keep all work on `feature/zakyron-programme-platform`. Do not deploy, apply production migrations, or claim production readiness without explicit verification.
+## Deployment gates
+
+- Apply these migrations to a disposable or non-production Supabase project first.
+- Run `supabase/tests/programme_platform_contract.sql` and `supabase/tests/programme_platform_rls.sql`.
+- Do not apply unvalidated migrations to production.
+- Do not treat this branch as production-ready until preview, RLS and editorial review have been verified.
+- Existing public pending submissions that predate the attestation fields must not be published until the contributor re-attests.

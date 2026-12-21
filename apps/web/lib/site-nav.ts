@@ -1,5 +1,6 @@
 export const primaryNavigation = [
   { href: "/atlas", label: "Human Atlas" },
+  { href: "/programmes", label: "Programmes" },
   { href: "/perspectives", label: "Human Perspectives" },
   { href: "/research", label: "Research" },
   { href: "/how-it-works", label: "How it works" },
@@ -15,6 +16,8 @@ export const footerNavigation = {
   explore: [
     { href: "/atlas", label: "Human Atlas" },
     { href: "/archive", label: "Human Archive" },
+    { href: "/programmes", label: "Programmes" },
+    { href: "/perspectives", label: "Human Perspectives" },
     { href: "/research", label: "Research" },
     { href: "/how-it-works", label: "How it works" },
   ],
