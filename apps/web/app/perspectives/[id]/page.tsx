@@ -71,7 +71,7 @@ async function PerspectiveContent({ params }: { params: Promise<{ id: string }> 
         <h1 className="mt-4 max-w-3xl text-3xl leading-tight text-navy sm:text-4xl md:text-5xl">{data.title}</h1>
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate">
           <span>Shared by {data.public_display_name || "A ZAKYRON contributor"}</span>
-          {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={data.published_at}>{publishedDate}</time></> : null}
+          {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={data.published_at || undefined}>{publishedDate}</time></> : null}
           <span className="inline-flex border border-line px-2.5 py-1 text-xs capitalize text-slate">{data.contribution_type}</span>
           <span className="inline-flex border border-line px-2.5 py-1 text-xs text-slate">{data.topic}</span>
         </div>
