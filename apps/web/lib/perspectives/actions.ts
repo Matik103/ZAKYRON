@@ -64,13 +64,10 @@ export async function moderatePerspective(formData:FormData){
  if(!supabase)redirect("/perspectives/moderation?error=unavailable");
  const {error}=await supabase.from("perspective_contributions").update({
   moderation_status:decision,
+  moderation_reason:reason,
   ...(decision==="published"?{visibility:"public",published_at:new Date().toISOString()}: {})
  }).eq("id",id).eq("visibility","public").eq("moderation_status","pending_review");
  if(error)redirect("/perspectives/moderation?error=decision-failed");
- const {error:auditError}=await supabase.from("perspective_moderation_events").insert({
-  contribution_id:id,moderator_user_id:user.id,decision,reason
- });
- if(auditError)redirect("/perspectives/moderation?error=audit-failed");
  revalidatePath("/perspectives");revalidatePath("/perspectives/moderation");
  redirect("/perspectives/moderation?notice=updated");
 }
