@@ -265,7 +265,7 @@ $$;
 
 -- Atomic appeal review: contributor-only submission, moderator-only decision,
 -- and a failed/mismatched decision must leave the appeal open.
-do $
+do $$
 declare
   owner_id uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   stranger_id uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -326,6 +326,6 @@ begin
     raise exception 'FAIL overturned appeal did not return contribution to pending review';
   end if;
 end;
-$;
+$$;
 
 rollback;
