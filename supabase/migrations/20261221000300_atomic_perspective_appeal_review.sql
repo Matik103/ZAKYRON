@@ -21,7 +21,8 @@ begin
     raise exception 'Moderator access is required';
   end if;
 
-  if p_decision not in ('upheld', 'overturned')
+  if p_decision is null
+     or p_decision not in ('upheld', 'overturned')
      or char_length(btrim(coalesce(p_reason, ''))) < 3
      or char_length(p_reason) > 2000 then
     raise exception 'A valid second-review decision and reason are required';
