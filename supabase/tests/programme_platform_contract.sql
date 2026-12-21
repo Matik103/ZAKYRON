@@ -112,6 +112,23 @@ begin
     raise exception 'Contribution write protection must be SECURITY DEFINER with a fixed search_path';
   end if;
 
+
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'review_perspective_appeal'
+      and p.prosecdef
+      and pg_get_functiondef(p.oid) ilike '%set search_path = ''''%'
+  ) then
+    raise exception 'Appeal review must use a SECURITY DEFINER function with a fixed search_path';
+  end if;
+
+  if has_function_privilege('anon', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE')
+     or has_function_privilege('public', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE') then
+    raise exception 'Anonymous/public callers can execute moderator appeal review';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname = 'public' and tablename = 'perspective_comments'
