@@ -86,12 +86,14 @@ export async function updatePerspective(_state: string, formData: FormData): Pro
   if (!existing) return "That contribution could not be found.";
   if (existing.moderation_status === "published") return "Unpublish this contribution before editing it.";
   const publicSubmission = fields.visibility === "public";
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("perspective_contributions")
     .update(contributionWritePayload(fields, publicSubmission))
     .eq("id", id)
-    .eq("owner_user_id", user.id);
-  if (error) return "Your contribution could not be updated. Please try again.";
+    .eq("owner_user_id", user.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return "Your contribution could not be updated. It may have changed; refresh and try again.";
   refreshPerspectivePaths(id);
   return publicSubmission ? "Resubmitted for human review." : "Your private contribution has been updated.";
 }
@@ -101,13 +103,15 @@ export async function unpublishPerspective(formData: FormData) {
   const user = await requireUser(`/archive/contributions/${id}`);
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect(`/archive/contributions/${id}?error=unavailable`);
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("perspective_contributions")
     .update({ visibility: "private", moderation_status: "draft" })
     .eq("id", id)
     .eq("owner_user_id", user.id)
-    .eq("moderation_status", "published");
-  if (error) redirect(`/archive/contributions/${id}?error=unpublish-failed`);
+    .eq("moderation_status", "published")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect(`/archive/contributions/${id}?error=unpublish-failed`);
   refreshPerspectivePaths(id);
   redirect(`/archive/contributions/${id}?notice=unpublished`);
 }
@@ -117,8 +121,8 @@ export async function deletePerspective(formData: FormData) {
   const user = await requireUser("/archive/contributions");
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/archive/contributions?error=unavailable");
-  const { error } = await supabase.from("perspective_contributions").delete().eq("id", id).eq("owner_user_id", user.id);
-  if (error) redirect(`/archive/contributions/${id}?error=delete-failed`);
+  const { data: deleted, error } = await supabase.from("perspective_contributions").delete().eq("id", id).eq("owner_user_id", user.id).select("id").maybeSingle();
+  if (error || !deleted) redirect(`/archive/contributions/${id}?error=delete-failed`);
   refreshPerspectivePaths(id);
   redirect("/archive/contributions?notice=deleted");
 }
@@ -129,7 +133,7 @@ export async function attestLegacyPerspective(formData: FormData) {
   if (formData.get("humanAuthorship") !== "yes") redirect(`/archive/contributions/${id}?error=attestation-required`);
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect(`/archive/contributions/${id}?error=unavailable`);
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("perspective_contributions")
     .update({
       human_authorship_attested: true,
@@ -138,8 +142,10 @@ export async function attestLegacyPerspective(formData: FormData) {
     })
     .eq("id", id)
     .eq("owner_user_id", user.id)
-    .neq("moderation_status", "published");
-  if (error) redirect(`/archive/contributions/${id}?error=attestation-failed`);
+    .neq("moderation_status", "published")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect(`/archive/contributions/${id}?error=attestation-failed`);
   refreshPerspectivePaths(id);
   redirect(`/archive/contributions/${id}?notice=attested`);
 }
@@ -205,7 +211,7 @@ export async function moderatePerspective(formData: FormData) {
   if (reason.length < 3) redirect("/perspectives/moderation?error=reason-required");
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("perspective_contributions")
     .update({
       moderation_status: decision,
@@ -214,8 +220,10 @@ export async function moderatePerspective(formData: FormData) {
     })
     .eq("id", id)
     .eq("visibility", "public")
-    .eq("moderation_status", "pending_review");
-  if (error) redirect("/perspectives/moderation?error=decision-failed");
+    .eq("moderation_status", "pending_review")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect("/perspectives/moderation?error=decision-failed");
   refreshPerspectivePaths(id);
   redirect("/perspectives/moderation?notice=updated");
 }
@@ -230,12 +238,14 @@ export async function moderatePerspectiveComment(formData: FormData) {
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("perspective_comments")
     .update({ moderation_status: decision, moderation_reason: reason })
     .eq("id", id)
-    .eq("moderation_status", "pending_review");
-  if (error) redirect("/perspectives/moderation?error=comment-decision-failed");
+    .eq("moderation_status", "pending_review")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect("/perspectives/moderation?error=comment-decision-failed");
   refreshPerspectivePaths();
   redirect("/perspectives/moderation?notice=comment-updated");
 }
@@ -247,8 +257,8 @@ export async function reviewPerspectiveReport(formData: FormData) {
   if (!id || !["reviewing", "resolved", "dismissed"].includes(status)) redirect("/perspectives/moderation");
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
-  const { error } = await supabase.from("perspective_reports").update({ status }).eq("id", id);
-  if (error) redirect("/perspectives/moderation?error=report-failed");
+  const { data: updated, error } = await supabase.from("perspective_reports").update({ status }).eq("id", id).select("id").maybeSingle();
+  if (error || !updated) redirect("/perspectives/moderation?error=report-failed");
   refreshPerspectivePaths();
   redirect("/perspectives/moderation?notice=report-updated");
 }
@@ -264,23 +274,13 @@ export async function reviewPerspectiveAppeal(formData: FormData) {
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/perspectives/moderation?error=unavailable");
-  const { error } = await supabase
-    .from("perspective_appeals")
-    .update({ status: decision, review_reason: reason })
-    .eq("id", id)
-    .eq("status", "open");
+  const { error } = await supabase.rpc("review_perspective_appeal", {
+    p_appeal_id: id,
+    p_contribution_id: contributionId,
+    p_decision: decision,
+    p_reason: reason,
+  });
   if (error) redirect("/perspectives/moderation?error=appeal-failed");
-  if (decision === "overturned") {
-    const { error: restoreError } = await supabase
-      .from("perspective_contributions")
-      .update({
-        moderation_status: "pending_review",
-        visibility: "public",
-        moderation_reason: reason,
-      })
-      .eq("id", contributionId);
-    if (restoreError) redirect("/perspectives/moderation?error=appeal-restore-failed");
-  }
   refreshPerspectivePaths(contributionId);
   redirect("/perspectives/moderation?notice=appeal-updated");
 }
