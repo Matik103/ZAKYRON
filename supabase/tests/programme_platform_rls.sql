@@ -262,4 +262,70 @@ begin
 end;
 $$;
 
+
+-- Atomic appeal review: contributor-only submission, moderator-only decision,
+-- and a failed/mismatched decision must leave the appeal open.
+do $
+declare
+  owner_id uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  stranger_id uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  moderator_id uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  contribution_id uuid;
+  appeal_id uuid;
+  current_status text;
+  current_visibility text;
+begin
+  execute 'reset role';
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key, human_authorship_attested, authorship_notice_version, authorship_attested_at,
+    publication_notice_version, publication_confirmed_at, moderation_reason
+  ) values (
+    owner_id, 'proposal', 'Appeal fixture contribution', 'A contribution used to verify atomic second review decisions.',
+    'Human dignity and rights', 'public', 'removed', 'human_voice', 'lived_experience',
+    true, 'human-authorship-v1', now(), 'human-perspectives-publication-v1', now(), 'Original removal decision.'
+  ) returning id into contribution_id;
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  insert into public.perspective_appeals(contribution_id, appellant_user_id, reason)
+  values (contribution_id, owner_id, 'Please reconsider this removal decision.')
+  returning id into appeal_id;
+
+  -- The contributor cannot execute a moderator decision.
+  begin
+    perform public.review_perspective_appeal(appeal_id, contribution_id, 'overturned', 'Unauthorized review attempt.');
+    raise exception 'FAIL contributor executed moderator appeal review';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+
+  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
+
+  -- Mismatched contribution id fails before either row is changed.
+  begin
+    perform public.review_perspective_appeal(appeal_id, gen_random_uuid(), 'overturned', 'Mismatched record test.');
+    raise exception 'FAIL mismatched appeal target was accepted';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+
+  select status into current_status from public.perspective_appeals where id = appeal_id;
+  if current_status <> 'open' then raise exception 'FAIL failed appeal review changed appeal status'; end if;
+
+  perform public.review_perspective_appeal(appeal_id, contribution_id, 'overturned', 'Second review restores the contribution to review.');
+  select status into current_status from public.perspective_appeals where id = appeal_id;
+  if current_status <> 'overturned' then raise exception 'FAIL appeal decision was not recorded'; end if;
+  select moderation_status, visibility into current_status, current_visibility
+  from public.perspective_contributions where id = contribution_id;
+  if current_status <> 'pending_review' or current_visibility <> 'public' then
+    raise exception 'FAIL overturned appeal did not return contribution to pending review';
+  end if;
+end;
+$;
+
 rollback;
