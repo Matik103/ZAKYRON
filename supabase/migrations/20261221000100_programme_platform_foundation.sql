@@ -50,7 +50,16 @@ insert into public.programme_categories(programme_key,subcategory_key,programme_
 ('human_future','future_generations','Human Future','Future generations and long-term wellbeing'),
 ('human_future','technology_agency','Human Future','Technology, AI and human agency'),
 ('human_future','institutional_continuity','Human Future','Institutional continuity and stewardship'),
-('human_future','long_term_development','Human Future','Long-term human development')
+('human_future','long_term_development','Human Future','Long-term human development'),
+('human_voice','underrepresented_voices','Human Voice','Underrepresented and marginalised voices'),
+('human_voice','civic_participation','Human Voice','Civic participation and shared decision-making'),
+('human_memory','historical_collections','Human Memory','Historical collections and archives'),
+('human_life','maternal_child_health','Human Life','Maternal and child health'),
+('planet','restoration','Humanity and the Planet','Conservation and ecological restoration'),
+('human_knowledge','research_methods','Human Knowledge','Research methods and evidence literacy'),
+('human_cooperation','community_partnerships','Human Cooperation','Community-led partnerships'),
+('human_future','future_technology_governance','Human Future','Governance of emerging technologies'),
+('human_future','intergenerational_equity','Human Future','Intergenerational equity and responsibility')
 on conflict (programme_key,subcategory_key) do update set
  programme_label=excluded.programme_label, subcategory_label=excluded.subcategory_label, active=true;
 
@@ -59,7 +68,8 @@ alter table public.perspective_contributions
   add column if not exists subcategory_key text,
   add column if not exists human_authorship_attested boolean not null default false,
   add column if not exists authorship_notice_version text,
-  add column if not exists authorship_attested_at timestamptz;
+  add column if not exists authorship_attested_at timestamptz,
+  add column if not exists moderation_reason text;
 
 alter table public.perspective_contributions
   drop constraint if exists perspective_contributions_programme_category_fk;
@@ -204,3 +214,28 @@ comment on table public.programme_categories is 'Controlled ZAKYRON programme an
 comment on table public.perspective_comments is 'Human-reviewed discussion comments on published Human Perspectives contributions.';
 comment on table public.perspective_reports is 'User-submitted safety and rights reports for Human Perspectives.';
 comment on table public.perspective_moderation_events is 'Append-only moderator decision history for Human Perspectives.';
+
+-- Store the editorial reason with the decision and append an audit event atomically.
+create or replace function public.record_perspective_moderation_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.moderation_status is distinct from new.moderation_status
+     and (auth.jwt()->'app_metadata'->>'zakyron_moderator')='true' then
+    insert into public.perspective_moderation_events(
+      contribution_id, moderator_user_id, decision, reason
+    ) values (
+      new.id, (select auth.uid()), new.moderation_status,
+      coalesce(nullif(btrim(new.moderation_reason),''),'No reason supplied')
+    );
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists perspective_moderation_audit on public.perspective_contributions;
+create trigger perspective_moderation_audit
+after update of moderation_status on public.perspective_contributions
+for each row execute function public.record_perspective_moderation_event();
