@@ -7,13 +7,13 @@ import {attachArchiveMediaToParent,discardUnattachedArchiveMedia} from "@/lib/ar
 const TYPES=["reflection","question","idea","proposal"] as const;
 const TOPICS=["Human dignity and rights","Society and governance","Education and learning","Health and wellbeing","Work and economic life","Family and relationships","Culture and identity","Science and technology","Environment and future generations","Philosophy and meaning","Peace and conflict","Community and belonging"] as const;
 const CATEGORIES:Record<string,string[]> = {
- human_voice:["lived_experience","community_voice","displacement","intergenerational_dialogue","public_deliberation"],
- human_memory:["oral_history","family_history","community_history","cultural_heritage","displacement_records","digital_preservation"],
- human_life:["birth_registration","mortality","longevity","demographic_change","preventable_mortality","health_inequity","vital_statistics"],
- planet:["climate","biodiversity","pollution","water","food_resources","community_resilience"],
- human_knowledge:["open_knowledge","public_science","interdisciplinary_research","community_expert_dialogue","knowledge_stewardship"],
- human_cooperation:["ethical_partnerships","institutional_collaboration","research_governance","capacity_building","oversight"],
- human_future:["future_generations","technology_agency","institutional_continuity","long_term_development"]
+ human_voice:["lived_experience","community_voice","displacement","intergenerational_dialogue","public_deliberation","underrepresented_voices","civic_participation"],
+ human_memory:["oral_history","family_history","community_history","cultural_heritage","displacement_records","digital_preservation","historical_collections"],
+ human_life:["birth_registration","mortality","longevity","demographic_change","preventable_mortality","health_inequity","vital_statistics","maternal_child_health"],
+ planet:["climate","biodiversity","pollution","water","food_resources","community_resilience","restoration"],
+ human_knowledge:["open_knowledge","public_science","interdisciplinary_research","community_expert_dialogue","knowledge_stewardship","research_methods"],
+ human_cooperation:["ethical_partnerships","institutional_collaboration","research_governance","capacity_building","oversight","community_partnerships"],
+ human_future:["future_generations","technology_agency","institutional_continuity","long_term_development","future_technology_governance","intergenerational_equity"]
 };
 const value=(entry:FormDataEntryValue|null,max:number)=>String(entry??"").trim().slice(0,max);
 
