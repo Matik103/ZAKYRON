@@ -14,6 +14,8 @@ const rightsRequests = readFileSync(join(root, "../../supabase/migrations/202612
 const mediaAttachments = readFileSync(join(root, "../../supabase/migrations/20261219000800_archive_media_attachments.sql"), "utf8");
 const mediaLifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000900_archive_media_storage_lifecycle.sql"), "utf8");
 const recordLock = readFileSync(join(root, "../../supabase/migrations/20261220000100_record_lock_and_private_family_notes.sql"), "utf8");
+const programmeFoundation = readFileSync(join(root, "../../supabase/migrations/20261221000100_programme_platform_foundation.sql"), "utf8");
+const programmeHardening = readFileSync(join(root, "../../supabase/migrations/20261221000200_programme_platform_hardening.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -122,5 +124,17 @@ describe("ZAKYRON database security contract", () => {
     expect(recordLock).toContain("grant select, insert, delete on public.record_relationships to authenticated");
     expect(recordLock).toContain("related_person_label");
     expect(recordLock).not.toContain("grant select on public.record_relationships to anon");
+  });
+
+  it("keeps programme taxonomy, comments and reports behind explicit publication rules", () => {
+    expect(programmeFoundation).toContain("create table if not exists public.programme_categories");
+    expect(programmeFoundation).toContain("perspective_public_human_authorship_check");
+    expect(programmeHardening).toContain("enable row level security");
+    expect(programmeHardening).toContain("Anonymous readers may see published text, never owner identifiers");
+    expect(programmeHardening).toContain("Reports can target only published contributions");
+    expect(programmeHardening).toContain("Replies must stay on the same published contribution and one level deep");
+    expect(programmeHardening).toContain("Moderation events are append-only");
+    expect(programmeHardening).toContain("Legacy submissions cannot be published without human-authorship re-attestation");
+    expect(programmeHardening).not.toContain("grant insert on public.perspective_moderation_events to authenticated");
   });
 });
