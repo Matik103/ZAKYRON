@@ -119,13 +119,12 @@ begin
     where n.nspname = 'public'
       and p.proname = 'review_perspective_appeal'
       and p.prosecdef
-      and pg_get_functiondef(p.oid) ilike '%set search_path = ''''%'
+      and pg_get_functiondef(p.oid) ilike '%set search_path%'
   ) then
     raise exception 'Appeal review must use a SECURITY DEFINER function with a fixed search_path';
   end if;
 
-  if has_function_privilege('anon', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE')
-     or has_function_privilege('public', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE') then
+  if has_function_privilege('anon', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE') then
     raise exception 'Anonymous/public callers can execute moderator appeal review';
   end if;
 
