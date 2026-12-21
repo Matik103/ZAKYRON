@@ -35,7 +35,7 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
   const supabase = await createSupabaseServerClient();
   if (!supabase) return <p className="mt-8">Moderation unavailable.</p>;
 
-  const [{ data: contributions }, { data: comments }, { data: reports }, { data: appeals }, { data: history }] = await Promise.all([
+  const [contributionResult, commentResult, reportResult, appealResult, historyResult] = await Promise.all([
     supabase
       .from("perspective_contributions")
       .select("id,contribution_type,title,body,topic,programme_key,subcategory_key,public_display_name,human_authorship_attested,evidence_kind,source_note")
@@ -51,6 +51,47 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
     supabase.from("perspective_appeals").select("id,contribution_id,reason,status,created_at").eq("status", "open").order("created_at", { ascending: true }),
     supabase.from("perspective_moderation_events").select("id,contribution_id,comment_id,decision,reason,created_at").order("created_at", { ascending: false }).limit(20),
   ]);
+
+  if (contributionResult.error || commentResult.error || reportResult.error || appealResult.error || historyResult.error) {
+    return (
+      <p role="alert" className="mt-8 border border-line p-5 text-sm text-slate">
+        The moderation queue could not be loaded completely. No empty-queue state is shown because one or more records could not be retrieved. Refresh or ask an administrator to check moderator access and database policies.
+      </p>
+    );
+  }
+
+  const contributions = contributionResult.data ?? [];
+  const comments = commentResult.data ?? [];
+  const reports = reportResult.data ?? [];
+  const appeals = appealResult.data ?? [];
+  const history = historyResult.data ?? [];
+  const relatedContributionIds = [...new Set([
+    ...comments.map((item) => item.contribution_id),
+    ...reports.map((item) => item.contribution_id).filter((id): id is string => Boolean(id)),
+    ...appeals.map((item) => item.contribution_id),
+    ...history.map((item) => item.contribution_id).filter((id): id is string => Boolean(id)),
+  ])];
+  const relatedCommentIds = [...new Set([
+    ...reports.map((item) => item.comment_id).filter((id): id is string => Boolean(id)),
+    ...history.map((item) => item.comment_id).filter((id): id is string => Boolean(id)),
+  ])];
+  const [{ data: relatedContributions, error: relatedContributionError }, { data: relatedComments, error: relatedCommentError }] = await Promise.all([
+    relatedContributionIds.length
+      ? supabase.from("perspective_contributions").select("id,title").in("id", relatedContributionIds)
+      : Promise.resolve({ data: [], error: null }),
+    relatedCommentIds.length
+      ? supabase.from("perspective_comments").select("id,body,contribution_id").in("id", relatedCommentIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (relatedContributionError || relatedCommentError) {
+    return <p role="alert" className="mt-8 border border-line p-5 text-sm text-slate">The queue loaded, but related context could not be retrieved. No moderation action should be taken until the context is available.</p>;
+  }
+  const contributionById = new Map((relatedContributions ?? []).map((item) => [item.id, item]));
+  const commentById = new Map((relatedComments ?? []).map((item) => [item.id, item]));
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+  };
 
   return (
     <div className="mt-8 space-y-12">
@@ -108,8 +149,12 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
           <div className="mt-6 space-y-5">
             {comments.map((comment) => (
               <article key={comment.id} className="border border-line bg-white p-6">
-                <p className="text-xs text-slate">{comment.parent_comment_id ? "Reply" : "Comment"} on contribution {comment.contribution_id}</p>
+                <p className="text-xs text-slate">{comment.parent_comment_id ? "Reply" : "Comment"} · submitted {formatDate(comment.created_at)}</p>
+                <p className="mt-1 text-sm text-navy">
+                  On: {contributionById.get(comment.contribution_id)?.title || "Contribution context unavailable"}
+                </p>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{comment.body}</p>
+                <p className="mt-2 text-xs text-slate">Only this pending comment is being reviewed. Its parent and contribution remain unchanged by this decision.</p>
                 <form action={moderatePerspectiveComment} className="mt-4 space-y-3">
                   <input type="hidden" name="id" value={comment.id} />
                   <label className="block text-sm text-navy">
@@ -138,10 +183,17 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
           <ul className="mt-6 space-y-4">
             {reports.map((report) => (
               <li key={report.id} className="border border-line bg-white p-5">
-                <p className="text-sm text-navy">
-                  {report.reason} · {report.contribution_id ? `contribution ${report.contribution_id}` : `comment ${report.comment_id}`}
-                </p>
-                {report.details ? <p className="mt-2 text-sm text-slate">{report.details}</p> : null}
+                <p className="text-xs text-slate">Received {formatDate(report.created_at)} · {report.status}</p>
+                <p className="mt-1 text-sm text-navy">Report reason: {report.reason.replaceAll("_", " ")}</p>
+                {report.contribution_id ? (
+                  <p className="mt-2 text-sm text-slate">Contribution: {contributionById.get(report.contribution_id)?.title || "Contribution context unavailable"}</p>
+                ) : null}
+                {report.comment_id ? (
+                  <blockquote className="mt-3 border-l-2 border-line pl-3 text-sm text-slate">
+                    Reported comment: {commentById.get(report.comment_id)?.body || "Comment context unavailable"}
+                  </blockquote>
+                ) : null}
+                {report.details ? <p className="mt-2 whitespace-pre-wrap text-sm text-slate">Additional details: {report.details}</p> : null}
                 <form action={reviewPerspectiveReport} className="mt-3 flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={report.id} />
                   {["reviewing", "resolved", "dismissed"].map((status) => (
@@ -164,7 +216,8 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
           <div className="mt-6 space-y-4">
             {appeals.map((appeal) => (
               <article key={appeal.id} className="border border-line bg-white p-5">
-                <p className="text-sm text-slate">Contribution {appeal.contribution_id}</p>
+                <p className="text-xs text-slate">Submitted {formatDate(appeal.created_at)}</p>
+                <p className="mt-1 text-sm text-navy">Contribution: {contributionById.get(appeal.contribution_id)?.title || "Contribution context unavailable"}</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm">{appeal.reason}</p>
                 <form action={reviewPerspectiveAppeal} className="mt-4 space-y-3">
                   <input type="hidden" name="id" value={appeal.id} />
@@ -197,8 +250,9 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
             {history.map((event) => (
               <li key={event.id} className="py-3 text-sm">
                 <p className="text-navy">
-                  {event.decision} · {event.contribution_id ? "contribution" : "comment"}
+                  {event.decision} · {event.contribution_id ? (contributionById.get(event.contribution_id)?.title || "Contribution") : (commentById.get(event.comment_id || "") ? "Comment" : "Record")}
                 </p>
+                <p className="mt-1 text-xs text-slate">{formatDate(event.created_at)}</p>
                 <p className="mt-1 text-slate">{event.reason}</p>
               </li>
             ))}
