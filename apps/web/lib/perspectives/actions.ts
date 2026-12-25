@@ -92,7 +92,7 @@ export async function updatePerspective(_state: string, formData: FormData): Pro
     .maybeSingle();
   if (error || !updated) return "Your contribution could not be updated. It may have changed; refresh and try again.";
   refreshPerspectivePaths(id);
-  return publicSubmission ? "Resubmitted for human review." : "Your private contribution has been updated.";
+  redirect(`/archive/contributions/${id}?notice=${publicSubmission ? "submitted" : "saved"}`);
 }
 
 export async function unpublishPerspective(formData: FormData) {

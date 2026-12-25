@@ -43,7 +43,7 @@ async function ContributionManageContent({
   if (!supabase) notFound();
   const { data } = await supabase
     .from("perspective_contributions")
-    .select("id,contribution_type,title,body,topic,visibility,moderation_status,programme_key,subcategory_key,public_display_name,human_authorship_attested,moderation_reason,source_note,evidence_kind,geographic_context,references_note,rights_note,uncertainty_note,institutional_context,time_horizon")
+    .select("id,contribution_type,title,body,topic,visibility,moderation_status,programme_key,subcategory_key,public_display_name,human_authorship_attested,moderation_reason,source_note,evidence_kind,geographic_context,references_note,rights_note,uncertainty_note,institutional_context,time_horizon,updated_at")
     .eq("id", id)
     .eq("owner_user_id", user.id)
     .maybeSingle();
@@ -95,6 +95,7 @@ async function ContributionManageContent({
         </form>
       ) : (
         <PerspectiveComposer
+          key={`${data.id}:${data.visibility}:${data.moderation_status}:${data.updated_at}`}
           defaults={{
             id: data.id,
             type: data.contribution_type,

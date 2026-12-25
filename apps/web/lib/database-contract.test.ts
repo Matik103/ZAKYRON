@@ -16,6 +16,7 @@ const mediaLifecycle = readFileSync(join(root, "../../supabase/migrations/202612
 const recordLock = readFileSync(join(root, "../../supabase/migrations/20261220000100_record_lock_and_private_family_notes.sql"), "utf8");
 const programmeFoundation = readFileSync(join(root, "../../supabase/migrations/20261221000100_programme_platform_foundation.sql"), "utf8");
 const programmeHardening = readFileSync(join(root, "../../supabase/migrations/20261221000200_programme_platform_hardening.sql"), "utf8");
+const programmeFixes = readFileSync(join(root, "../../supabase/migrations/20261225000100_programme_platform_e2e_fixes.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -136,5 +137,9 @@ describe("ZAKYRON database security contract", () => {
     expect(programmeHardening).toContain("Moderation events are append-only");
     expect(programmeHardening).toContain("Legacy submissions cannot be published without human-authorship re-attestation");
     expect(programmeHardening).not.toContain("grant insert on public.perspective_moderation_events to authenticated");
+    expect(programmeFixes).toContain("visibility = 'private' and moderation_status = 'draft'");
+    expect(programmeFixes).toContain("public_display_name, published_at, visibility, moderation_status");
+    expect(programmeFixes).toContain("Owners delete own perspectives");
+    expect(programmeFixes).toContain("on delete set null");
   });
 });
