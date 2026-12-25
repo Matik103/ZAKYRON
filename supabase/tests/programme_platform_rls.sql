@@ -62,6 +62,14 @@ begin
   if seen <> 0 then raise exception 'FAIL anonymous visitor read a private contribution'; end if;
   select count(*) into seen from public.perspective_contributions where id = public_id;
   if seen <> 1 then raise exception 'FAIL anonymous visitor could not read a published contribution'; end if;
+  select count(*) into seen
+  from public.perspective_contributions
+  where visibility = 'public' and moderation_status = 'published' and id = public_id;
+  if seen <> 1 then raise exception 'FAIL anonymous visitor could not filter published contributions'; end if;
+  select count(*) into seen
+  from public.perspective_contributions
+  where visibility = 'public' and moderation_status = 'published' and id = private_id;
+  if seen <> 0 then raise exception 'FAIL anonymous published filter leaked a private contribution'; end if;
   begin
     select owner_user_id::text into leaked from public.perspective_contributions where id = public_id;
     raise exception 'FAIL anonymous visitor selected owner_user_id';
@@ -90,15 +98,24 @@ begin
   select count(*) into seen from public.perspective_contributions where id = private_id;
   if seen <> 1 then raise exception 'FAIL owner could not read own private contribution'; end if;
 
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key
+  ) values (
+    owner_id, 'reflection', 'Private draft without public attestation', 'This private draft should save without a public authorship ceremony.',
+    'Human dignity and rights', 'private', 'draft', 'human_voice', 'lived_experience'
+  );
+
   begin
     insert into public.perspective_contributions (
       owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
-      programme_key, subcategory_key
+      programme_key, subcategory_key, publication_notice_version, publication_confirmed_at
     ) values (
-      owner_id, 'reflection', 'Missing attestation', 'This insert should fail because authorship was not attested.',
-      'Human dignity and rights', 'private', 'draft', 'human_voice', 'lived_experience'
+      owner_id, 'reflection', 'Missing attestation', 'This public insert should fail because authorship was not attested.',
+      'Human dignity and rights', 'public', 'pending_review', 'human_voice', 'lived_experience',
+      'human-perspectives-publication-v1', now()
     );
-    raise exception 'FAIL contribution without authorship attestation was allowed';
+    raise exception 'FAIL public contribution without authorship attestation was allowed';
   exception
     when others then
       if sqlerrm ilike 'FAIL %' then raise; end if;
@@ -255,6 +272,26 @@ begin
       set moderation_status = 'published', moderation_reason = 'Attempted legacy publication.'
       where id = private_id;
     raise exception 'FAIL legacy submission was published without re-attestation';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  delete from public.perspective_contributions where id = public_id;
+  get diagnostics seen = row_count;
+  if seen <> 1 then raise exception 'FAIL owner could not delete a contribution that still had moderation history'; end if;
+  execute 'reset role';
+  select count(*) into seen
+  from public.perspective_moderation_events
+  where decision = 'published' and comment_id is null and contribution_id is null;
+  if seen < 1 then raise exception 'FAIL moderation history was not retained after contribution deletion'; end if;
+  execute 'set local role authenticated';
+  begin
+    update public.perspective_moderation_events set reason = 'rewritten' where decision = 'published';
+    raise exception 'FAIL retained moderation event update was allowed';
   exception
     when others then
       if sqlerrm ilike 'FAIL %' then raise; end if;

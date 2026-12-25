@@ -69,10 +69,12 @@ async function ContributionManageContent({
       <h1 className="mt-4 text-4xl text-navy">{data.title}</h1>
       <p className="mt-3 text-sm text-slate">{contributionStatusLabel(data.visibility, data.moderation_status, data.human_authorship_attested)}</p>
       {data.moderation_reason ? <p className="mt-2 text-sm">Latest review note: {data.moderation_reason}</p> : null}
-      {notices.notice ? <p role="status" className="mt-3 text-sm">The contribution record was updated.</p> : null}
+      {notices.notice === "submitted" ? <p role="status" className="mt-3 text-sm">Submitted for human review. It will not appear publicly until approved.</p> : null}
+      {notices.notice === "saved" ? <p role="status" className="mt-3 text-sm">Your private draft has been saved.</p> : null}
+      {notices.notice && notices.notice !== "submitted" && notices.notice !== "saved" ? <p role="status" className="mt-3 text-sm">The contribution record was updated.</p> : null}
       {notices.error ? <p role="alert" className="mt-3 text-sm">That change could not be completed.</p> : null}
 
-      {!data.human_authorship_attested ? (
+      {!data.human_authorship_attested && data.visibility === "public" ? (
         <form action={attestLegacyPerspective} className="mt-6 space-y-3 border border-line p-4">
           <input type="hidden" name="id" value={data.id} />
           <p className="text-sm">This earlier contribution needs a human-authorship confirmation before it can be reviewed or published.</p>
@@ -150,8 +152,12 @@ async function ContributionManageContent({
         )}
       </section>
 
-      <form action={deletePerspective} className="mt-10">
+      <form action={deletePerspective} className="mt-10 space-y-3">
         <input type="hidden" name="id" value={data.id} />
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
+          <span>I understand this permanently deletes the contribution and its private attachments.</span>
+        </label>
         <button className="min-h-11 border border-navy px-4 text-sm text-navy">Delete this contribution</button>
       </form>
     </main>

@@ -1,6 +1,67 @@
 -- ZAKYRON programme platform foundation.
 -- Adds programme classification and human-authorship attestation to Human Perspectives,
 -- plus a moderated discussion/reporting foundation. No existing records are made public.
+-- Also reconciles the earlier production discussion/lifecycle schema, which used
+-- perspective_id, immediately visible comments, and separate appeal/audit tables.
+
+do $$
+begin
+  if to_regclass('public.perspective_comments') is not null then
+    if exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'perspective_comments' and column_name = 'perspective_id'
+    ) and not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'perspective_comments' and column_name = 'contribution_id'
+    ) then
+      drop trigger if exists perspective_comments_validate on public.perspective_comments;
+      drop trigger if exists perspective_comments_protect_write on public.perspective_comments;
+      drop policy if exists "Read visible comments on published perspectives" on public.perspective_comments;
+      drop policy if exists "Signed in users comment on published perspectives" on public.perspective_comments;
+      drop policy if exists "Authors edit own visible comments" on public.perspective_comments;
+      drop policy if exists "Authors delete own comments" on public.perspective_comments;
+      drop policy if exists "Moderators moderate comments" on public.perspective_comments;
+      drop policy if exists "Moderators read all comments" on public.perspective_comments;
+      alter table public.perspective_comments rename column perspective_id to contribution_id;
+    end if;
+
+    alter table public.perspective_comments drop constraint if exists perspective_comments_body_check;
+    alter table public.perspective_comments drop constraint if exists perspective_comments_moderation_status_check;
+    update public.perspective_comments
+      set moderation_status = 'published'
+      where moderation_status = 'visible';
+    alter table public.perspective_comments
+      alter column moderation_status set default 'pending_review';
+    alter table public.perspective_comments
+      add constraint perspective_comments_body_check
+      check (char_length(btrim(body)) between 2 and 5000);
+    alter table public.perspective_comments
+      add constraint perspective_comments_moderation_status_check
+      check (moderation_status in ('pending_review', 'published', 'hidden', 'removed'));
+  end if;
+
+  drop trigger if exists perspective_contributions_protect_write on public.perspective_contributions;
+  drop policy if exists "Moderators read all perspectives" on public.perspective_contributions;
+  drop policy if exists "Owners delete unpublished perspectives" on public.perspective_contributions;
+  drop policy if exists "Owners delete own perspectives" on public.perspective_contributions;
+  create policy "Owners delete own perspectives"
+    on public.perspective_contributions for delete to authenticated
+    using (owner_user_id = (select auth.uid()));
+
+  if to_regprocedure('public.edit_own_perspective(uuid,text,text,text)') is not null then
+    revoke all on function public.edit_own_perspective(uuid, text, text, text) from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.unpublish_own_perspective(uuid)') is not null then
+    revoke all on function public.unpublish_own_perspective(uuid) from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.resolve_perspective_appeal(uuid,text,text)') is not null then
+    revoke all on function public.resolve_perspective_appeal(uuid, text, text) from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.record_perspective_audit(text,uuid,text,text)') is not null then
+    revoke all on function public.record_perspective_audit(text, uuid, text, text) from public, anon, authenticated;
+  end if;
+end;
+$$;
 
 create table if not exists public.programme_categories (
   programme_key text not null,

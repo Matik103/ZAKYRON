@@ -49,11 +49,14 @@ create index if not exists perspective_public_search_idx
   using gin (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(body,'')))
   where visibility = 'public' and moderation_status = 'published';
 
--- Anonymous readers may see published text, never owner identifiers or moderation internals.
+-- Anonymous readers may see published text, never owner identifiers.
+-- visibility and moderation_status are granted so public queries can filter;
+-- RLS still hides every unpublished or private row.
 revoke select on public.perspective_contributions from anon;
 grant select (
   id, contribution_type, title, body, topic, programme_key, subcategory_key,
-  public_display_name, published_at, source_note, evidence_kind, geographic_context,
+  public_display_name, published_at, visibility, moderation_status,
+  source_note, evidence_kind, geographic_context,
   references_note, rights_note, uncertainty_note, institutional_context, time_horizon
 ) on public.perspective_contributions to anon;
 
@@ -83,9 +86,11 @@ begin
       new.owner_user_id := actor;
       new.published_at := null;
       new.moderation_reason := null;
-      if new.human_authorship_attested is not true
-         or new.authorship_notice_version is distinct from 'human-authorship-v1'
-         or new.authorship_attested_at is null then
+      if new.visibility = 'public' and (
+           new.human_authorship_attested is not true
+           or new.authorship_notice_version is distinct from 'human-authorship-v1'
+           or new.authorship_attested_at is null
+         ) then
         raise exception 'Human authorship attestation is required';
       end if;
       if new.programme_key is null or new.subcategory_key is null then
@@ -190,9 +195,6 @@ create policy "Owners create private drafts or pending submissions"
 on public.perspective_contributions for insert to authenticated
 with check (
   owner_user_id = (select auth.uid())
-  and human_authorship_attested = true
-  and authorship_notice_version = 'human-authorship-v1'
-  and authorship_attested_at is not null
   and programme_key is not null
   and subcategory_key is not null
   and (
@@ -201,6 +203,9 @@ with check (
       visibility = 'public' and moderation_status = 'pending_review'
       and publication_notice_version = 'human-perspectives-publication-v1'
       and publication_confirmed_at is not null
+      and human_authorship_attested = true
+      and authorship_notice_version = 'human-authorship-v1'
+      and authorship_attested_at is not null
     )
   )
 );

@@ -31,8 +31,8 @@ describe("perspective input", () => {
     const data = form(validPrivate);
     expect(validateContributionFields(readContributionFields(data), data)).toBeNull();
     const payload = contributionWritePayload(readContributionFields(data), false);
-    expect(payload.human_authorship_attested).toBe(false);
-    expect(payload.authorship_notice_version).toBeNull();
+    expect(payload.human_authorship_attested).toBeUndefined();
+    expect(payload.authorship_notice_version).toBeUndefined();
     expect(payload.publication_notice_version).toBeNull();
   });
 

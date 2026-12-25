@@ -63,10 +63,7 @@ export async function createPerspective(_state: string, formData: FormData): Pro
   const media = await attachArchiveMediaToParent("perspective_contribution", data.id, formData.get("mediaAttachments"));
   refreshPerspectivePaths(data.id);
   if (media.error) return `Your contribution was saved. ${media.error}`;
-  const saved = publicSubmission
-    ? "Submitted for human review. It will not appear publicly until approved."
-    : "Your private draft has been saved.";
-  return media.attached > 0 ? `${saved} Media attached privately.` : saved;
+  redirect(`/archive/contributions/${data.id}?notice=${publicSubmission ? "submitted" : "saved"}`);
 }
 
 export async function updatePerspective(_state: string, formData: FormData): Promise<string> {
@@ -119,6 +116,7 @@ export async function unpublishPerspective(formData: FormData) {
 export async function deletePerspective(formData: FormData) {
   const id = cleanText(formData.get("id"), 80);
   const user = await requireUser("/archive/contributions");
+  if (formData.get("confirm") !== "yes") redirect(`/archive/contributions/${id}?error=confirm-delete`);
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/archive/contributions?error=unavailable");
   const { data: deleted, error } = await supabase.from("perspective_contributions").delete().eq("id", id).eq("owner_user_id", user.id).select("id").maybeSingle();

@@ -214,7 +214,7 @@ export function PerspectiveComposer({
                 These details help readers understand the context and limits of the contribution. Complete what is relevant; not every field applies to every experience.
               </p>
               <div className="space-y-4">
-                {fields.map((item) => <ProgrammeFieldInput key={item} field={item} defaults={defaults} />)}
+                {fields.map((item) => <ProgrammeFieldInput key={item} field={item} defaults={defaults} programmeLabel={selected.label} publicSubmission={publicSubmission} />)}
               </div>
             </fieldset>
           ) : null}
@@ -326,7 +326,17 @@ export function PerspectiveComposer({
   );
 }
 
-function ProgrammeFieldInput({ field: programmeField, defaults }: { field: ProgrammeField; defaults?: ComposerDefaults }) {
+function ProgrammeFieldInput({
+  field: programmeField,
+  defaults,
+  programmeLabel,
+  publicSubmission,
+}: {
+  field: ProgrammeField;
+  defaults?: ComposerDefaults;
+  programmeLabel: string;
+  publicSubmission: boolean;
+}) {
   if (programmeField === "evidenceKind") {
     return (
       <label className="block text-sm font-medium text-navy">
@@ -335,7 +345,11 @@ function ProgrammeFieldInput({ field: programmeField, defaults }: { field: Progr
           <option value="">Choose the kind of evidence</option>
           {EVIDENCE_KINDS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        <span className="mt-1 block text-xs font-normal text-slate">For public Human Life contributions, this field is required so readers can distinguish records, estimates and official statistics.</span>
+        <span className="mt-1 block text-xs font-normal text-slate">
+          {publicSubmission
+            ? `Required for public ${programmeLabel} contributions so readers can distinguish records, estimates and official statistics.`
+            : "Optional for a private draft. Required if you later submit this contribution for public review."}
+        </span>
       </label>
     );
   }

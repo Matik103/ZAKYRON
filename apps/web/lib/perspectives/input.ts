@@ -114,9 +114,13 @@ export function contributionWritePayload(fields: ContributionFields, publicSubmi
     public_display_name: publicSubmission ? fields.displayName || "A ZAKYRON contributor" : null,
     publication_notice_version: publicSubmission ? "human-perspectives-publication-v1" : null,
     publication_confirmed_at: publicSubmission ? new Date().toISOString() : null,
-    human_authorship_attested: publicSubmission,
-    authorship_notice_version: publicSubmission ? "human-authorship-v1" : null,
-    authorship_attested_at: publicSubmission ? new Date().toISOString() : null,
+    ...(publicSubmission
+      ? {
+          human_authorship_attested: true,
+          authorship_notice_version: "human-authorship-v1",
+          authorship_attested_at: new Date().toISOString(),
+        }
+      : {}),
     source_note: fields.sourceNote,
     evidence_kind: fields.evidenceKind,
     geographic_context: fields.geographicContext,

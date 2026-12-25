@@ -92,6 +92,11 @@ begin
     raise exception 'Anonymous readers can select contribution owner identifiers';
   end if;
 
+  if not has_column_privilege('anon', 'public.perspective_contributions', 'visibility', 'SELECT')
+     or not has_column_privilege('anon', 'public.perspective_contributions', 'moderation_status', 'SELECT') then
+    raise exception 'Anonymous readers cannot filter published contributions';
+  end if;
+
   if has_table_privilege('authenticated', 'public.perspective_moderation_events', 'INSERT') then
     raise exception 'Authenticated clients can insert moderation events directly';
   end if;
