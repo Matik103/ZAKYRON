@@ -14,6 +14,10 @@ const rightsRequests = readFileSync(join(root, "../../supabase/migrations/202612
 const mediaAttachments = readFileSync(join(root, "../../supabase/migrations/20261219000800_archive_media_attachments.sql"), "utf8");
 const mediaLifecycle = readFileSync(join(root, "../../supabase/migrations/20261219000900_archive_media_storage_lifecycle.sql"), "utf8");
 const recordLock = readFileSync(join(root, "../../supabase/migrations/20261220000100_record_lock_and_private_family_notes.sql"), "utf8");
+const programmeFoundation = readFileSync(join(root, "../../supabase/migrations/20261221000100_programme_platform_foundation.sql"), "utf8");
+const programmeHardening = readFileSync(join(root, "../../supabase/migrations/20261221000200_programme_platform_hardening.sql"), "utf8");
+const programmeFixes = readFileSync(join(root, "../../supabase/migrations/20261225000100_programme_platform_e2e_fixes.sql"), "utf8");
+const adminStaff = readFileSync(join(root, "../../supabase/migrations/20261225000200_admin_staff_review.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -122,5 +126,33 @@ describe("ZAKYRON database security contract", () => {
     expect(recordLock).toContain("grant select, insert, delete on public.record_relationships to authenticated");
     expect(recordLock).toContain("related_person_label");
     expect(recordLock).not.toContain("grant select on public.record_relationships to anon");
+  });
+
+  it("keeps programme taxonomy, comments and reports behind explicit publication rules", () => {
+    expect(programmeFoundation).toContain("create table if not exists public.programme_categories");
+    expect(programmeFoundation).toContain("perspective_public_human_authorship_check");
+    expect(programmeHardening).toContain("enable row level security");
+    expect(programmeHardening).toContain("Anonymous readers may see published text, never owner identifiers");
+    expect(programmeHardening).toContain("Reports can target only published contributions");
+    expect(programmeHardening).toContain("Replies must stay on the same published contribution and one level deep");
+    expect(programmeHardening).toContain("Moderation events are append-only");
+    expect(programmeHardening).toContain("Legacy submissions cannot be published without human-authorship re-attestation");
+    expect(programmeHardening).not.toContain("grant insert on public.perspective_moderation_events to authenticated");
+    expect(programmeFixes).toContain("visibility = 'private' and moderation_status = 'draft'");
+    expect(programmeFixes).toContain("public_display_name, published_at, visibility, moderation_status");
+    expect(programmeFixes).toContain("Owners delete own perspectives");
+    expect(programmeFixes).toContain("on delete set null");
+  });
+
+  it("creates invite-only staff accounts and keeps private records closed to administrators", () => {
+    expect(adminStaff).toContain("create table if not exists public.staff_accounts");
+    expect(adminStaff).toContain("status in ('invited', 'active', 'disabled')");
+    expect(adminStaff).toContain("bootstrap_staff_admin");
+    expect(adminStaff).toContain("activate_own_staff_account");
+    expect(adminStaff).toContain("Staff admins read correction requests");
+    expect(adminStaff).toContain("Staff admins read contact inquiries");
+    expect(adminStaff).toContain("admin_correction_queue");
+    expect(adminStaff).toContain("revoke all on public.staff_accounts from public, anon, authenticated");
+    expect(adminStaff).not.toContain("grant select on public.human_records to authenticated");
   });
 });

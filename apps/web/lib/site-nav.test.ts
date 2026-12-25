@@ -7,7 +7,7 @@ const headerLabels = primaryNavigation.map((link) => link.label);
 
 describe("site navigation", () => {
   it("keeps the desktop header to the public path and the Atlas action", () => {
-    expect(headerLabels).toEqual(["Human Atlas", "Human Perspectives", "Research", "How it works", "About"]);
+    expect(headerLabels).toEqual(["Human Atlas", "Programmes", "Human Perspectives", "Research", "How it works", "About"]);
     expect(headerLabels).not.toContain("Methodology");
     expect(headerLabels).not.toContain("Mission");
     expect(headerLabels).not.toContain("Governance");
@@ -29,7 +29,7 @@ describe("site navigation", () => {
 
   it("moves institutional pages into the footer and only lists pages that exist", () => {
     const hrefs = Object.values(footerNavigation).flat().map((link) => link.href);
-    expect(footerNavigation.explore.map((link) => link.label)).toEqual(["Human Atlas", "Human Archive", "Research", "How it works"]);
+    expect(footerNavigation.explore.map((link) => link.label)).toEqual(["Human Atlas", "Human Archive", "Programmes", "Human Perspectives", "Research", "How it works"]);
     expect(footerNavigation.institution.map((link) => link.label)).toEqual(["Mission", "Methodology", "Governance", "About"]);
     expect(footerNavigation.policies.map((link) => link.label)).toEqual(["Privacy", "Terms of Use", "Consent", "Security"]);
     expect(footerNavigation.connect.map((link) => link.label)).toEqual(["Contact", "Sign in", "Create an account"]);

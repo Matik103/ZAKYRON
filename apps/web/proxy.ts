@@ -1,17 +1,43 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdminHost, isAdminSurfacePath, mapAdminHostPath } from "@/lib/admin/host";
 import { accessDecision } from "@/lib/auth/access";
 import { authCookieOptions, publicSupabaseConfig } from "@/lib/supabase/config";
 
+function requestHost(request: NextRequest) {
+  return request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+}
+
+function withAdminSurface(request: NextRequest, pathname: string, adminHost: boolean) {
+  const headers = new Headers(request.headers);
+  if (adminHost || isAdminSurfacePath(pathname)) headers.set("x-zakyron-admin", "1");
+  else headers.delete("x-zakyron-admin");
+  return headers;
+}
+
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const host = requestHost(request);
+  const adminHost = isAdminHost(host);
+  const mapped = adminHost ? mapAdminHostPath(request.nextUrl.pathname) : { pathname: request.nextUrl.pathname };
+  if (mapped.redirect) {
+    return NextResponse.redirect(new URL(mapped.redirect, request.url));
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = mapped.pathname;
+  const rewrite = mapped.pathname !== request.nextUrl.pathname;
+  const requestHeaders = withAdminSurface(request, mapped.pathname, adminHost);
+  let response = rewrite
+    ? NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
+
   const config = await publicSupabaseConfig();
   if (!config) {
-    const closed = accessDecision(request.nextUrl.pathname, false, null);
+    const closed = accessDecision(mapped.pathname, false, null);
     if (!closed.allow) {
-      const url = new URL(closed.redirect, request.url);
-      url.searchParams.set("error", "unavailable");
-      return NextResponse.redirect(url);
+      const closedUrl = new URL(closed.redirect, request.url);
+      closedUrl.searchParams.set("error", "unavailable");
+      return NextResponse.redirect(closedUrl);
     }
     return response;
   }
@@ -24,14 +50,16 @@ export async function proxy(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = rewrite
+          ? NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+          : NextResponse.next({ request: { headers: requestHeaders } });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
   });
 
   const { data } = await supabase.auth.getUser();
-  const decision = accessDecision(request.nextUrl.pathname, Boolean(data.user), request.nextUrl.searchParams.get("next"));
+  const decision = accessDecision(mapped.pathname, Boolean(data.user), request.nextUrl.searchParams.get("next"));
   if (!decision.allow) return NextResponse.redirect(new URL(decision.redirect, request.url));
   return response;
 }

@@ -123,6 +123,23 @@ export interface ConsentGrant {
   context: Record<string, unknown>;
 }
 
+export type StaffRole = "admin" | "moderator" | "atlas_reviewer";
+export type StaffStatus = "invited" | "active" | "disabled";
+
+export interface StaffAccount {
+  user_id: string;
+  email: string;
+  display_name: string | null;
+  role: StaffRole;
+  status: StaffStatus;
+  invited_by: string | null;
+  invited_at: string;
+  activated_at: string | null;
+  disabled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface RecordAuditEvent {
   id: string;
   record_id: string | null;

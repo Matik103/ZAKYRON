@@ -41,7 +41,7 @@ describe("archive media lifecycle", () => {
     expect(recordForm).toContain("This record is locked");
     expect(recordForm).not.toContain("Save changes");
     expect(timelineForm).toContain("disabled={pending || mediaBusy}");
-    expect(perspectiveForm).toContain("disabled={pending||mediaBusy}");
+    expect(perspectiveForm).toContain("disabled={pending || mediaBusy}");
   });
 
   it("issues only short-lived signed download links for checked attachments", () => {

@@ -1,0 +1,43 @@
+name: Programme platform database CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "scripts/test-programme-platform-local.sh"
+      - ".github/workflows/programme-platform-db-ci.yml"
+      - "apps/web/lib/admin/**"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "scripts/test-programme-platform-local.sh"
+      - ".github/workflows/programme-platform-db-ci.yml"
+      - "apps/web/lib/admin/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - name: Start disposable local Supabase
+        run: supabase start
+
+      - name: Run programme platform SQL contract and role-based RLS tests
+        run: bash scripts/test-programme-platform-local.sh
+
+      - name: Stop disposable local Supabase
+        if: always()
+        run: supabase stop --no-backup
