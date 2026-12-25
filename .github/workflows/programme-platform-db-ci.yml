@@ -7,12 +7,14 @@ on:
       - "supabase/**"
       - "scripts/test-programme-platform-local.sh"
       - ".github/workflows/programme-platform-db-ci.yml"
+      - "apps/web/lib/admin/**"
   push:
     branches: [main]
     paths:
       - "supabase/**"
       - "scripts/test-programme-platform-local.sh"
       - ".github/workflows/programme-platform-db-ci.yml"
+      - "apps/web/lib/admin/**"
   workflow_dispatch:
 
 permissions:

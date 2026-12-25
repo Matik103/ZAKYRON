@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { staffMayReviewAtlas } from "@/lib/admin/session";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { ReviewEventForm } from "@/components/review-event-form";
 import { ReviewDeathReportForm } from "@/components/review-death-report-form";
@@ -14,7 +15,7 @@ export default function AtlasReviewPage() {
 
 async function AtlasReviewSession() {
   const user = await currentUser();
-  if (!user || user.app_metadata?.atlas_reviewer !== true) notFound();
+  if (!user || !(await staffMayReviewAtlas())) notFound();
   const supabase = await createSupabaseServerClient();
   if (!supabase) notFound();
   const { data: events, error } = await supabase

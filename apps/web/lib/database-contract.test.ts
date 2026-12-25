@@ -17,6 +17,7 @@ const recordLock = readFileSync(join(root, "../../supabase/migrations/2026122000
 const programmeFoundation = readFileSync(join(root, "../../supabase/migrations/20261221000100_programme_platform_foundation.sql"), "utf8");
 const programmeHardening = readFileSync(join(root, "../../supabase/migrations/20261221000200_programme_platform_hardening.sql"), "utf8");
 const programmeFixes = readFileSync(join(root, "../../supabase/migrations/20261225000100_programme_platform_e2e_fixes.sql"), "utf8");
+const adminStaff = readFileSync(join(root, "../../supabase/migrations/20261225000200_admin_staff_review.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -141,5 +142,17 @@ describe("ZAKYRON database security contract", () => {
     expect(programmeFixes).toContain("public_display_name, published_at, visibility, moderation_status");
     expect(programmeFixes).toContain("Owners delete own perspectives");
     expect(programmeFixes).toContain("on delete set null");
+  });
+
+  it("creates invite-only staff accounts and keeps private records closed to administrators", () => {
+    expect(adminStaff).toContain("create table if not exists public.staff_accounts");
+    expect(adminStaff).toContain("status in ('invited', 'active', 'disabled')");
+    expect(adminStaff).toContain("bootstrap_staff_admin");
+    expect(adminStaff).toContain("activate_own_staff_account");
+    expect(adminStaff).toContain("Staff admins read correction requests");
+    expect(adminStaff).toContain("Staff admins read contact inquiries");
+    expect(adminStaff).toContain("admin_correction_queue");
+    expect(adminStaff).toContain("revoke all on public.staff_accounts from public, anon, authenticated");
+    expect(adminStaff).not.toContain("grant select on public.human_records to authenticated");
   });
 });

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { staffMayModerate } from "@/lib/admin/session";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 import { attachArchiveMediaToParent, discardUnattachedArchiveMedia } from "@/lib/archive/media-actions";
 import {
@@ -16,6 +17,8 @@ import {
 function refreshPerspectivePaths(id?: string) {
   revalidatePath("/perspectives");
   revalidatePath("/perspectives/moderation");
+  revalidatePath("/admin");
+  revalidatePath("/admin/perspectives");
   revalidatePath("/archive/contributions");
   revalidatePath("/programmes");
   if (id) {
@@ -30,9 +33,15 @@ async function requireUser(next: string) {
   return user;
 }
 
+function moderationReturn(formData: FormData) {
+  const value = String(formData.get("returnTo") ?? "");
+  if (value === "/admin/perspectives") return "/admin/perspectives";
+  return "/perspectives/moderation";
+}
+
 async function requireModerator() {
   const user = await currentUser();
-  if (user?.app_metadata?.zakyron_moderator !== true) redirect("/perspectives");
+  if (!user || !(await staffMayModerate())) redirect("/perspectives");
   return user;
 }
 
@@ -205,10 +214,11 @@ export async function moderatePerspective(formData: FormData) {
   const id = cleanText(formData.get("id"), 80);
   const decision = cleanText(formData.get("decision"), 20);
   const reason = cleanText(formData.get("reason"), 2000);
-  if (!id || !["published", "returned", "hidden", "removed"].includes(decision)) redirect("/perspectives/moderation");
-  if (reason.length < 3) redirect("/perspectives/moderation?error=reason-required");
+  const returnTo = moderationReturn(formData);
+  if (!id || !["published", "returned", "hidden", "removed"].includes(decision)) redirect(returnTo);
+  if (reason.length < 3) redirect(`${returnTo}?error=reason-required`);
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect("/perspectives/moderation?error=unavailable");
+  if (!supabase) redirect(`${returnTo}?error=unavailable`);
   const { data: updated, error } = await supabase
     .from("perspective_contributions")
     .update({
@@ -221,9 +231,9 @@ export async function moderatePerspective(formData: FormData) {
     .eq("moderation_status", "pending_review")
     .select("id")
     .maybeSingle();
-  if (error || !updated) redirect("/perspectives/moderation?error=decision-failed");
+  if (error || !updated) redirect(`${returnTo}?error=decision-failed`);
   refreshPerspectivePaths(id);
-  redirect("/perspectives/moderation?notice=updated");
+  redirect(`${returnTo}?notice=updated`);
 }
 
 export async function moderatePerspectiveComment(formData: FormData) {
@@ -231,11 +241,12 @@ export async function moderatePerspectiveComment(formData: FormData) {
   const id = cleanText(formData.get("id"), 80);
   const decision = cleanText(formData.get("decision"), 20);
   const reason = cleanText(formData.get("reason"), 2000);
+  const returnTo = moderationReturn(formData);
   if (!id || !["published", "hidden", "removed"].includes(decision) || reason.length < 3) {
-    redirect("/perspectives/moderation?error=reason-required");
+    redirect(`${returnTo}?error=reason-required`);
   }
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect("/perspectives/moderation?error=unavailable");
+  if (!supabase) redirect(`${returnTo}?error=unavailable`);
   const { data: updated, error } = await supabase
     .from("perspective_comments")
     .update({ moderation_status: decision, moderation_reason: reason })
@@ -243,18 +254,19 @@ export async function moderatePerspectiveComment(formData: FormData) {
     .eq("moderation_status", "pending_review")
     .select("id")
     .maybeSingle();
-  if (error || !updated) redirect("/perspectives/moderation?error=comment-decision-failed");
+  if (error || !updated) redirect(`${returnTo}?error=comment-decision-failed`);
   refreshPerspectivePaths();
-  redirect("/perspectives/moderation?notice=comment-updated");
+  redirect(`${returnTo}?notice=comment-updated`);
 }
 
 export async function reviewPerspectiveReport(formData: FormData) {
   await requireModerator();
   const id = cleanText(formData.get("id"), 80);
   const status = cleanText(formData.get("status"), 20);
-  if (!id || !["reviewing", "resolved", "dismissed"].includes(status)) redirect("/perspectives/moderation");
+  const returnTo = moderationReturn(formData);
+  if (!id || !["reviewing", "resolved", "dismissed"].includes(status)) redirect(returnTo);
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect("/perspectives/moderation?error=unavailable");
+  if (!supabase) redirect(`${returnTo}?error=unavailable`);
   const { data: updated, error } = await supabase
     .from("perspective_reports")
     .update({ status })
@@ -262,9 +274,9 @@ export async function reviewPerspectiveReport(formData: FormData) {
     .in("status", ["open", "reviewing"])
     .select("id")
     .maybeSingle();
-  if (error || !updated) redirect("/perspectives/moderation?error=report-failed");
+  if (error || !updated) redirect(`${returnTo}?error=report-failed`);
   refreshPerspectivePaths();
-  redirect("/perspectives/moderation?notice=report-updated");
+  redirect(`${returnTo}?notice=report-updated`);
 }
 
 export async function reviewPerspectiveAppeal(formData: FormData) {
@@ -273,18 +285,19 @@ export async function reviewPerspectiveAppeal(formData: FormData) {
   const contributionId = cleanText(formData.get("contributionId"), 80);
   const decision = cleanText(formData.get("decision"), 20);
   const reason = cleanText(formData.get("reason"), 2000);
+  const returnTo = moderationReturn(formData);
   if (!id || !contributionId || !["upheld", "overturned"].includes(decision) || reason.length < 3) {
-    redirect("/perspectives/moderation?error=reason-required");
+    redirect(`${returnTo}?error=reason-required`);
   }
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect("/perspectives/moderation?error=unavailable");
+  if (!supabase) redirect(`${returnTo}?error=unavailable`);
   const { error } = await supabase.rpc("review_perspective_appeal", {
     p_appeal_id: id,
     p_contribution_id: contributionId,
     p_decision: decision,
     p_reason: reason,
   });
-  if (error) redirect("/perspectives/moderation?error=appeal-failed");
+  if (error) redirect(`${returnTo}?error=appeal-failed`);
   refreshPerspectivePaths(contributionId);
-  redirect("/perspectives/moderation?notice=appeal-updated");
+  redirect(`${returnTo}?notice=appeal-updated`);
 }

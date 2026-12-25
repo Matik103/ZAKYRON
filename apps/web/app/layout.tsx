@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { IBM_Plex_Sans, Inter, Manrope } from "next/font/google";
+import { AdminChrome } from "@/components/admin-surface";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteFooterSession } from "@/components/site-footer-session";
 import { SiteHeaderSession } from "@/components/site-header-session";
@@ -41,9 +42,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <FormViewportGuard />
         <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2">Skip to content</a>
-        <Suspense fallback={<header className="h-16 border-b border-line bg-ivory" aria-label="Loading navigation" />}><SiteHeaderSession /></Suspense>
-        <div id="content" className="flex flex-1 flex-col">{children}</div>
-        <Suspense fallback={<SiteFooter />}><SiteFooterSession /></Suspense>
+        <Suspense fallback={<div id="content" className="flex flex-1 flex-col" />}>
+          <AdminChrome
+            header={<Suspense fallback={<header className="h-16 border-b border-line bg-ivory" aria-label="Loading navigation" />}><SiteHeaderSession /></Suspense>}
+            footer={<Suspense fallback={<SiteFooter />}><SiteFooterSession /></Suspense>}
+          >
+            <div id="content" className="flex flex-1 flex-col">{children}</div>
+          </AdminChrome>
+        </Suspense>
       </body>
     </html>
   );

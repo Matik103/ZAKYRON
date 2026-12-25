@@ -28,4 +28,7 @@ run_sql supabase/tests/programme_platform_contract.sql
 echo "Running programme platform role-based RLS tests..."
 run_sql supabase/tests/programme_platform_rls.sql
 
+echo "Running admin staff role-based RLS tests..."
+run_sql supabase/tests/admin_staff_rls.sql
+
 echo "Programme platform database checks passed."

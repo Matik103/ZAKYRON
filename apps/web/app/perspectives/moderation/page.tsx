@@ -6,6 +6,7 @@ import {
   reviewPerspectiveAppeal,
   reviewPerspectiveReport,
 } from "@/lib/perspectives/actions";
+import { staffMayModerate } from "@/lib/admin/session";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 import { ArchiveMediaList } from "@/components/archive-media-list";
 import { programmeFor, subcategoryLabel } from "@/lib/programmes/taxonomy";
@@ -18,7 +19,7 @@ export default function ModerationPage({ searchParams }: { searchParams: Promise
       <p className="text-sm tracking-[0.14em] text-gold-deep">Restricted workspace</p>
       <h1 className="mt-3 text-4xl text-navy">Human Perspectives moderation</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed">
-        Access requires the out-of-band <code>app_metadata.zakyron_moderator</code> claim. This application does not provide role assignment.
+        Access requires an active staff moderator or administrator account. The older moderation claim remains accepted for existing reviewer accounts.
         Every decision needs a reason and is written to the append-only moderation history.
       </p>
       <Suspense fallback={<p className="mt-8 text-sm text-slate">Loading moderation queue…</p>}>
@@ -30,7 +31,7 @@ export default function ModerationPage({ searchParams }: { searchParams: Promise
 
 async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const user = await currentUser();
-  if (user?.app_metadata?.zakyron_moderator !== true) redirect("/perspectives");
+  if (!user || !(await staffMayModerate())) redirect("/perspectives");
   const notices = await searchParams;
   const supabase = await createSupabaseServerClient();
   if (!supabase) return <p className="mt-8">Moderation unavailable.</p>;

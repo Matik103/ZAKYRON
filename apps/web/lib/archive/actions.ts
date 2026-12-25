@@ -14,6 +14,7 @@ import {
   requiredLabel,
 } from "@/lib/archive/input";
 import { atlasDeathReportingEnabled, atlasGeographyEnabled } from "@/lib/atlas/flags";
+import { staffMayReviewAtlas } from "@/lib/admin/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { attachArchiveMediaToParent, discardUnattachedArchiveMedia, releaseArchiveMediaForParent } from "@/lib/archive/media-actions";
 
@@ -404,8 +405,8 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
 }
 
 export async function reviewDeathReport(_state: string, formData: FormData): Promise<string> {
-  const { supabase, user } = await client();
-  if (user.app_metadata?.atlas_reviewer !== true) return "Atlas reviewer permission is required.";
+  const { supabase } = await client();
+  if (!(await staffMayReviewAtlas())) return "Atlas reviewer permission is required.";
   const reportId = String(formData.get("reportId") ?? "");
   const decision = String(formData.get("decision") ?? "");
   try {
@@ -423,13 +424,14 @@ export async function reviewDeathReport(_state: string, formData: FormData): Pro
     return error instanceof InputError ? error.message : "The death-report decision could not be recorded.";
   }
   revalidatePath("/archive/review");
+  revalidatePath("/admin/atlas");
   revalidatePath("/atlas");
   return "The death-report review decision was recorded.";
 }
 
 export async function reviewLifeEvent(_state: string, formData: FormData): Promise<string> {
-  const { supabase, user } = await client();
-  if (user.app_metadata?.atlas_reviewer !== true) return "Atlas reviewer permission is required.";
+  const { supabase } = await client();
+  if (!(await staffMayReviewAtlas())) return "Atlas reviewer permission is required.";
   const eventId = String(formData.get("eventId") ?? "");
   const decision = String(formData.get("decision") ?? "");
   try {
@@ -447,6 +449,7 @@ export async function reviewLifeEvent(_state: string, formData: FormData): Promi
     return error instanceof InputError ? error.message : "The review decision could not be recorded.";
   }
   revalidatePath("/archive/review");
+  revalidatePath("/admin/atlas");
   revalidatePath("/atlas");
   return "The review decision was recorded. Approved events may appear in the public Atlas only when the privacy threshold is met.";
 }
