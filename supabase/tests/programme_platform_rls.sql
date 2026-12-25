@@ -274,8 +274,24 @@ declare
   appeal_id uuid;
   current_status text;
   current_visibility text;
+  fixture_owner uuid;
+  fixture_status text;
 begin
   execute 'reset role';
+  -- RESET ROLE restores postgres, but transaction-local JWT claims from the previous
+  -- DO block remain. The contribution write trigger rewrites owner_user_id to
+  -- auth.uid() whenever a JWT actor is present, so leftover claims must be cleared
+  -- before this fixture insert.
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claims', '', true);
+  if (select auth.uid()) is not null then
+    raise exception 'FAIL leftover JWT remained after clearing appeal fixture context';
+  end if;
+  if current_user <> 'postgres' then
+    raise exception 'FAIL appeal fixture insert is not running as postgres';
+  end if;
+
   insert into public.perspective_contributions (
     owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
     programme_key, subcategory_key, human_authorship_attested, authorship_notice_version, authorship_attested_at,
@@ -286,9 +302,26 @@ begin
     true, 'human-authorship-v1', now(), 'human-perspectives-publication-v1', now(), 'Original removal decision.'
   ) returning id into contribution_id;
 
+  select owner_user_id, moderation_status into fixture_owner, fixture_status
+  from public.perspective_contributions
+  where id = contribution_id;
+  if fixture_owner is distinct from owner_id then
+    raise exception 'FAIL appeal fixture owner is %, expected %', fixture_owner, owner_id;
+  end if;
+  if fixture_status <> 'removed' then
+    raise exception 'FAIL appeal fixture status is %, expected removed', fixture_status;
+  end if;
+
   perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
   execute 'set local role authenticated';
+  if (select auth.uid()) is distinct from owner_id then
+    raise exception 'FAIL appeal insert actor is %, expected owner %', (select auth.uid()), owner_id;
+  end if;
+  if current_user <> 'authenticated' then
+    raise exception 'FAIL appeal insert is not running as authenticated';
+  end if;
   insert into public.perspective_appeals(contribution_id, appellant_user_id, reason)
   values (contribution_id, owner_id, 'Please reconsider this removal decision.')
   returning id into appeal_id;
