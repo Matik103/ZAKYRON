@@ -13,6 +13,7 @@ import {
   optionalLabel,
   requiredLabel,
 } from "@/lib/archive/input";
+import { storedGeocodingProvider } from "@/lib/archive/geocoding";
 import { atlasDeathReportingEnabled, atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { staffMayReviewAtlas } from "@/lib/admin/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -121,7 +122,11 @@ async function savePrivateBirthEvent(
     row.location_label = place;
     row.location_latitude = latitude;
     row.location_longitude = longitude;
-    row.geocoding_provider = latitude === null ? (place ? "manual" : null) : "geoapify";
+    try {
+      row.geocoding_provider = storedGeocodingProvider(latitude, place, String(formData?.get("geocodingProvider") ?? ""));
+    } catch {
+      return "Select a birthplace suggestion before saving its private map point.";
+    }
     row.verification_status = "unreviewed";
   }
   const inserted = await supabase.from("life_events").insert(row).select("id").single();
@@ -298,7 +303,11 @@ export async function saveEvent(_state: string, formData: FormData): Promise<str
       row.location_label = place;
       row.location_latitude = latitude;
       row.location_longitude = longitude;
-      row.geocoding_provider = latitude === null ? (place ? "manual" : null) : "geoapify";
+      try {
+        row.geocoding_provider = storedGeocodingProvider(latitude, place, String(formData.get("geocodingProvider") ?? ""));
+      } catch {
+        throw new InputError("Choose a place from the suggestions before saving its coordinates.");
+      }
     }
     const eventId = String(formData.get("eventId") ?? "");
     const result = eventId
@@ -437,6 +446,12 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
     const sourceDescription = requiredLabel(String(formData.get("sourceDescription") ?? ""), 2000);
     if (sourceDescription.length < 20) throw new InputError("Describe the source in at least 20 characters.");
     const reference = optionalLabel(String(formData.get("sourceReference") ?? ""), 500);
+    let geocodingProvider: string | null;
+    try {
+      geocodingProvider = storedGeocodingProvider(latitude, place, String(formData.get("geocodingProvider") ?? ""));
+    } catch {
+      throw new InputError("Choose a place from the suggestions before saving its coordinates.");
+    }
     const result = await supabase.rpc("submit_death_report_with_media", {
       p_record_code: recordCode,
       p_relationship_label: relationship,
@@ -446,7 +461,7 @@ export async function submitDeathReport(_state: string, formData: FormData): Pro
       p_location_precision: precision,
       p_location_latitude: latitude,
       p_location_longitude: longitude,
-      p_geocoding_provider: latitude === null ? (place ? "manual" : null) : "geoapify",
+      p_geocoding_provider: geocodingProvider,
       p_source_type: sourceType,
       p_source_description: sourceDescription,
       p_evidence_reference: reference,

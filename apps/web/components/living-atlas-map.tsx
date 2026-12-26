@@ -842,7 +842,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 </ul>
               ) : null}
               {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Suggestions appear as you type. Search saved World Bank country references. Signed-in city search remains separate, and neither one is a ZAKYRON archive record.</p>}
-              <p className="mt-1 text-[11px] leading-relaxed text-slate">City suggestions use Geoapify and OpenStreetMap after sign-in.</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate">City suggestions use Mapbox and OpenStreetMap after sign-in. Geoapify is the fallback if Mapbox is unavailable.</p>
             </div>
 
             <div className="border-t border-line pt-4">

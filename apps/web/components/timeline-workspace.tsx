@@ -19,6 +19,7 @@ export type TimelineEvent = {
   place: string;
   latitude?: number | null;
   longitude?: number | null;
+  geocodingProvider?: string;
   locationKind?: string;
   locationPrecision?: string;
   media?: Array<{ id: string; name: string; byteSize: number; url: string }>;
@@ -103,6 +104,7 @@ function EventFields({
         place={event?.place ?? ""}
         latitude={event?.latitude ?? null}
         longitude={event?.longitude ?? null}
+        geocodingProvider={event?.geocodingProvider ?? ""}
         locationKind={event?.locationKind ?? (event?.eventType === "birth" ? "birthplace" : event?.eventType === "death_report" ? "deathplace" : "event_place")}
         locationPrecision={event?.locationPrecision ?? "city"}
         enableCoordinates={enableCoordinates}

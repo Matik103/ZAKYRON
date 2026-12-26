@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-type Place = { id: string; label: string; lat: number; lon: number; resultType: string; country: string; locality: string };
+type Place = { id: string; label: string; lat: number; lon: number; resultType: string; country: string; locality: string; provider?: string };
 
 function precisionFromResult(resultType: string) {
   if (resultType === "country") return "country";
   if (resultType === "state" || resultType === "county" || resultType === "region") return "region";
+  if (resultType === "address" || resultType === "street" || resultType === "exact") return "exact";
   return "city";
 }
 
@@ -14,6 +15,7 @@ export function LocationPicker({
   place = "",
   latitude = null,
   longitude = null,
+  geocodingProvider = "",
   locationKind = "event_place",
   locationPrecision = "city",
   enableCoordinates = false,
@@ -23,6 +25,7 @@ export function LocationPicker({
   place?: string;
   latitude?: number | null;
   longitude?: number | null;
+  geocodingProvider?: string;
   locationKind?: string;
   locationPrecision?: string;
   enableCoordinates?: boolean;
@@ -34,7 +37,7 @@ export function LocationPicker({
   const [query, setQuery] = useState(place);
   const [selected, setSelected] = useState<Place | null>(
     latitude !== null && longitude !== null ? {
-      id: "saved", label: place, lat: latitude, lon: longitude, resultType: "saved", country: "", locality: "",
+      id: "saved", label: place, lat: latitude, lon: longitude, resultType: "saved", country: "", locality: "", provider: geocodingProvider || "geoapify",
     } : null,
   );
   const [precision, setPrecision] = useState(locationPrecision);
@@ -124,7 +127,7 @@ export function LocationPicker({
       ) : null}
       {message ? <p role="status" className="text-xs leading-relaxed text-slate">{message}</p> : null}
       {selected ? <p className="text-xs text-teal">Selected place · {selected.label}. Coordinates stay private.</p> : <p className="text-xs text-slate">{enableCoordinates ? "Suggestions appear as you type. Choose a result to attach a private map point. A place name can also be saved without coordinates." : "Place labels are available. Geographic coordinate capture will appear when the Atlas database migration is enabled."}</p>}
-      {enableCoordinates ? <p className="text-[11px] leading-relaxed text-slate">Place suggestions come from Geoapify and OpenStreetMap. They are not ZAKYRON archive records.</p> : null}
+      {enableCoordinates ? <p className="text-[11px] leading-relaxed text-slate">Place suggestions come from Mapbox and OpenStreetMap. If Mapbox is unavailable, Geoapify is used. They are not ZAKYRON archive records.</p> : null}
       {lockLocationKind ? (
         <div className="text-sm text-navy">
           <span className="block">Location type</span>
@@ -154,7 +157,7 @@ export function LocationPicker({
       {enableCoordinates ? <>
         <input type="hidden" name="latitude" value={selected?.lat ?? ""} />
         <input type="hidden" name="longitude" value={selected?.lon ?? ""} />
-        <input type="hidden" name="geocodingProvider" value={selected ? "geoapify" : ""} />
+        <input type="hidden" name="geocodingProvider" value={selected?.provider ?? ""} />
       </> : null}
     </fieldset>
   );

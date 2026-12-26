@@ -13,7 +13,7 @@ Birthplace, place of death, residence, and the place associated with another eve
 
 - Map renderer: MapLibre GL JS, with the globe projection. The homepage and the Human Atlas route both render `LivingAtlasMap`; the homepage passes `compact`. The map waits until its square container has a real size, then keeps the globe projection after style load. The globe frame paints `/earth/zakyron-globe.jpg` as soon as the page HTML and CSS arrive, and that captured MapLibre globe stays under the canvas while the interactive Earth loads or if the map fails. The flat `/earth/zakyron-earth.jpg` image is not stretched into a circle, because that fallback looked like a broken oversized globe. The interactive canvas stays hidden until the globe has painted, so a reload does not leave a blank navy panel. The circular frame clips the map container, and the WebGL canvas itself stays rectangular so regional views do not leave blank patches. The homepage globe keeps its original size and default zoom of 1.25, and the Atlas default zoom is 1.45. A restrained atmospheric rim sits around the globe. The loading poster is captured from that same homepage globe so reload does not jump to a larger Earth. Zoom uses scroll, drag, and the region controls. The globe zoom range is 1 to 5.
 - Basemap: graded NASA Blue Marble tiles served from `/earth/tiles/{z}/{x}/{y}.jpg` through zoom 2, with NASA GIBS Blue Marble Next Generation detail tiles from zoom 2 through zoom 8. If the GIBS tiles fail, the local global texture remains the fallback surface. Space and oceans stay deep midnight navy. Raster brightness stays inside MapLibre's 0–1 range so the style can finish loading; a negative brightness value previously blocked the interactive globe and left only the poster. Country outlines are the Natural Earth 1:110m Admin-0 GeoJSON. The style has no glyph source, so cluster counts are communicated by paired gold and teal lights and by the click popup rather than by symbol text.
-- Place search: Geoapify forward geocoding through a server-side Next.js route. The API key is never sent to the browser.
+- Place search: signed-in Mapbox forward geocoding through `/api/places/search`, which proxies the Supabase `place-search` function. The function reads `MAPBOX_ACCESS_TOKEN` from Supabase secrets. If Mapbox fails, the same function falls back to `GEOAPIFY_API_KEY` when that secret is present. `IPINFO_TOKEN` is stored as a Supabase secret, but IPinfo geolocates an IP address and cannot suggest a typed place name, so it is not used for archive place search. Provider keys are never sent to the browser.
 - Private event geography: PostGIS geography plus separately stored latitude/longitude and precision fields on private `life_events`.
 - Public event layer: `public_atlas_aggregates`, which contains only one-degree grid cells, calendar year, event type, count, source, methodology, and publication time.
 - Event-light visual language: approved birth aggregates use luminous warm gold `#FFC85F`; verified death aggregates use luminous emerald-teal `#38E6B2`. Each published cell is a small crisp light with a soft bloom and a pale edge. Birth blooms breathe on a 4.2-second paint-property cycle. Death lights pulse more slowly on a 5.6-second cycle and stay visible for as long as the published aggregate exists; the pulse does not imply that a record disappeared. Both animations run only when the browser does not request reduced motion. The animation frame is cancelled on unmount, style reload, and when reduced motion is turned on. Radius and blur are zoom-capped so a high count cannot become a large blob. Legend labels read “New life / births” and “Verified deaths”, and the copy states that lights represent protected geographic aggregates, never individual people.
@@ -37,11 +37,13 @@ Birthplace, place of death, residence, and the place associated with another eve
 
 Set these only after the migrations below have been applied to the intended ZAKYRON Supabase project:
 
-- `GEOAPIFY_API_KEY`: server-only Geoapify key for place search. The free plan currently includes 3,000 credits/day and requires Geoapify/OpenStreetMap attribution.
+- `MAPBOX_ACCESS_TOKEN`: Supabase function secret for signed-in place-name suggestions. Coordinates saved from those suggestions use Mapbox permanent geocoding and stay private.
+- `IPINFO_TOKEN`: Supabase function secret. IPinfo is not a typed place-search provider.
+- `GEOAPIFY_API_KEY`: optional Supabase function secret used only when Mapbox cannot return place-name results. Geoapify requires Geoapify/OpenStreetMap attribution.
 - `ATLAS_GEOGRAPHY_ENABLED` defaults on and enables private coordinate capture in the timeline. Set it to `false` to close that workflow.
 - `ATLAS_DEATH_REPORTING_ENABLED` defaults on and enables the separate third-party report workflow. The self-record timeline still does not expose death reporting. Reviewer accounts are granted out of band with `app_metadata.atlas_reviewer`. Set the variable to `false` to close the workflow.
 
-The globe imagery is the graded Blue Marble already in the repository. No additional map API key is required for the basemap. Geoapify remains the signed-in place-search provider.
+The globe imagery is the graded Blue Marble already in the repository. No additional map API key is required for the basemap. Signed-in place search uses Mapbox, with Geoapify as the name-search fallback.
 
 ## Migrations
 
@@ -68,7 +70,7 @@ These migrations are forward-only. Before applying to production, verify the Sup
 ## Known limitations and release gates
 
 - Demographic migrations `20261215000100` and `20261215000200` are applied on Supabase project `knkxdzaglerpytxafmjv`. The earlier Atlas migrations through `20261214000300` were already recorded there. This does not by itself mean a Vercel production deployment is current.
-- Geoapify place search requires a server-side API key.
+- Mapbox place search requires the `MAPBOX_ACCESS_TOKEN` function secret. Geoapify remains the fallback when its function secret is present.
 - The public map will show a real navigable globe and basemap before event data exists; it must say when no verified aggregates are available. Cluster and cell-light screenshots that need published rows can only be taken after real aggregates exist; synthetic fixtures belong in tests, not in the production map.
 - The initial ZAKYRON event layer is not a global birth/death census. It shows only approved archive events that meet the privacy threshold.
 - The third-party death-report intake and reviewer decision path is implemented in code but must remain disabled until the migrations and reviewer provisioning are complete. A record code is not proof of authority; reviewers must assess the relationship and source evidence before any status change.
@@ -113,6 +115,7 @@ Use the anon key from `public-config` only as the `apikey` header. Do not copy t
 ## Source documentation
 
 - MapLibre GL JS globe projection: https://maplibre.org/maplibre-gl-js/docs/examples/display-a-globe-with-a-vector-map/
+- Mapbox geocoding: https://docs.mapbox.com/api/search/geocoding/
 - Geoapify geocoding: https://apidocs.geoapify.com/docs/geocoding/
 - Geoapify pricing: https://www.geoapify.com/pricing/
 - Natural Earth: https://www.naturalearthdata.com/

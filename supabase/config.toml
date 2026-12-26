@@ -395,7 +395,7 @@ verify_jwt = false
 [functions.contact-inquiry]
 verify_jwt = false
 
-# Place search for signed-in archive members. The Geoapify key is a function secret.
+# Place search for signed-in archive members. Mapbox, IPinfo, and Geoapify keys are function secrets.
 [functions.place-search]
 verify_jwt = true
 
