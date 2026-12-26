@@ -41,7 +41,7 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
 
   if (error || !data) notFound();
 
-  const [user, commentsResult, mediaByContribution] = await Promise.all([
+  const [user, commentsResult, mediaByContribution, discussionStatusResult] = await Promise.all([
     currentUser(),
     supabase
       .from("perspective_comments")
