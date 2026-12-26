@@ -106,20 +106,21 @@ begin
     'Human dignity and rights', 'private', 'draft', 'human_voice', 'lived_experience'
   );
 
-  begin
-    insert into public.perspective_contributions (
-      owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
-      programme_key, subcategory_key, publication_notice_version, publication_confirmed_at
-    ) values (
-      owner_id, 'reflection', 'Missing attestation', 'This public insert should fail because authorship was not attested.',
-      'Human dignity and rights', 'public', 'pending_review', 'human_voice', 'lived_experience',
-      'human-perspectives-publication-v1', now()
-    );
-    raise exception 'FAIL public contribution without authorship attestation was allowed';
-  exception
-    when others then
-      if sqlerrm ilike 'FAIL %' then raise; end if;
-  end;
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key, publication_notice_version, publication_confirmed_at
+  ) values (
+    owner_id, 'reflection', 'Pending staff authorship review', 'This public submission waits for staff to decide whether it is human-authored.',
+    'Human dignity and rights', 'public', 'pending_review', 'human_voice', 'lived_experience',
+    'human-perspectives-publication-v1', now()
+  );
+  select count(*) into seen
+  from public.perspective_contributions
+  where owner_user_id = owner_id
+    and title = 'Pending staff authorship review'
+    and moderation_status = 'pending_review'
+    and human_authorship_attested = false;
+  if seen <> 1 then raise exception 'FAIL public submission did not wait for staff authorship review'; end if;
 
   begin
     update public.perspective_contributions
@@ -245,37 +246,33 @@ begin
       if sqlerrm ilike 'FAIL %' then raise; end if;
   end;
 
-  -- Legacy publication remains blocked without attestation.
-  -- Existing pre-constraint rows are simulated by lifting the check, writing the
-  -- legacy state, then restoring the NOT VALID constraint used in production.
+  -- Staff publication records the authorship confirmation. Contributors do not re-attest.
   execute 'reset role';
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '{}', true);
-  alter table public.perspective_contributions drop constraint perspective_public_human_authorship_check;
   update public.perspective_contributions
     set human_authorship_attested = false, authorship_notice_version = null, authorship_attested_at = null,
         visibility = 'public', moderation_status = 'pending_review',
         publication_notice_version = 'human-perspectives-publication-v1', publication_confirmed_at = now()
     where id = private_id;
-  alter table public.perspective_contributions
-    add constraint perspective_public_human_authorship_check check (
-      visibility <> 'public'
-      or (human_authorship_attested=true
-          and authorship_notice_version='human-authorship-v1'
-          and authorship_attested_at is not null)
-    ) not valid;
   perform set_config('request.jwt.claim.sub', moderator_id::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
   execute 'set local role authenticated';
-  begin
-    update public.perspective_contributions
-      set moderation_status = 'published', moderation_reason = 'Attempted legacy publication.'
-      where id = private_id;
-    raise exception 'FAIL legacy submission was published without re-attestation';
-  exception
-    when others then
-      if sqlerrm ilike 'FAIL %' then raise; end if;
-  end;
+  update public.perspective_contributions
+    set moderation_status = 'published', moderation_reason = 'Staff confirmed human authorship.'
+    where id = private_id;
+  get diagnostics seen = row_count;
+  if seen <> 1 then raise exception 'FAIL staff could not publish a pending submission'; end if;
+  execute 'reset role';
+  select count(*) into seen
+  from public.perspective_contributions
+  where id = private_id
+    and moderation_status = 'published'
+    and human_authorship_attested = true
+    and authorship_notice_version = 'human-authorship-v1'
+    and authorship_attested_at is not null;
+  if seen <> 1 then raise exception 'FAIL staff publication did not record authorship confirmation'; end if;
+  execute 'set local role authenticated';
 
   perform set_config('request.jwt.claim.sub', owner_id::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);

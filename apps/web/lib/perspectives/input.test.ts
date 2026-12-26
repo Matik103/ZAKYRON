@@ -31,21 +31,18 @@ describe("perspective input", () => {
     const data = form(validPrivate);
     expect(validateContributionFields(readContributionFields(data), data)).toBeNull();
     const payload = contributionWritePayload(readContributionFields(data), false);
-    expect(payload.human_authorship_attested).toBeUndefined();
-    expect(payload.authorship_notice_version).toBeUndefined();
+    expect(payload).not.toHaveProperty("human_authorship_attested");
+    expect(payload).not.toHaveProperty("authorship_notice_version");
     expect(payload.publication_notice_version).toBeNull();
   });
 
-  it("requires human authorship and publication confirmation for public submissions", () => {
+  it("requires publication confirmation for public submissions and leaves authorship to staff review", () => {
     const data = form({ ...validPrivate, visibility: "public" });
-    expect(validateContributionFields(readContributionFields(data), data)).toMatch(/human-authored/);
-    data.set("humanAuthorship", "yes");
     expect(validateContributionFields(readContributionFields(data), data)).toMatch(/public submission notice/);
     data.set("confirmPublic", "yes");
     expect(validateContributionFields(readContributionFields(data), data)).toBeNull();
     const payload = contributionWritePayload(readContributionFields(data), true);
-    expect(payload.human_authorship_attested).toBe(true);
-    expect(payload.authorship_notice_version).toBe("human-authorship-v1");
+    expect(payload).not.toHaveProperty("human_authorship_attested");
     expect(payload.publication_notice_version).toBe("human-perspectives-publication-v1");
   });
 

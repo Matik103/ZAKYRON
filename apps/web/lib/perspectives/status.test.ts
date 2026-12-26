@@ -6,10 +6,8 @@ describe("contribution status labels", () => {
     expect(contributionStatusLabel("private", "draft", false)).toBe("Private draft");
   });
 
-  it("asks for authorship confirmation only when an unattested row is no longer a private draft", () => {
-    expect(contributionStatusLabel("public", "pending_review", false)).toBe(
-      "Needs human-authorship confirmation before review or publication",
-    );
+  it("keeps an unattested public submission waiting for staff review", () => {
+    expect(contributionStatusLabel("public", "pending_review", false)).toBe("Waiting for human review");
   });
 
   it("shows the review wait after a public attested submission", () => {

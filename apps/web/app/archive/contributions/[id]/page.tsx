@@ -5,7 +5,6 @@ import { notFound, redirect } from "next/navigation";
 import { PerspectiveComposer } from "@/components/perspective-composer";
 import { ArchiveMediaList } from "@/components/archive-media-list";
 import {
-  attestLegacyPerspective,
   deletePerspective,
   unpublishPerspective,
 } from "@/lib/perspectives/actions";
@@ -73,18 +72,6 @@ async function ContributionManageContent({
       {notices.notice === "saved" ? <p role="status" className="mt-3 text-sm">Your private draft has been saved.</p> : null}
       {notices.notice && notices.notice !== "submitted" && notices.notice !== "saved" ? <p role="status" className="mt-3 text-sm">The contribution record was updated.</p> : null}
       {notices.error ? <p role="alert" className="mt-3 text-sm">That change could not be completed.</p> : null}
-
-      {!data.human_authorship_attested && data.visibility === "public" ? (
-        <form action={attestLegacyPerspective} className="mt-6 space-y-3 border border-line p-4">
-          <input type="hidden" name="id" value={data.id} />
-          <p className="text-sm">This earlier contribution needs a human-authorship confirmation before it can be reviewed or published.</p>
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" name="humanAuthorship" value="yes" required className="mt-1" />
-            <span>I confirm that this contribution is my own human-authored work and is not AI-generated.</span>
-          </label>
-          <button className="min-h-11 bg-navy px-4 text-sm text-ivory">Confirm authorship</button>
-        </form>
-      ) : null}
 
       <ArchiveMediaList parentType="perspective_contribution" parentId={data.id} title="Private supporting media" />
 

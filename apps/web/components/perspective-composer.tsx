@@ -256,7 +256,7 @@ export function PerspectiveComposer({
               <div>
                 <p className="text-sm font-semibold text-navy">Before you submit</p>
                 <p className="mt-1 text-xs leading-relaxed text-slate">
-                  ZAKYRON publishes human-authored contributions only. AI-generated submissions are not accepted. Your submission remains private while awaiting review.
+                  A reviewer decides whether the submission can be published. Your submission stays unpublished while it waits for that review.
                 </p>
               </div>
               <label className="block text-sm font-medium text-navy">
@@ -265,17 +265,13 @@ export function PerspectiveComposer({
                 <span className="mt-1 block text-xs font-normal text-slate">This is the name readers will see. Do not use someone else’s identity.</span>
               </label>
               <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
-                <input type="checkbox" name="humanAuthorship" value="yes" required className="mt-1 size-4 accent-[#101f32]" />
-                <span>I confirm this is my own human-authored work and is not AI-generated.</span>
-              </label>
-              <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
                 <input type="checkbox" name="confirmPublic" value="yes" required className="mt-1 size-4 accent-[#101f32]" />
                 <span>I understand that a person must review and approve this contribution before publication. Submission does not grant research or AI model-training permission.</span>
               </label>
             </div>
           ) : (
             <p className="mt-4 rounded-sm bg-[#f5f1e8] p-4 text-xs leading-relaxed text-slate">
-              This will be saved as a private draft. You can return to it later. Human-authorship confirmation is requested only if you decide to submit it for public review.
+              This will be saved as a private draft. You can return to it later. Public submissions wait for staff review before they appear in Human Perspectives.
             </p>
           )}
 

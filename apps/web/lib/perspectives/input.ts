@@ -92,7 +92,6 @@ export function validateContributionFields(fields: ContributionFields, formData:
   if (!CONTRIBUTION_TOPICS.includes(fields.topic as (typeof CONTRIBUTION_TOPICS)[number])) return "Choose a valid topic.";
   if (fields.visibility !== "private" && fields.visibility !== "public") return "Choose a valid visibility.";
   if (!isValidProgrammePair(fields.programme, fields.subcategory)) return "Choose a valid programme and subcategory.";
-  if (fields.visibility === "public" && formData.get("humanAuthorship") !== "yes") return "Confirm that your submission is human-authored and not AI-generated.";
   if (fields.visibility === "public" && formData.get("confirmPublic") !== "yes") return "Confirm the public submission notice.";
   const programme = programmeFor(fields.programme);
   if (fields.visibility === "public" && programme?.fields.includes("evidenceKind") && !fields.evidenceKind) {
@@ -114,13 +113,6 @@ export function contributionWritePayload(fields: ContributionFields, publicSubmi
     public_display_name: publicSubmission ? fields.displayName || "A ZAKYRON contributor" : null,
     publication_notice_version: publicSubmission ? "human-perspectives-publication-v1" : null,
     publication_confirmed_at: publicSubmission ? new Date().toISOString() : null,
-    ...(publicSubmission
-      ? {
-          human_authorship_attested: true,
-          authorship_notice_version: "human-authorship-v1",
-          authorship_attested_at: new Date().toISOString(),
-        }
-      : {}),
     source_note: fields.sourceNote,
     evidence_kind: fields.evidenceKind,
     geographic_context: fields.geographicContext,

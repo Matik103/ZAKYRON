@@ -134,29 +134,6 @@ export async function deletePerspective(formData: FormData) {
   redirect("/archive/contributions?notice=deleted");
 }
 
-export async function attestLegacyPerspective(formData: FormData) {
-  const id = cleanText(formData.get("id"), 80);
-  const user = await requireUser(`/archive/contributions/${id}`);
-  if (formData.get("humanAuthorship") !== "yes") redirect(`/archive/contributions/${id}?error=attestation-required`);
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect(`/archive/contributions/${id}?error=unavailable`);
-  const { data: updated, error } = await supabase
-    .from("perspective_contributions")
-    .update({
-      human_authorship_attested: true,
-      authorship_notice_version: "human-authorship-v1",
-      authorship_attested_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("owner_user_id", user.id)
-    .neq("moderation_status", "published")
-    .select("id")
-    .maybeSingle();
-  if (error || !updated) redirect(`/archive/contributions/${id}?error=attestation-failed`);
-  refreshPerspectivePaths(id);
-  redirect(`/archive/contributions/${id}?notice=attested`);
-}
-
 export async function submitPerspectiveAppeal(_state: string, formData: FormData): Promise<string> {
   const id = cleanText(formData.get("id"), 80);
   await requireUser(`/archive/contributions/${id}`);
@@ -172,7 +149,7 @@ export async function submitPerspectiveAppeal(_state: string, formData: FormData
 
 export async function createPerspectiveComment(_state: string, formData: FormData): Promise<string> {
   const contributionId = cleanText(formData.get("contributionId"), 80);
-  await requireUser(`/perspectives/${contributionId}`);
+  await requireUser("/perspectives");
   const body = cleanText(formData.get("body"), 5000);
   const parentId = optionalText(formData.get("parentCommentId"), 80);
   if (body.length < 2) return "Write a comment of at least 2 characters.";
@@ -193,8 +170,7 @@ export async function reportPerspectiveTarget(_state: string, formData: FormData
   const commentId = optionalText(formData.get("commentId"), 80);
   const reason = cleanText(formData.get("reason"), 40);
   const details = optionalText(formData.get("details"), 2000);
-  const next = contributionId ? `/perspectives/${contributionId}` : "/perspectives";
-  await requireUser(next);
+  await requireUser("/perspectives");
   if (!REPORT_REASONS.includes(reason as (typeof REPORT_REASONS)[number])) return "Choose a valid report reason.";
   if (Boolean(contributionId) === Boolean(commentId)) return "Choose one published item to report.";
   const supabase = await createSupabaseServerClient();
@@ -215,8 +191,9 @@ export async function moderatePerspective(formData: FormData) {
   const decision = cleanText(formData.get("decision"), 20);
   const reason = cleanText(formData.get("reason"), 2000);
   const returnTo = moderationReturn(formData);
-  if (!id || !["published", "returned", "hidden", "removed"].includes(decision)) redirect(returnTo);
+  if (!id || !["published", "returned", "removed"].includes(decision)) redirect(returnTo);
   if (reason.length < 3) redirect(`${returnTo}?error=reason-required`);
+  if (decision === "published" && formData.get("humanAuthorship") !== "yes") redirect(`${returnTo}?error=authorship-required`);
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect(`${returnTo}?error=unavailable`);
   const { data: updated, error } = await supabase
@@ -224,7 +201,15 @@ export async function moderatePerspective(formData: FormData) {
     .update({
       moderation_status: decision,
       moderation_reason: reason,
-      ...(decision === "published" ? { visibility: "public", published_at: new Date().toISOString() } : {}),
+      ...(decision === "published"
+        ? {
+            visibility: "public",
+            published_at: new Date().toISOString(),
+            human_authorship_attested: true,
+            authorship_notice_version: "human-authorship-v1",
+            authorship_attested_at: new Date().toISOString(),
+          }
+        : {}),
     })
     .eq("id", id)
     .eq("visibility", "public")

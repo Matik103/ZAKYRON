@@ -18,6 +18,7 @@ const programmeFoundation = readFileSync(join(root, "../../supabase/migrations/2
 const programmeHardening = readFileSync(join(root, "../../supabase/migrations/20261221000200_programme_platform_hardening.sql"), "utf8");
 const programmeFixes = readFileSync(join(root, "../../supabase/migrations/20261225000100_programme_platform_e2e_fixes.sql"), "utf8");
 const adminStaff = readFileSync(join(root, "../../supabase/migrations/20261225000200_admin_staff_review.sql"), "utf8");
+const staffAuthorship = readFileSync(join(root, "../../supabase/migrations/20261226000100_staff_authorship_review.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -137,6 +138,9 @@ describe("ZAKYRON database security contract", () => {
     expect(programmeHardening).toContain("Replies must stay on the same published contribution and one level deep");
     expect(programmeHardening).toContain("Moderation events are append-only");
     expect(programmeHardening).toContain("Legacy submissions cannot be published without human-authorship re-attestation");
+    expect(staffAuthorship).toContain("Authorship confirmation is recorded by staff review");
+    expect(staffAuthorship).toContain("moderation_status <> 'published'");
+    expect(staffAuthorship).not.toContain("human_authorship_attested = true\n      and authorship_notice_version");
     expect(programmeHardening).not.toContain("grant insert on public.perspective_moderation_events to authenticated");
     expect(programmeFixes).toContain("visibility = 'private' and moderation_status = 'draft'");
     expect(programmeFixes).toContain("public_display_name, published_at, visibility, moderation_status");

@@ -176,12 +176,8 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
                       {programmeLabel || "Human Perspectives"}{areaLabel ? ` · ${areaLabel}` : ""}
                     </p>
-                    <h3 className="mt-2 text-xl leading-snug text-navy sm:text-2xl">
-                      <Link href={`/perspectives/${item.id}`} className="decoration-gold underline-offset-4 hover:underline focus-visible:underline">
-                        {item.title}
-                      </Link>
-                    </h3>
-                    <p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm leading-7 text-ink">{item.body}</p>
+                    <h3 className="mt-2 text-xl leading-snug text-navy sm:text-2xl">{item.title}</h3>
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink">{item.body}</p>
                     <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate">
                       <span>{item.public_display_name || "A ZAKYRON contributor"}</span>
                       {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{publishedDate}</time></> : null}
@@ -190,7 +186,6 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
                   <div className="flex flex-wrap items-start gap-2 sm:flex-col sm:items-end">
                     <span className="inline-flex border border-line px-2.5 py-1 text-xs capitalize text-slate">{item.contribution_type}</span>
                     <span className="text-xs text-slate">{item.topic}</span>
-                    <Link href={`/perspectives/${item.id}`} className="mt-1 text-sm font-medium text-navy underline decoration-gold underline-offset-4">Read perspective</Link>
                   </div>
                 </article>
               );
