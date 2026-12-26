@@ -6,6 +6,7 @@ import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { ReviewEventForm } from "@/components/review-event-form";
 import { ReviewDeathReportForm } from "@/components/review-death-report-form";
 import { ArchiveMediaList } from "@/components/archive-media-list";
+import { formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 
 export const metadata: Metadata = { title: "Atlas event review" };
 
@@ -52,7 +53,7 @@ async function AtlasReviewSession() {
                   <div>
                     <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">Death report</p>
                     <h3 className="mt-2 text-xl text-navy">Reported by: {report.relationship_label}</h3>
-                    <p className="mt-2 text-sm text-slate">{report.place_label ?? "Location not supplied"} · {report.date_precision === "unknown" || !report.occurred_on ? "Date unknown" : report.occurred_on} · {report.location_precision} precision</p>
+                    <p className="mt-2 text-sm text-slate">{report.place_label ?? "Location not supplied"} · {formatStoredDate(report.date_precision as DatePrecision, report.occurred_on)} · {report.location_precision} precision</p>
                   </div>
                   <span className="border border-gold/60 px-3 py-1 text-xs text-gold-deep">{report.status.replaceAll("_", " ")}</span>
                 </div>
@@ -74,7 +75,7 @@ async function AtlasReviewSession() {
                 <div>
                   <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">{event.event_type === "death_report" ? "Death report" : "Birth event"}</p>
                   <h2 className="mt-2 text-xl text-navy">{event.title}</h2>
-                  <p className="mt-2 text-sm text-slate">{event.place_label ?? "No place label"} · {event.date_precision === "unknown" || !event.occurred_on ? "Date unknown" : event.occurred_on} · {event.location_kind ?? "event_place"} · {event.location_precision ?? "unknown"} precision</p>
+                  <p className="mt-2 text-sm text-slate">{event.place_label ?? "No place label"} · {formatStoredDate(event.date_precision as DatePrecision, event.occurred_on)} · {event.location_kind ?? "event_place"} · {event.location_precision ?? "unknown"} precision</p>
                 </div>
                 <span className="border border-gold/60 px-3 py-1 text-xs text-gold-deep">{event.verification_status}</span>
               </div>

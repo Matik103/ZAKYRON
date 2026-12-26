@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FamilyWorkspace } from "@/components/family-workspace";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
@@ -29,7 +30,8 @@ export default function FamilyPage() {
 async function FamilySession() {
   const user = await currentUser();
   const supabase = user ? await createSupabaseServerClient() : null;
-  if (!user || !supabase) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Ffamily");
+  if (!supabase) return <p className="mt-8 text-sm">Family connections are temporarily unavailable.</p>;
   const record = (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data;
   const relationships = record
     ? (await supabase.from("record_relationships").select("id, relationship_label, related_person_label, created_at").eq("record_id", record.id).order("created_at", { ascending: false })).data ?? []

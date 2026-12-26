@@ -8,8 +8,8 @@ export async function GET(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ results: [], error: "Sign in to search for private archive locations." }, { status: 401, headers: privateHeaders });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim();
-  if (query.length < 3 || query.length > 120) {
-    return NextResponse.json({ results: [], error: "Enter a place name with 3–120 characters." }, { status: 400, headers: privateHeaders });
+  if (query.length < 2 || query.length > 120) {
+    return NextResponse.json({ results: [], error: "Enter a place name with 2–120 characters." }, { status: 400, headers: privateHeaders });
   }
 
   const config = await publicSupabaseConfig();

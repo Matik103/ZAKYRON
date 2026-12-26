@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { atlasDeathReportingEnabled } from "@/lib/atlas/flags";
+import { atlasDeathReportingEnabled, atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { currentUser, createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeathReportForm } from "@/components/death-report-form";
 import { ArchiveMediaList } from "@/components/archive-media-list";
@@ -30,7 +30,7 @@ async function DeathReportSession() {
         <p className="mt-8 border border-line p-5 text-sm leading-relaxed">This reporting workflow is not enabled yet. ZAKYRON will open it only after the database migrations, reviewer access, and reporting safeguards are deployed.</p>
       ) : (
         <>
-          <DeathReportForm />
+          <DeathReportForm enableCoordinates={atlasGeographyEnabled()} />
           <section className="mt-12 max-w-2xl border-t border-line pt-8">
             <h2 className="text-2xl text-navy">Your submitted reports</h2>
             {!reports?.length ? <p className="mt-3 text-sm text-slate">No reports submitted from this account.</p> : (

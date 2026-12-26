@@ -699,7 +699,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     popup.current?.remove();
   }
 
-  async function searchPlaces() {
+  const searchPlaces = useCallback(async () => {
     const value = query.trim();
     if (value.length < 2) {
       setSearchMessage("Enter at least two characters.");
@@ -708,10 +708,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     setSearching(true);
     setSearchMessage("");
     try {
-      const catalogResponse = await fetch(`/api/atlas/demographics?q=${encodeURIComponent(value)}`, { cache: "no-store" });
-      const catalog = await catalogResponse.json() as { countries?: CatalogCountry[]; error?: string };
-      if (!catalogResponse.ok) throw new Error(catalog.error ?? "Country search is unavailable.");
-      const countries = catalog.countries ?? [];
+      const catalogResponse = await fetch(`/api/atlas/demographics?q=${encodeURIComponent(value)}&v=2`, { cache: "no-store" });
+      const catalog = await catalogResponse.json().catch(() => ({})) as { countries?: CatalogCountry[]; error?: string };
+      const countries = catalogResponse.ok ? catalog.countries ?? [] : [];
       if (countries.length) {
         setSearchResults(countries.map((country) => ({
           id: country.code,
@@ -723,23 +722,29 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         setSearchMessage("Saved World Bank country references. These are not ZAKYRON archive records.");
         return;
       }
-      const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store" });
-      const payload = await response.json() as { results?: Place[]; error?: string };
+      const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store", credentials: "same-origin" });
+      const payload = await response.json().catch(() => ({})) as { results?: Place[]; error?: string };
       if (response.status === 401) {
         setSearchResults([]);
-        setSearchMessage("No saved country matches that name. Sign in to search for a city.");
+        setSearchMessage(catalogResponse.ok ? "No saved country matches that name. Sign in to search for a city." : "Country search is unavailable. Sign in to search for a city.");
         return;
       }
-      if (!response.ok) throw new Error(payload.error ?? "Place search is unavailable.");
+      if (!response.ok) throw new Error(payload.error ?? catalog.error ?? "Place search is unavailable.");
       setSearchResults(payload.results ?? []);
-      if (!payload.results?.length) setSearchMessage("No matching country or place was found.");
+      if (!payload.results?.length) setSearchMessage(catalogResponse.ok ? "No matching country or place was found." : (catalog.error ?? "Country search is unavailable."));
     } catch (error) {
       setSearchResults([]);
       setSearchMessage(error instanceof Error ? error.message : "Search is unavailable.");
     } finally {
       setSearching(false);
     }
-  }
+  }, [query]);
+
+  useEffect(() => {
+    if (query.trim().length < 2) return;
+    const timer = window.setTimeout(() => { void searchPlaces(); }, 280);
+    return () => window.clearTimeout(timer);
+  }, [query, searchPlaces]);
 
   function selectPlace(place: Place) {
     const coordinates: [number, number] = [place.lon, place.lat];
@@ -824,18 +829,19 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
             <div className="border-t border-line pt-4">
               <label htmlFor="atlas-place-search" className="text-sm font-medium text-navy">Find a specific place</label>
               <div className="mt-2 flex gap-2">
-                <input id="atlas-place-search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchPlaces(); }}
-                  placeholder="City, country, or region" className="min-w-0 flex-1 border border-line bg-white px-3 text-sm text-ink" />
+                <input id="atlas-place-search" value={query} onChange={(event) => { const next = event.target.value; setQuery(next); if (next.trim().length < 2) setSearchResults([]); }} onKeyDown={(event) => { if (event.key === "Enter") void searchPlaces(); }}
+                  placeholder="Start typing a city, country, or region" autoComplete="off" role="combobox" aria-expanded={searchResults.length > 0} aria-controls="atlas-place-suggestions" className="min-w-0 flex-1 border border-line bg-white px-3 text-sm text-ink" />
                 <button type="button" onClick={() => void searchPlaces()} disabled={searching} className="min-h-11 bg-navy px-3 text-xs text-ivory disabled:opacity-60">{searching ? "…" : "Find"}</button>
               </div>
               {searchResults.length ? (
-                <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto" aria-label="Place search results">
+                <ul id="atlas-place-suggestions" className="mt-2 max-h-44 space-y-1 overflow-y-auto" aria-label="Place suggestions">
                   {searchResults.map((place) => <li key={place.id}>
                     <button type="button" onClick={() => place.catalog ? selectCatalogCountry(place.catalog) : selectPlace(place)} className="w-full border border-line bg-white px-3 py-2 text-left text-xs text-ink hover:border-[#D5B77A]">{place.label}</button>
                   </li>)}
                 </ul>
               ) : null}
-              {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Search saved World Bank country references. Signed-in city search remains separate, and neither one is a ZAKYRON archive record.</p>}
+              {searchMessage ? <p role="status" className="mt-2 text-xs leading-relaxed text-slate">{searchMessage}</p> : <p className="mt-2 text-[11px] leading-relaxed text-slate">Suggestions appear as you type. Search saved World Bank country references. Signed-in city search remains separate, and neither one is a ZAKYRON archive record.</p>}
+              <p className="mt-1 text-[11px] leading-relaxed text-slate">City suggestions use Mapbox and OpenStreetMap after sign-in. Geoapify is the fallback if Mapbox is unavailable.</p>
             </div>
 
             <div className="border-t border-line pt-4">

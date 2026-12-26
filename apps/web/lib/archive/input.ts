@@ -4,6 +4,18 @@ export type ConsentDecision = "granted" | "withdrawn";
 
 export const DATE_PRECISIONS: DatePrecision[] = ["day", "month", "year", "approximate", "unknown"];
 
+export const DATE_PRECISION_LABELS: Record<DatePrecision, string> = {
+  day: "Exact day",
+  month: "Month and year",
+  year: "Year only",
+  approximate: "Approximate",
+  unknown: "Unknown",
+};
+
+export function pastDateLimit(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
 export const CONSENT_PURPOSES: { purpose: ConsentPurpose; title: string; detail: string; locked?: boolean }[] = [
   { purpose: "archive", title: "Preserve this record", detail: "Keep the provisional record you create. This does not publish it or open it to research." },
   { purpose: "family_access", title: "Family access", detail: "Record that you may later choose a separate sharing workflow. Turning this on does not open your archive to relatives." },
@@ -97,12 +109,25 @@ export function dateInputValue(precision: DatePrecision, iso: string | null): st
   return iso;
 }
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function formatDay(iso: string): string {
+  const year = iso.slice(0, 4);
+  const month = MONTH_NAMES[Number(iso.slice(5, 7)) - 1];
+  const day = Number(iso.slice(8, 10));
+  if (!month || !day) return iso;
+  return `${day} ${month} ${year}`;
+}
+
 export function formatStoredDate(precision: DatePrecision, iso: string | null): string {
   if (!iso || precision === "unknown") return "Unknown";
   if (precision === "year") return iso.slice(0, 4);
-  if (precision === "month") return iso.slice(0, 7);
-  if (precision === "approximate") return `About ${iso}`;
-  return iso;
+  if (precision === "month") {
+    const month = MONTH_NAMES[Number(iso.slice(5, 7)) - 1];
+    return month ? `${month} ${iso.slice(0, 4)}` : iso.slice(0, 7);
+  }
+  if (precision === "approximate") return `About ${iso.length >= 10 ? formatDay(iso) : iso}`;
+  return iso.length >= 10 ? formatDay(iso) : iso;
 }
 
 export function consentDecisionFor(purpose: ConsentPurpose, enabled: boolean): ConsentDecision {

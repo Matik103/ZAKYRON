@@ -1,3 +1,5 @@
+import { countrySearchPlan, rankCountryMatch } from "./country-query.ts";
+
 const INDICATORS = [
   { code: "SP.POP.TOTL", key: "population", label: "Population, total", unit: "people" },
   { code: "SP.DYN.CBRT.IN", key: "birthRate", label: "Birth rate, crude", unit: "per 1,000 people" },
@@ -100,21 +102,21 @@ function seriesResponse(country: string, rows: StoredRow[], providerUpdatedAt: s
 }
 
 async function searchCountries(rest: string, headers: Record<string, string>, rawQuery: string) {
-  const query = rawQuery.replace(/[^a-zA-Z\s'.-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
-  if (query.length < 2) return json({ error: "Enter at least two characters." }, 400);
-  const pattern = `"*${query.replaceAll('"', "")}*"`;
+  const plan = countrySearchPlan(rawQuery);
+  if (!plan) return json({ error: "Enter at least two characters." }, 400);
+  const safe = plan.text.replaceAll('"', "");
+  const pattern = `"*${safe}*"`;
   const response = await fetch(`${rest}/atlas_demographic_sync_state?or=${encodeURIComponent(`(country_name.ilike.${pattern},country_code.ilike.${pattern})`)}&country_name=not.is.null&select=country_code,country_name,region_name,latitude,longitude&order=country_name.asc&limit=25`, { headers, signal: AbortSignal.timeout(8000) });
   if (!response.ok) return json({ error: "Country search is temporarily unavailable." }, 502);
   const rows = await response.json() as Array<{ country_code: string; country_name: string; region_name: string | null; latitude: number | null; longitude: number | null }>;
-  return json({
-    countries: rows.map((row) => ({
-      code: row.country_code,
-      name: row.country_name,
-      region: row.region_name,
-      latitude: row.latitude,
-      longitude: row.longitude,
-    })),
-  });
+  const countries = rows.map((row) => ({
+    code: row.country_code,
+    name: row.country_name,
+    region: row.region_name,
+    latitude: row.latitude,
+    longitude: row.longitude,
+  })).sort((left, right) => rankCountryMatch(plan.text, left) - rankCountryMatch(plan.text, right) || left.name.localeCompare(right.name));
+  return json({ countries }, 200, "private, no-store");
 }
 
 type CatalogCountry = { code: string; name: string; region: string; latitude: number | null; longitude: number | null };

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RecordWorkspace } from "@/components/record-workspace";
 import { ArchiveMediaList } from "@/components/archive-media-list";
-import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
+import { ensurePrivateBirthFromRecord } from "@/lib/archive/actions";
+import { DATE_PRECISION_LABELS, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
+import { atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -35,10 +38,11 @@ async function RecordSession() {
   const record = supabase && user
     ? (await supabase.from("human_records").select("id, record_code, display_name, birth_date, birth_date_precision, birth_place_label, life_status, evidence_class, updated_at").eq("owner_user_id", user.id).maybeSingle()).data
     : null;
+  if (record) await ensurePrivateBirthFromRecord();
   const corrections = supabase && record
     ? (await supabase.from("correction_requests").select("id, reason, status, created_at").eq("record_id", record.id).order("created_at", { ascending: false })).data ?? []
     : [];
-  if (!user) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Frecord");
   return (
         <>
         <RecordWorkspace
@@ -46,8 +50,8 @@ async function RecordSession() {
           record={record ? {
             recordCode: record.record_code,
             displayName: record.display_name ?? "",
-            birthDate: dateInputValue(record.birth_date_precision as DatePrecision, record.birth_date),
-            birthPrecision: record.birth_date_precision,
+            birthDate: formatStoredDate(record.birth_date_precision as DatePrecision, record.birth_date),
+            birthPrecision: DATE_PRECISION_LABELS[record.birth_date_precision as DatePrecision] ?? record.birth_date_precision,
             birthPlace: record.birth_place_label ?? "",
             lifeStatus: record.life_status,
             evidenceClass: record.evidence_class,
@@ -59,6 +63,7 @@ async function RecordSession() {
             status: item.status,
             createdAt: item.created_at,
           }))}
+          enableCoordinates={atlasGeographyEnabled()}
         />
         {record ? <ArchiveMediaList parentType="human_record" parentId={record.id} /> : null}
         {corrections.map((item) => <ArchiveMediaList key={item.id} parentType="correction_request" parentId={item.id} title="Correction request attachments" />)}

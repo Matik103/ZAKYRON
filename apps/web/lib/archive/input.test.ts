@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consentDecisionFor, formatStoredDate, normalizeDate, safeNextPath } from "./input";
+import { DATE_PRECISION_LABELS, consentDecisionFor, formatStoredDate, normalizeDate, pastDateLimit, safeNextPath } from "./input";
 
 describe("archive date precision", () => {
   it("keeps an unknown date empty", () => {
@@ -18,12 +18,21 @@ describe("archive date precision", () => {
 
   it("stores a month on its first day and displays only the month", () => {
     expect(normalizeDate("month", "1984-06")).toEqual({ precision: "month", iso: "1984-06-01" });
-    expect(formatStoredDate("month", "1984-06-01")).toBe("1984-06");
+    expect(formatStoredDate("month", "1984-06-01")).toBe("June 1984");
+    expect(formatStoredDate("month", "1984-06")).toBe("June 1984");
   });
 
   it("round-trips an exact day", () => {
     expect(normalizeDate("day", "1984-06-15")).toEqual({ precision: "day", iso: "1984-06-15" });
-    expect(formatStoredDate("day", "1984-06-15")).toBe("1984-06-15");
+    expect(formatStoredDate("day", "1984-06-15")).toBe("15 June 1984");
+  });
+
+  it("labels date precision in plain language and limits calendars to past dates", () => {
+    expect(DATE_PRECISION_LABELS.day).toBe("Exact day");
+    expect(DATE_PRECISION_LABELS.unknown).toBe("Unknown");
+    expect(pastDateLimit(new Date("2026-12-26T15:00:00Z"))).toBe("2026-12-26");
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(() => normalizeDate("day", tomorrow)).toThrow(/future/i);
   });
 });
 

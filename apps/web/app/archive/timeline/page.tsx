@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TimelineWorkspace, type TimelineEvent } from "@/components/timeline-workspace";
 import { ArchiveMediaList } from "@/components/archive-media-list";
+import { ensurePrivateBirthFromRecord } from "@/lib/archive/actions";
 import { dateInputValue, type DatePrecision } from "@/lib/archive/input";
 import { atlasGeographyEnabled } from "@/lib/atlas/flags";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
@@ -37,9 +39,10 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
   const record = supabase && user
     ? (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data
     : null;
+  if (record) await ensurePrivateBirthFromRecord();
   const geographyEnabled = atlasGeographyEnabled();
   const eventColumns = geographyEnabled
-    ? "id, event_type, title, description, occurred_on, date_precision, place_label, location_latitude, location_longitude, location_kind, location_precision"
+    ? "id, event_type, title, description, occurred_on, date_precision, place_label, location_latitude, location_longitude, location_kind, location_precision, geocoding_provider"
     : "id, event_type, title, description, occurred_on, date_precision, place_label";
   const eventResult = supabase && record
     ? await supabase.from("life_events").select(eventColumns).eq("record_id", record.id).order("occurred_on", { ascending: true, nullsFirst: false })
@@ -48,7 +51,7 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
     id: string; event_type: string; title: string; description: string | null;
     occurred_on: string | null; date_precision: string; place_label: string | null;
     location_latitude?: number | null; location_longitude?: number | null;
-    location_kind?: string; location_precision?: string;
+    location_kind?: string; location_precision?: string; geocoding_provider?: string | null;
   }>;
   const evidenceRows = supabase && events.length
     ? await supabase.from("evidence_items").select("id, life_event_id, source_type")
@@ -84,9 +87,10 @@ async function TimelineSession({ searchParams }: { searchParams: Promise<{ notic
     longitude: event.location_longitude ?? null,
     locationKind: event.location_kind,
     locationPrecision: event.location_precision,
+    geocodingProvider: event.geocoding_provider ?? "",
   }));
   const notice = params.notice === "removed" ? "The event was removed from your private timeline." : params.error === "confirm" ? "Confirm the removal before deleting an event." : undefined;
-  if (!user) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Ftimeline");
   if (!record) return <p className="mt-8 text-sm"><Link href="/archive/record" className="text-navy underline decoration-gold underline-offset-4">Create your provisional record</Link> before adding private events.</p>;
   return (
     <>

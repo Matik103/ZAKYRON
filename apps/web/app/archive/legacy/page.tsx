@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LegacyWorkspace } from "@/components/legacy-workspace";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
@@ -30,7 +31,8 @@ export default function LegacyPage() {
 async function LegacySession() {
   const user = await currentUser();
   const supabase = user ? await createSupabaseServerClient() : null;
-  if (!user || !supabase) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Flegacy");
+  if (!supabase) return <p className="mt-8 text-sm">Legacy choices are temporarily unavailable.</p>;
   const record = (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data;
   const history = record
     ? (await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", record.id).order("decided_at", { ascending: false })).data ?? []

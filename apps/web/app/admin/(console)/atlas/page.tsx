@@ -4,6 +4,7 @@ import { ArchiveMediaList } from "@/components/archive-media-list";
 import { ReviewDeathReportForm } from "@/components/review-death-report-form";
 import { ReviewEventForm } from "@/components/review-event-form";
 import { requireStaffSession } from "@/lib/admin/session";
+import { formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Atlas review" };
@@ -51,7 +52,7 @@ async function AdminAtlasSession() {
               <li key={report.id} className="border border-line bg-white p-5">
                 <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">Death report · {report.status.replaceAll("_", " ")}</p>
                 <h3 className="mt-2 text-xl text-navy">Reported by: {report.relationship_label}</h3>
-                <p className="mt-2 text-sm text-slate">{report.place_label ?? "Location not supplied"} · {report.date_precision === "unknown" || !report.occurred_on ? "Date unknown" : report.occurred_on}</p>
+                <p className="mt-2 text-sm text-slate">{report.place_label ?? "Location not supplied"} · {formatStoredDate(report.date_precision as DatePrecision, report.occurred_on)}</p>
                 <p className="mt-4 text-sm leading-relaxed">{report.source_description}</p>
                 <ArchiveMediaList parentType="death_report" parentId={report.id} title="Submitted supporting media" />
                 <ReviewDeathReportForm reportId={report.id} />
@@ -67,7 +68,7 @@ async function AdminAtlasSession() {
             <li key={event.id} className="border border-line bg-white p-5">
               <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">{event.event_type === "death_report" ? "Death event" : "Birth event"}</p>
               <h2 className="mt-2 text-xl text-navy">{event.title}</h2>
-              <p className="mt-2 text-sm text-slate">{event.place_label ?? "No place label"} · {event.date_precision === "unknown" || !event.occurred_on ? "Date unknown" : event.occurred_on}</p>
+              <p className="mt-2 text-sm text-slate">{event.place_label ?? "No place label"} · {formatStoredDate(event.date_precision as DatePrecision, event.occurred_on)}</p>
               {event.description ? <p className="mt-4 text-sm leading-relaxed">{event.description}</p> : null}
               <ul className="mt-4 space-y-3">
                 {(evidence ?? []).filter((item) => item.life_event_id === event.id).map((item) => (
