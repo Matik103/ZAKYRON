@@ -111,31 +111,27 @@ async function ModerationQueue({ searchParams }: { searchParams: Promise<{ error
                 </p>
                 <h3 className="mt-2 text-xl text-navy">{item.title}</h3>
                 <p className="mt-2 text-xs text-slate">Proposed attribution: {item.public_display_name || "A ZAKYRON contributor"}</p>
-                <p className="mt-2 text-xs text-slate">
-                  Human authorship: {item.human_authorship_attested ? "attested" : "missing — do not publish until the contributor re-attests"}
-                </p>
+                <p className="mt-2 text-xs text-slate">Staff decide whether this submission is human-authored or AI-generated.</p>
                 {item.evidence_kind ? <p className="mt-2 text-xs text-slate">Evidence kind: {item.evidence_kind.replaceAll("_", " ")}</p> : null}
                 <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{item.body}</p>
                 {item.source_note ? <p className="mt-3 text-sm text-slate">Source: {item.source_note}</p> : null}
                 <ArchiveMediaList parentType="perspective_contribution" parentId={item.id} title="Submitted supporting media" />
-                {item.human_authorship_attested ? (
-                  <form action={moderatePerspective} className="mt-6 space-y-3">
-                    <input type="hidden" name="id" value={item.id} />
-                    <label className="block text-sm text-navy">
-                      Review reason
-                      <textarea name="reason" required minLength={3} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {["published", "returned", "hidden", "removed"].map((decision) => (
-                        <button key={decision} name="decision" value={decision} type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">
-                          {decision === "published" ? "Approve and publish" : decision}
-                        </button>
-                      ))}
-                    </div>
-                  </form>
-                ) : (
-                  <p className="mt-4 text-sm">This legacy submission cannot be published until the contributor confirms human authorship.</p>
-                )}
+                <form action={moderatePerspective} className="mt-6 space-y-3">
+                  <input type="hidden" name="id" value={item.id} />
+                  <label className="flex items-start gap-3 text-sm">
+                    <input type="checkbox" name="humanAuthorship" value="yes" className="mt-1" />
+                    <span>I reviewed this submission and confirm it is human-authored, not AI-generated.</span>
+                  </label>
+                  <label className="block text-sm text-navy">
+                    Review reason
+                    <textarea name="reason" required minLength={3} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button name="decision" value="published" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Approve and publish</button>
+                    <button name="decision" value="returned" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Return for resubmission</button>
+                    <button name="decision" value="removed" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Cancel</button>
+                  </div>
+                </form>
               </article>
             ))}
           </div>

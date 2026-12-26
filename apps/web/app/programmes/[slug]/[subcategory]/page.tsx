@@ -63,7 +63,7 @@ async function SubcategoryContent({ params }: { params: Promise<{ slug: string; 
               <article key={item.id} className="border border-line bg-white p-6">
                 <p className="text-xs uppercase tracking-wider text-gold-deep">{item.contribution_type}</p>
                 <h3 className="mt-2 text-xl text-navy">
-                  <Link href={`/perspectives/${item.id}`}>{item.title}</Link>
+                  <Link href={`/perspectives?programme=${programme.key}&subcategory=${area.key}`}>{item.title}</Link>
                 </h3>
                 <p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed">{item.body}</p>
               </article>

@@ -47,7 +47,7 @@ async function AdminPerspectivesSession({ searchParams }: { searchParams: Promis
         <p className="text-sm tracking-[0.14em] text-gold-deep">Human Perspectives</p>
         <h1 className="mt-3 text-4xl text-navy">Contributions, comments, reports, and appeals</h1>
         <p className="mt-4 max-w-2xl leading-relaxed">These are the public submissions ordinary contributors send for review. Every decision needs a reason and is written to the append-only moderation history.</p>
-        {notices.error ? <p role="alert" className="mt-6 border border-line p-4 text-sm">The last moderation action could not be completed. Check the reason and try again.</p> : null}
+        {notices.error ? <p role="alert" className="mt-6 border border-line p-4 text-sm">{notices.error === "authorship-required" ? "Confirm that the submission is human-authored before publishing it." : "The last moderation action could not be completed. Check the reason and try again."}</p> : null}
         {notices.notice ? <p role="status" className="mt-6 border border-line p-4 text-sm">The moderation record was updated.</p> : null}
       </header>
 
@@ -64,20 +64,21 @@ async function AdminPerspectivesSession({ searchParams }: { searchParams: Promis
             <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{item.body}</p>
             {item.source_note ? <p className="mt-3 text-sm text-slate">Source: {item.source_note}</p> : null}
             <ArchiveMediaList parentType="perspective_contribution" parentId={item.id} title="Submitted supporting media" />
-            {item.human_authorship_attested ? (
-              <form action={moderatePerspective} className="mt-6 space-y-3">
-                <input type="hidden" name="id" value={item.id} />
-                <input type="hidden" name="returnTo" value="/admin/perspectives" />
-                <label className="block text-sm text-navy">Review reason<textarea name="reason" required minLength={3} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" /></label>
-                <div className="flex flex-wrap gap-2">
-                  {["published", "returned", "hidden", "removed"].map((decision) => (
-                    <button key={decision} name="decision" value={decision} type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">
-                      {decision === "published" ? "Approve and publish" : decision}
-                    </button>
-                  ))}
-                </div>
-              </form>
-            ) : <p className="mt-4 text-sm">This submission cannot be published until the contributor confirms human authorship.</p>}
+            <form action={moderatePerspective} className="mt-6 space-y-3">
+              <input type="hidden" name="id" value={item.id} />
+              <input type="hidden" name="returnTo" value="/admin/perspectives" />
+              <p className="text-sm">Check whether this submission is human-authored or AI-generated, then approve it, return it for resubmission, or cancel it.</p>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" name="humanAuthorship" value="yes" className="mt-1" />
+                <span>I reviewed this submission and confirm it is human-authored, not AI-generated.</span>
+              </label>
+              <label className="block text-sm text-navy">Review reason<textarea name="reason" required minLength={3} maxLength={2000} rows={3} className="mt-2 w-full border border-line bg-white p-3 text-ink" /></label>
+              <div className="flex flex-wrap gap-2">
+                <button name="decision" value="published" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Approve and publish</button>
+                <button name="decision" value="returned" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Return for resubmission</button>
+                <button name="decision" value="removed" type="submit" className="min-h-10 border border-navy px-3 text-xs text-navy">Cancel</button>
+              </div>
+            </form>
           </article>
         )) : <p className="mt-4 border border-line p-6 text-sm text-slate">No contributions are waiting for review.</p>}
       </section>

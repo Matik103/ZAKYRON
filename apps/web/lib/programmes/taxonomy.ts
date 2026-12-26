@@ -69,7 +69,7 @@ export const PROGRAMMES: Programme[] = [
     contributionLead:
       "Share an experience, a community perspective, or a question that belongs in public conversation. You do not need to speak for anyone else.",
     editorialNote:
-      "Publication requires human authorship, your confirmation, and editorial review. ZAKYRON does not publish AI-generated submissions.",
+      "Publication requires editorial review. Staff decide whether a submission is human-authored. ZAKYRON does not publish AI-generated submissions.",
     privacyNote:
       "Do not include another person’s private information without permission. Precise locations, identity documents and medical details should stay out of public contributions.",
     fields: ["sourceNote", "uncertaintyNote"],

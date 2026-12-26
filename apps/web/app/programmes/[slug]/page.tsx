@@ -76,7 +76,7 @@ async function ProgrammeContent({ params }: { params: Promise<{ slug: string }> 
               <li key={item.id} className="py-4">
                 <p className="text-xs uppercase tracking-wider text-gold-deep">{item.contribution_type}</p>
                 <h3 className="mt-1 text-lg text-navy">
-                  <Link href={`/perspectives/${item.id}`}>{item.title}</Link>
+                  <Link href={`/perspectives?programme=${programme.key}`}>{item.title}</Link>
                 </h3>
                 <p className="mt-1 text-xs text-slate">Shared by {item.public_display_name || "A ZAKYRON contributor"}</p>
               </li>
