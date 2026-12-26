@@ -1,49 +1,45 @@
 # Human Perspectives — Implementation Status
 
-**Branch:** `feature/human-perspectives-foundation`
-**Status:** Initial code foundation committed for review. The migration is committed but has not been applied to any Supabase project. Production deployment is not verified.
+**Current integration branch:** `main` plus the participation work on `feature/human-perspectives-participation`.  
+**Product position:** A moderated, public contribution and deliberation space — not a social network.
 
-## Implemented in this branch
+## Existing foundation on main
 
-- Supabase schema for user-owned contributions with types: reflection, question, idea, proposal.
-- Private-by-default records and owner-scoped Row Level Security.
-- Explicit public submission confirmation, publication notice version, and pending-review state.
-- Public feed and detail routes that query only `visibility = public` and `moderation_status = published`.
-- Restricted moderation queue guarded by the out-of-band `app_metadata.zakyron_moderator = true` claim.
-- Moderation decisions for publish, return, hide and remove.
-- Authenticated My Contributions page and composer.
-- Human Perspectives link in desktop and mobile header navigation.
-- My Contributions link in archive navigation.
-- Navigation test updated for the new header item.
+- Account-owned contributions with private-by-default visibility.
+- Explicit public submission confirmation and human-authorship attestation.
+- Human review before publication.
+- Public feed with programme/type filters, search and pagination.
+- My Contributions management, moderation queue, audit events and appeals.
+- Programme taxonomy and evidence/context fields.
+- Private media attachment lifecycle and public media access only after the parent contribution is published and the attachment is content-checked.
+- Supabase migrations for authenticated comments, one-level replies, private reports, rate limits, moderation audit and appeal review.
 
-## Publication lifecycle
+## Participation work in this branch
 
-1. A person creates a contribution in their authenticated account.
-2. Private is selected by default and inserts a private draft.
-3. If the person explicitly selects public and confirms the publication notice, the record enters `pending_review`.
-4. Pending submissions are not returned by public feed or detail queries.
-5. Only an account with the out-of-band moderator claim can approve and publish.
-6. Public routes return only approved published rows.
+- Public feed cards link to a real public detail page instead of leaving the visitor on a static feed.
+- Public detail displays approved text and approved media.
+- Detail page connects the existing authenticated discussion component to published comments and one-level replies.
+- Members can report contributions and comments through the existing private report workflow.
+- The contributor can close or reopen responses while keeping the published perspective and approved discussion readable.
+- Database migration enforces the discussion-open rule, so a crafted request cannot bypass a closed discussion.
+- Authors can edit or delete only their own comments. An edited published comment returns to human review and a private revision is kept. Comment author identifiers stay private to the author lookup and moderation boundary.
+- Structured proposals store problem, approach, beneficiaries, risks, evidence and requested feedback, with a validated lifecycle and a contributor-submitted label.
+- Staff can curate thematic collections of published perspectives and proposals, then publish or unpublish them with audit history.
+- Feed cards, proposal pages, collection pages and media galleries use editorial presentation rather than social-network engagement patterns.
 
-No public content should appear until the migration is applied and an authorized moderator is operationally appointed. Do not assign the moderator claim to a general user or expose role assignment in the application.
+## Product rules
 
-## Not yet implemented
+No likes, reaction counts, follower graphs, public view counts, direct messages, streaks, infinite scrolling, trending feed or popularity ranking. Do not infer consensus or ZAKYRON endorsement. Do not expose private account identity or metadata.
 
-- Editing and deleting contributions in the account UI.
-- Unpublish workflow and full permission history ledger.
-- Moderation audit event table and independent appeal workflow.
-- Comments, replies, reporting, rate limits and block/mute controls.
-- Voice recording, transcript handling, image/video attachments.
-- Search, topic browse filters, proposals lifecycle UI and research integration.
-- Automated RLS/integration tests for all roles and privacy boundaries.
-- Accessibility review and responsive visual screenshots.
+Research use, AI processing, preservation and publication remain distinct permissions. Public visibility does not imply research consent.
 
-These are not silently assumed to exist. Continue implementation in gated phases from the full [Human Perspectives Blueprint](./HUMAN-PERSPECTIVES-BLUEPRINT.md) and [Human Memory Stewardship standard](../governance/HUMAN-MEMORY-STEWARDSHIP.md).
+## Remaining work before production readiness
 
-## Required pre-launch checks
+- Verify a recoverable backup of the linked Supabase project, then apply the unapplied participation migrations.
+- Review the Vercel preview after those migrations exist on the preview database; collection and proposal pages need the new schema.
+- Verify the production deployment separately; a GitHub commit or preview deployment does not establish production readiness.
+- Staff the moderator process, appeal handling, privacy and safety checks before any broad public launch.
 
-- Review and apply `supabase/migrations/20261219000100_human_perspectives.sql` to the intended Supabase project only after backup and migration review.
-- Run lint, TypeScript checks, unit tests and production build.
-- Add integration tests proving private owner isolation, anonymous denial, pending-review denial, and moderator-only publication.
-- Confirm that the moderation team and appeal process are staffed before enabling broad public submissions.
-- Verify production deployment separately; a GitHub merge does not prove the live website has updated.
+## Launch gate
+
+Do not describe the entire Human Perspectives experience as fully launched until the detail, participation, moderation, appeals, privacy and media paths have passed their tests and the moderation operation is staffed.

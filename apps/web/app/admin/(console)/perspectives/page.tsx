@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminPage } from "@/components/admin/admin-page";
 import { ArchiveMediaList } from "@/components/archive-media-list";
 import {
@@ -47,6 +48,7 @@ async function AdminPerspectivesSession({ searchParams }: { searchParams: Promis
         <p className="text-sm tracking-[0.14em] text-gold-deep">Human Perspectives</p>
         <h1 className="mt-3 text-4xl text-navy">Contributions, comments, reports, and appeals</h1>
         <p className="mt-4 max-w-2xl leading-relaxed">These are the public submissions ordinary contributors send for review. Every decision needs a reason and is written to the append-only moderation history.</p>
+        <p className="mt-3"><Link href="/admin/perspectives/collections" className="text-sm text-navy underline decoration-gold underline-offset-4">Manage thematic collections</Link></p>
         {notices.error ? <p role="alert" className="mt-6 border border-line p-4 text-sm">{notices.error === "authorship-required" ? "Confirm that the submission is human-authored before publishing it." : "The last moderation action could not be completed. Check the reason and try again."}</p> : null}
         {notices.notice ? <p role="status" className="mt-6 border border-line p-4 text-sm">The moderation record was updated.</p> : null}
       </header>

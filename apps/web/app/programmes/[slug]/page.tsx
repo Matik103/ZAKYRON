@@ -28,7 +28,7 @@ async function ProgrammeContent({ params }: { params: Promise<{ slug: string }> 
   const { data } = supabase
     ? await supabase
         .from("perspective_contributions")
-        .select("id,title,contribution_type,subcategory_key,public_display_name")
+        .select("id,title,contribution_type,subcategory_key,public_display_name,body")
         .eq("visibility", "public")
         .eq("moderation_status", "published")
         .eq("programme_key", programme.key)
@@ -76,9 +76,13 @@ async function ProgrammeContent({ params }: { params: Promise<{ slug: string }> 
               <li key={item.id} className="py-4">
                 <p className="text-xs uppercase tracking-wider text-gold-deep">{item.contribution_type}</p>
                 <h3 className="mt-1 text-lg text-navy">
-                  <Link href={`/perspectives?programme=${programme.key}`}>{item.title}</Link>
+                  <Link href={`/perspectives/${item.id}`}>{item.title}</Link>
                 </h3>
+                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink">{item.body}</p>
                 <p className="mt-1 text-xs text-slate">Shared by {item.public_display_name || "A ZAKYRON contributor"}</p>
+                <Link href={`/perspectives/${item.id}#discussion-heading`} className="mt-3 inline-flex min-h-11 items-center text-sm text-navy underline decoration-gold underline-offset-4">
+                  Read and join discussion
+                </Link>
               </li>
             ))}
           </ul>

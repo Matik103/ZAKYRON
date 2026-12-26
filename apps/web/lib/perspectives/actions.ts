@@ -10,6 +10,7 @@ import {
   cleanText,
   contributionWritePayload,
   optionalText,
+  proposalWritePayload,
   readContributionFields,
   validateContributionFields,
 } from "@/lib/perspectives/input";
@@ -69,6 +70,8 @@ export async function createPerspective(_state: string, formData: FormData): Pro
     await cleanup();
     return error?.message?.includes("wait") ? "Please wait before sending another contribution." : "Your contribution could not be saved. Please try again.";
   }
+  const proposalError = await saveProposalDetails(supabase, data.id, fields);
+  if (proposalError) return proposalError;
   const media = await attachArchiveMediaToParent("perspective_contribution", data.id, formData.get("mediaAttachments"));
   refreshPerspectivePaths(data.id);
   if (media.error) return `Your contribution was saved. ${media.error}`;
@@ -100,6 +103,8 @@ export async function updatePerspective(_state: string, formData: FormData): Pro
     .select("id")
     .maybeSingle();
   if (error || !updated) return "Your contribution could not be updated. It may have changed; refresh and try again.";
+  const proposalError = await saveProposalDetails(supabase, id, fields);
+  if (proposalError) return proposalError;
   refreshPerspectivePaths(id);
   redirect(`/archive/contributions/${id}?notice=${publicSubmission ? "submitted" : "saved"}`);
 }
@@ -147,6 +152,28 @@ export async function submitPerspectiveAppeal(_state: string, formData: FormData
   return "Your appeal has been submitted for second review.";
 }
 
+async function saveProposalDetails(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  contributionId: string,
+  fields: ReturnType<typeof readContributionFields>,
+) {
+  if (fields.type !== "proposal") {
+    await supabase.from("perspective_proposal_details").delete().eq("contribution_id", contributionId);
+    return null;
+  }
+  const payload = { contribution_id: contributionId, ...proposalWritePayload(fields) };
+  const { data: existing } = await supabase
+    .from("perspective_proposal_details")
+    .select("contribution_id")
+    .eq("contribution_id", contributionId)
+    .maybeSingle();
+  const { error } = existing
+    ? await supabase.from("perspective_proposal_details").update(proposalWritePayload(fields)).eq("contribution_id", contributionId)
+    : await supabase.from("perspective_proposal_details").insert(payload);
+  if (error) return "The proposal details could not be saved. Refresh and try again.";
+  return null;
+}
+
 export async function createPerspectiveComment(_state: string, formData: FormData): Promise<string> {
   const contributionId = cleanText(formData.get("contributionId"), 80);
   await requireUser("/perspectives");
@@ -163,6 +190,69 @@ export async function createPerspectiveComment(_state: string, formData: FormDat
   if (error) return error.message.includes("wait") ? "Please wait before sending another comment." : "The comment could not be submitted for review.";
   refreshPerspectivePaths(contributionId);
   return "Your comment was submitted for human review. It will appear after approval.";
+}
+
+export async function updatePerspectiveComment(_state: string, formData: FormData): Promise<string> {
+  const contributionId = cleanText(formData.get("contributionId"), 80);
+  const commentId = cleanText(formData.get("commentId"), 80);
+  await requireUser(`/perspectives/${contributionId}`);
+  const body = cleanText(formData.get("body"), 5000);
+  if (!commentId || body.length < 2) return "Write a comment of at least 2 characters.";
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return "The discussion service is unavailable.";
+  const { data: updated, error } = await supabase
+    .from("perspective_comments")
+    .update({ body })
+    .eq("id", commentId)
+    .in("moderation_status", ["pending_review", "published"])
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) {
+    return error?.message?.includes("closed")
+      ? "This discussion is closed, so the comment cannot be edited."
+      : "The comment could not be updated. You can edit only your own comments.";
+  }
+  refreshPerspectivePaths(contributionId);
+  return "Your edited comment was sent back for human review.";
+}
+
+export async function deletePerspectiveComment(formData: FormData) {
+  const contributionId = cleanText(formData.get("contributionId"), 80);
+  const commentId = cleanText(formData.get("commentId"), 80);
+  await requireUser(`/perspectives/${contributionId}`);
+  if (formData.get("confirm") !== "yes") redirect(`/perspectives/${contributionId}?comment=confirm-delete`);
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect(`/perspectives/${contributionId}?comment=unavailable`);
+  const { data: deleted, error } = await supabase
+    .from("perspective_comments")
+    .delete()
+    .eq("id", commentId)
+    .select("id")
+    .maybeSingle();
+  if (error || !deleted) redirect(`/perspectives/${contributionId}?comment=not-deleted`);
+  refreshPerspectivePaths(contributionId);
+  redirect(`/perspectives/${contributionId}?comment=deleted`);
+}
+
+export async function transitionPerspectiveProposal(formData: FormData) {
+  const id = cleanText(formData.get("id"), 80);
+  const status = cleanText(formData.get("status"), 20);
+  const evidence = optionalText(formData.get("evidence"), 4000);
+  const returnTo = cleanText(formData.get("returnTo"), 200);
+  await requireUser(`/archive/contributions/${id}`);
+  const fallback = returnTo.startsWith("/admin/perspectives") || returnTo.startsWith("/archive/contributions/") || returnTo.startsWith("/perspectives/")
+    ? returnTo
+    : `/archive/contributions/${id}`;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect(`${fallback}?proposal=unavailable`);
+  const { error } = await supabase.rpc("transition_perspective_proposal", {
+    p_contribution_id: id,
+    p_status: status,
+    p_evidence: evidence,
+  });
+  if (error) redirect(`${fallback}?proposal=not-updated`);
+  refreshPerspectivePaths(id);
+  redirect(`${fallback}?proposal=updated`);
 }
 
 export async function reportPerspectiveTarget(_state: string, formData: FormData): Promise<string> {
@@ -285,4 +375,21 @@ export async function reviewPerspectiveAppeal(formData: FormData) {
   if (error) redirect(`${returnTo}?error=appeal-failed`);
   refreshPerspectivePaths(contributionId);
   redirect(`${returnTo}?notice=appeal-updated`);
+}
+
+
+export async function setPerspectiveDiscussionStatus(formData: FormData) {
+  const id = cleanText(formData.get("id"), 80);
+  const status = cleanText(formData.get("status"), 20);
+  await requireUser(`/perspectives/${id}`);
+  if (!id || !["open", "closed"].includes(status)) redirect("/perspectives");
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect(`/perspectives/${id}?discussion=unavailable`);
+  const { error } = await supabase.rpc("set_perspective_discussion_status", {
+    p_contribution_id: id,
+    p_status: status,
+  });
+  if (error) redirect(`/perspectives/${id}?discussion=not-updated`);
+  refreshPerspectivePaths(id);
+  redirect(`/perspectives/${id}?discussion=${status === "closed" ? "closed" : "reopened"}`);
 }

@@ -20,6 +20,10 @@ const programmeFixes = readFileSync(join(root, "../../supabase/migrations/202612
 const adminStaff = readFileSync(join(root, "../../supabase/migrations/20261225000200_admin_staff_review.sql"), "utf8");
 const staffAuthorship = readFileSync(join(root, "../../supabase/migrations/20261226000100_staff_authorship_review.sql"), "utf8");
 const publishedMedia = readFileSync(join(root, "../../supabase/migrations/20261226000200_published_perspective_media.sql"), "utf8");
+const discussionControls = readFileSync(join(root, "../../supabase/migrations/20261226000400_perspective_discussion_controls.sql"), "utf8");
+const commentLifecycle = readFileSync(join(root, "../../supabase/migrations/20261226000500_perspective_comment_lifecycle.sql"), "utf8");
+const proposalsCollections = readFileSync(join(root, "../../supabase/migrations/20261226000600_perspective_proposals_collections.sql"), "utf8");
+const discussionWrites = readFileSync(join(root, "../../supabase/migrations/20261226000700_perspective_discussion_status_writes.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -163,5 +167,21 @@ describe("ZAKYRON database security contract", () => {
     expect(adminStaff).toContain("admin_correction_queue");
     expect(adminStaff).toContain("revoke all on public.staff_accounts from public, anon, authenticated");
     expect(adminStaff).not.toContain("grant select on public.human_records to authenticated");
+  });
+
+  it("keeps discussion closure, comment revisions, proposals and collections behind publication rules", () => {
+    expect(discussionControls).toContain("This discussion is closed to new responses");
+    expect(discussionWrites).toContain("old.moderation_status = 'published'");
+    expect(discussionWrites).toContain("new.body is not distinct from old.body");
+    expect(commentLifecycle).toContain("perspective_comment_revisions");
+    expect(commentLifecycle).toContain("Comment authors edit own comments");
+    expect(commentLifecycle).toContain("grant select (\n  id, contribution_id, parent_comment_id, body, created_at, updated_at, moderation_status\n) on public.perspective_comments to anon, authenticated");
+    expect(commentLifecycle).toContain("own_perspective_comments");
+    expect(commentLifecycle).toContain("is_own_perspective_comment");
+    expect(discussionWrites).toContain("public.is_zakyron_moderator()");
+    expect(proposalsCollections).toContain("transition_perspective_proposal");
+    expect(proposalsCollections).toContain("Collections can include only published perspectives or proposals");
+    expect(proposalsCollections).toContain("is_zakyron_moderator()");
+    expect(proposalsCollections).not.toContain("user_metadata");
   });
 });
