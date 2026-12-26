@@ -65,6 +65,15 @@ export async function createLegacyReleaseRule(_state: string, formData: FormData
     if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 60_000) return "Choose a future date. Dates are interpreted at 00:00 UTC.";
     releaseAt = date.toISOString();
   }
+  const recordState = await supabase.from("human_records").select("life_status").eq("id", recordId).eq("owner_user_id", user.id).maybeSingle();
+  if (triggerType !== "scheduled_date" || recordState.data?.life_status === "death_verified") {
+    const preservation = await supabase.from("consent_grants").select("decision, decided_at")
+      .eq("record_id", recordId).eq("purpose", "legacy_preserve")
+      .order("decided_at", { ascending: false }).limit(1).maybeSingle();
+    if (preservation.data?.decision !== "granted") {
+      return "Death-based release requires both Legacy preservation and Legacy remembrance to be currently granted.";
+    }
+  }
   const recipient = await supabase.from("legacy_recipients").select("id").eq("id", recipientId).eq("record_id", recordId).eq("owner_user_id", user.id).eq("status", "active").maybeSingle();
   if (!recipient.data) return "That recipient is not active on this record.";
   const rule = await supabase.from("legacy_release_rules").insert({ record_id: recordId, owner_user_id: user.id, recipient_id: recipientId, title, trigger_type: triggerType, release_at: releaseAt }).select("id").single();

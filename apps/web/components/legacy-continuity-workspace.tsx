@@ -76,7 +76,7 @@ export function LegacyContinuityWorkspace({
         </div>
 
         <div className="border border-line bg-white p-5 md:p-7">
-          <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">Release instructions</p><h2 className="mt-2 text-2xl text-navy">What should happen, and when?</h2><p className="mt-2 text-sm leading-relaxed text-slate">Each instruction applies to one recipient and a specific allow-list of original records. No recipient receives your whole archive by default.</p>
+          <p className="text-xs uppercase tracking-[0.12em] text-gold-deep">Release instructions</p><h2 className="mt-2 text-2xl text-navy">What should happen, and when?</h2><p className="mt-2 text-sm leading-relaxed text-slate">Each instruction applies to one recipient and a specific allow-list of original records. No recipient receives your whole archive by default. Death-based release requires both preservation and remembrance consent.</p>
           {!remembranceGranted ? <p className="mt-5 border-l-2 border-gold bg-[#f5f0e6] px-4 py-3 text-sm text-navy">Enable Legacy remembrance above before creating a release instruction.</p> : null}
           {recipients.filter((p) => p.status === "active").length === 0 ? <p className="mt-5 text-sm text-slate">Add an active trusted recipient before creating an instruction.</p> : null}
           <form action={saveRule} className="mt-5 space-y-4">

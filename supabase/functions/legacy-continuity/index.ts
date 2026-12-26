@@ -74,22 +74,23 @@ Deno.serve(async (request) => {
     const results: Array<{ id: string; status: string }> = [];
 
     for (const delivery of deliveries) {
-      const [recipientResponse, ruleResponse, recordResponse, consentResponse] = await Promise.all([
+      const [recipientResponse, ruleResponse, recordResponse, consentResponse, preserveResponse] = await Promise.all([
         fetch(rest + "/legacy_recipients?id=eq." + delivery.recipient_id + "&select=full_name,email,status&limit=1", { headers }),
         fetch(rest + "/legacy_release_rules?id=eq." + delivery.rule_id + "&select=title,status,trigger_type,release_at&limit=1", { headers }),
         fetch(rest + "/human_records?id=eq." + delivery.record_id + "&select=life_status&limit=1", { headers }),
         fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_remember&select=decision,decided_at&order=decided_at.desc&limit=1", { headers }),
+        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_preserve&select=decision,decided_at&order=decided_at.desc&limit=1", { headers }),
       ]);
-      if (!recipientResponse.ok || !ruleResponse.ok || !recordResponse.ok || !consentResponse.ok) continue;
+      if (!recipientResponse.ok || !ruleResponse.ok || !recordResponse.ok || !consentResponse.ok || !preserveResponse.ok) continue;
       const recipients = await recipientResponse.json(), rules = await ruleResponse.json();
-      const records = await recordResponse.json(), consents = await consentResponse.json();
-      const recipient = recipients[0], rule = rules[0], record = records[0], consent = consents[0];
+      const records = await recordResponse.json(), consents = await consentResponse.json(), preserves = await preserveResponse.json();
+      const recipient = recipients[0], rule = rules[0], record = records[0], consent = consents[0], preserve = preserves[0];
       const conditionMet = Boolean(rule && (
         (rule.trigger_type === "scheduled_date" && Date.parse(rule.release_at) <= Date.now()) ||
         (rule.trigger_type === "verified_death" && record?.life_status === "death_verified") ||
         (rule.trigger_type === "death_after_date" && record?.life_status === "death_verified" && Date.parse(rule.release_at) <= Date.now())
       ));
-      if (!recipient || recipient.status !== "active" || !rule || rule.status !== "active" || !conditionMet || consent?.decision !== "granted") {
+      if (!recipient || recipient.status !== "active" || !rule || rule.status !== "active" || !conditionMet || consent?.decision !== "granted" || (record?.life_status === "death_verified" && preserve?.decision !== "granted")) {
         await fetch(rest + "/legacy_release_deliveries?id=eq." + delivery.id, { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ status: "cancelled", last_error: "Recipient or instruction is no longer active." }) });
         results.push({ id: delivery.id, status: "cancelled" });
         continue;

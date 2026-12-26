@@ -180,6 +180,18 @@ begin
           where c2.record_id = r.record_id and c2.purpose = 'legacy_remember'
         )
     )
+    and (
+      h.life_status <> 'death_verified'
+      or exists (
+        select 1 from public.consent_grants pc
+        where pc.record_id = r.record_id and pc.purpose = 'legacy_preserve'
+          and pc.decision = 'granted'
+          and pc.decided_at = (
+            select max(pc2.decided_at) from public.consent_grants pc2
+            where pc2.record_id = r.record_id and pc2.purpose = 'legacy_preserve'
+          )
+      )
+    )
     and exists (
       select 1 from public.legacy_release_items i
       where i.rule_id = r.id and (
@@ -255,6 +267,11 @@ begin
     where c.record_id = v_record.id and c.purpose = 'legacy_remember' and c.decision = 'granted'
       and c.decided_at = (select max(c2.decided_at) from public.consent_grants c2 where c2.record_id = v_record.id and c2.purpose = 'legacy_remember')
   ) then return null; end if;
+  if v_record.life_status = 'death_verified' and not exists (
+    select 1 from public.consent_grants c
+    where c.record_id = v_record.id and c.purpose = 'legacy_preserve' and c.decision = 'granted'
+      and c.decided_at = (select max(c2.decided_at) from public.consent_grants c2 where c2.record_id = v_record.id and c2.purpose = 'legacy_preserve')
+  ) then return null; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'item_type', i.item_type, 'item_id', i.item_id,
@@ -320,6 +337,11 @@ begin
     select 1 from public.consent_grants c
     where c.record_id = v_record.id and c.purpose = 'legacy_remember' and c.decision = 'granted'
       and c.decided_at = (select max(c2.decided_at) from public.consent_grants c2 where c2.record_id = v_record.id and c2.purpose = 'legacy_remember')
+  ) then return false; end if;
+  if v_record.life_status = 'death_verified' and not exists (
+    select 1 from public.consent_grants c
+    where c.record_id = v_record.id and c.purpose = 'legacy_preserve' and c.decision = 'granted'
+      and c.decided_at = (select max(c2.decided_at) from public.consent_grants c2 where c2.record_id = v_record.id and c2.purpose = 'legacy_preserve')
   ) then return false; end if;
   update public.legacy_access_tokens set redeemed_at = now() where id = v_token.id and redeemed_at is null;
   if not found then return false; end if;
