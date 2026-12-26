@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createPerspectiveComment,
   deletePerspectiveComment,
@@ -65,16 +65,28 @@ export function PerspectiveDiscussion({
 }) {
   const roots = comments.filter((comment) => !comment.parent_comment_id);
   const ownIds = new Set(ownCommentIds);
+  const [discussionInView, setDiscussionInView] = useState(false);
+
+  useEffect(() => {
+    const node = document.getElementById("discussion");
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setDiscussionInView(Boolean(entry?.isIntersecting)),
+      { rootMargin: "0px 0px -18% 0px", threshold: 0.08 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section
       id="discussion"
-      className={panel ? "rounded-sm border border-line bg-white p-4 sm:p-5" : "mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10"}
+      className={panel ? "rounded-sm border border-line bg-white px-4 py-5 sm:px-5 sm:py-6" : "mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10"}
       aria-labelledby="discussion-heading"
     >
       <div className="max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-deep">Considered exchange</p>
-        <h2 id="discussion-heading" className="mt-2 scroll-mt-24 text-2xl text-navy sm:text-3xl">Discussion</h2>
-        <p className="mt-3 text-sm leading-relaxed text-slate">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-deep">Considered exchange</p>
+        <h2 id="discussion-heading" className="mt-2 scroll-mt-28 text-[1.65rem] leading-tight text-navy sm:text-3xl">Discussion</h2>
+        <p className="mt-3 text-sm leading-6 text-slate">
           Signed-in members can post a comment, ask a clarifying question or reply once to another comment.
           If a comment is inappropriate, a signed-in member can report it.
         </p>
@@ -85,7 +97,7 @@ export function PerspectiveDiscussion({
           The author has closed further responses. The published discussion remains available to read.
         </p>
       ) : signedIn ? (
-        <div className="mt-6 rounded-sm border border-line bg-white p-4 sm:p-5">
+        <div className={panel ? "mt-6 border-t border-line pt-5" : "mt-6 rounded-sm border border-line bg-white p-4 sm:p-5"}>
           <h3 className="text-base font-medium text-navy">Post a comment</h3>
           <CommentForm contributionId={contributionId} label="Your comment" />
           <p className="mt-3 text-xs leading-relaxed text-slate">
@@ -150,14 +162,14 @@ export function PerspectiveDiscussion({
           ))}
         </ol>
       ) : (
-        <p className="mt-6 border border-line px-4 py-6 text-sm text-slate">
+        <p className="mt-6 text-sm leading-6 text-slate">
           No comments yet. A thoughtful conversation can begin here.
         </p>
       )}
 
       <ReportForm contributionId={contributionId} signedIn={signedIn} />
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-[#fbfaf7]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div className={`fixed inset-x-0 bottom-0 z-20 border-t border-line bg-[#fbfaf7]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden ${discussionInView ? "hidden" : ""}`}>
         <a
           href="#discussion-heading"
           className="inline-flex min-h-12 w-full items-center justify-center bg-navy px-4 text-sm font-medium text-ivory"
