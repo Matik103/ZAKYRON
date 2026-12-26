@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountConsent } from "@/components/account-consent";
 import { ConsentWorkspace } from "@/components/consent-workspace";
@@ -50,7 +51,7 @@ async function ConsentSession() {
   for (const row of accountRows) {
     if (!account[row.consent_type]) account[row.consent_type] = row.status;
   }
-  if (!user) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Fconsent");
   return (
     <>
       <AccountConsent current={account} />

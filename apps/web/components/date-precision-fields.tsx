@@ -198,7 +198,7 @@ function YearCalendar({
 export function DatePrecisionFields({
   precisionName,
   dateName,
-  defaultPrecision = "unknown",
+  defaultPrecision = "day",
   defaultDate = "",
   label = "Date",
 }: {

@@ -99,7 +99,7 @@ function EventFields({
       <label className="block text-sm text-navy">What happened <span className="text-slate">(optional)</span>
         <textarea name="description" maxLength={4000} rows={4} defaultValue={event?.description ?? ""} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
       </label>
-      <DatePrecisionFields precisionName="datePrecision" dateName="occurredOn" defaultPrecision={event?.datePrecision ?? "unknown"} defaultDate={event?.occurredOn ?? ""} label="When it happened" />
+      <DatePrecisionFields precisionName="datePrecision" dateName="occurredOn" defaultPrecision={event?.datePrecision ?? "day"} defaultDate={event?.occurredOn ?? ""} label="When it happened" />
       <LocationPicker
         place={event?.place ?? ""}
         latitude={event?.latitude ?? null}

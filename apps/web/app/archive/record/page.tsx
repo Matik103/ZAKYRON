@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RecordWorkspace } from "@/components/record-workspace";
 import { ArchiveMediaList } from "@/components/archive-media-list";
@@ -41,7 +42,7 @@ async function RecordSession() {
   const corrections = supabase && record
     ? (await supabase.from("correction_requests").select("id, reason, status, created_at").eq("record_id", record.id).order("created_at", { ascending: false })).data ?? []
     : [];
-  if (!user) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Frecord");
   return (
         <>
         <RecordWorkspace

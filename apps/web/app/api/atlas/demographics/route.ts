@@ -27,7 +27,10 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(8000),
     });
     const payload = await cached.json().catch(() => ({ error: "Saved demographic reference is temporarily unavailable." }));
-    return NextResponse.json(payload, { status: cached.status, headers });
+    return NextResponse.json(payload, {
+      status: cached.status,
+      headers: query ? { ...headers, "Cache-Control": "private, no-store" } : headers,
+    });
   } catch {
     return NextResponse.json({ error: "Saved demographic reference is temporarily unavailable." }, { status: 502, headers });
   }

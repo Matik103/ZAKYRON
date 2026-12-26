@@ -47,9 +47,9 @@ export function LocationPicker({
 
   const search = useCallback(async (value = query) => {
     const next = value.trim();
-    if (next.length < 3) {
+    if (next.length < 2) {
       setResults([]);
-      setMessage(next.length ? "Enter at least three characters to search for a place." : "");
+      setMessage(next.length ? "Enter at least two characters to search for a place." : "");
       return;
     }
     abortRef.current?.abort();
@@ -76,7 +76,7 @@ export function LocationPicker({
     if (!enableCoordinates) return;
     if (selected && query === selected.label) return;
     const next = query.trim();
-    if (next.length < 3) return;
+    if (next.length < 2) return;
     const timer = window.setTimeout(() => { void search(next); }, 280);
     return () => {
       window.clearTimeout(timer);

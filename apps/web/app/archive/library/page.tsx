@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArchiveMediaList } from "@/components/archive-media-list";
 import { LibraryWorkspace } from "@/components/library-workspace";
@@ -31,7 +32,8 @@ export default function LibraryPage() {
 async function LibrarySession() {
   const user = await currentUser();
   const supabase = user ? await createSupabaseServerClient() : null;
-  if (!user || !supabase) return null;
+  if (!user) redirect("/account/sign-in?next=%2Farchive%2Flibrary");
+  if (!supabase) return <p className="mt-8 text-sm">Your personal archive is temporarily unavailable.</p>;
   const record = (await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle()).data;
   const history = record
     ? (await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", record.id).eq("purpose", "media").order("decided_at", { ascending: false })).data ?? []

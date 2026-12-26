@@ -708,10 +708,9 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     setSearching(true);
     setSearchMessage("");
     try {
-      const catalogResponse = await fetch(`/api/atlas/demographics?q=${encodeURIComponent(value)}`, { cache: "no-store" });
-      const catalog = await catalogResponse.json() as { countries?: CatalogCountry[]; error?: string };
-      if (!catalogResponse.ok) throw new Error(catalog.error ?? "Country search is unavailable.");
-      const countries = catalog.countries ?? [];
+      const catalogResponse = await fetch(`/api/atlas/demographics?q=${encodeURIComponent(value)}&v=2`, { cache: "no-store" });
+      const catalog = await catalogResponse.json().catch(() => ({})) as { countries?: CatalogCountry[]; error?: string };
+      const countries = catalogResponse.ok ? catalog.countries ?? [] : [];
       if (countries.length) {
         setSearchResults(countries.map((country) => ({
           id: country.code,
@@ -723,16 +722,16 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         setSearchMessage("Saved World Bank country references. These are not ZAKYRON archive records.");
         return;
       }
-      const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store" });
-      const payload = await response.json() as { results?: Place[]; error?: string };
+      const response = await fetch(`/api/places/search?q=${encodeURIComponent(value)}`, { cache: "no-store", credentials: "same-origin" });
+      const payload = await response.json().catch(() => ({})) as { results?: Place[]; error?: string };
       if (response.status === 401) {
         setSearchResults([]);
-        setSearchMessage("No saved country matches that name. Sign in to search for a city.");
+        setSearchMessage(catalogResponse.ok ? "No saved country matches that name. Sign in to search for a city." : "Country search is unavailable. Sign in to search for a city.");
         return;
       }
-      if (!response.ok) throw new Error(payload.error ?? "Place search is unavailable.");
+      if (!response.ok) throw new Error(payload.error ?? catalog.error ?? "Place search is unavailable.");
       setSearchResults(payload.results ?? []);
-      if (!payload.results?.length) setSearchMessage("No matching country or place was found.");
+      if (!payload.results?.length) setSearchMessage(catalogResponse.ok ? "No matching country or place was found." : (catalog.error ?? "Country search is unavailable."));
     } catch (error) {
       setSearchResults([]);
       setSearchMessage(error instanceof Error ? error.message : "Search is unavailable.");

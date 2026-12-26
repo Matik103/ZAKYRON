@@ -56,7 +56,9 @@ describe("demographic snapshot contract", () => {
     expect(catalog).toContain("country_name");
     expect(edge).toContain("searchCountries");
     expect(route).toContain('searchParams.get("q")');
+    expect(route).toContain("private, no-store");
     expect(route).not.toContain('searchParams.get("sync")');
+    expect(edge).toContain("countrySearchPlan");
   });
 
   it("refreshes due countries only for the scheduled sync key", () => {

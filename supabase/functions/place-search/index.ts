@@ -113,8 +113,8 @@ Deno.serve(async (request) => {
   }
 
   const query = (new URL(request.url).searchParams.get("q") ?? "").trim();
-  if (query.length < 3 || query.length > 120) {
-    return json({ results: [], error: "Enter a place name with 3–120 characters." }, 400);
+  if (query.length < 2 || query.length > 120) {
+    return json({ results: [], error: "Enter a place name with 2–120 characters." }, 400);
   }
   if (!mapboxToken && !geoapifyKey) {
     return json({ results: [], error: "Place search is not configured yet. You can still save a private place label without coordinates." }, 503);

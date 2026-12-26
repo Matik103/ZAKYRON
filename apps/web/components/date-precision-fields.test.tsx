@@ -8,12 +8,10 @@ import { DatePrecisionFields } from "@/components/date-precision-fields";
 afterEach(() => cleanup());
 
 describe("DatePrecisionFields", () => {
-  it("hides the calendar until a precision is chosen, then offers only past dates", async () => {
+  it("shows a past-date calendar by default and hides it when the date is unknown", async () => {
     const user = userEvent.setup();
     render(<form><DatePrecisionFields precisionName="birthPrecision" dateName="birthDate" label="Birth date" /></form>);
 
-    expect(screen.queryByRole("grid", { name: "Past dates" })).toBeNull();
-    await user.selectOptions(screen.getByLabelText("How precise is this date?"), "day");
     expect(screen.getByRole("grid", { name: "Past dates" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Next month" })).toHaveProperty("disabled", true);
 
@@ -24,5 +22,9 @@ describe("DatePrecisionFields", () => {
     await user.selectOptions(screen.getByLabelText("How precise is this date?"), "year");
     expect(screen.getByText("Year")).toBeTruthy();
     expect(screen.queryByRole("grid", { name: "Past dates" })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText("How precise is this date?"), "unknown");
+    expect(screen.queryByRole("grid", { name: "Past dates" })).toBeNull();
+    expect(screen.getByText("No calendar date will be stored. Choose a precision above if the day, month, or year is known.")).toBeTruthy();
   });
 });
