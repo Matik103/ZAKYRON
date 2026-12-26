@@ -10,6 +10,7 @@ import {
 } from "@/lib/perspectives/collections";
 import { CONTRIBUTION_TOPICS } from "@/lib/perspectives/input";
 import { requireStaffSession } from "@/lib/admin/session";
+import { isMissingRelation } from "@/lib/perspectives/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Thematic collections" };
@@ -28,7 +29,15 @@ async function AdminCollectionsSession({ searchParams }: { searchParams: Promise
     supabase.from("perspective_thematic_collections").select("id,slug,title,description,topic,published,display_order").order("updated_at", { ascending: false }),
     supabase.from("perspective_contributions").select("id,title,contribution_type").eq("visibility", "public").eq("moderation_status", "published").order("published_at", { ascending: false }).limit(80),
   ]);
-  if (error) return <p role="alert">Collections could not be loaded.</p>;
+  if (error) {
+    return (
+      <p role="alert">
+        {isMissingRelation(error)
+          ? "Thematic collections are not available on this database yet."
+          : "Collections could not be loaded."}
+      </p>
+    );
+  }
 
   const collectionIds = (collections ?? []).map((item) => item.id);
   const { data: items } = collectionIds.length

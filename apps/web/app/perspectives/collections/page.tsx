@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isMissingRelation } from "@/lib/perspectives/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function CollectionsIndexPage() {
         Each item remains a contributor-submitted perspective or proposal.
       </p>
 
-      {result.error ? (
+      {result.error && !isMissingRelation(result.error) ? (
         <p role="alert" className="mt-8 border border-line bg-[#fbfaf7] p-5 text-sm text-slate">
           Collections could not be loaded right now.
         </p>
