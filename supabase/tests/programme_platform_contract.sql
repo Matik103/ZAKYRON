@@ -63,7 +63,9 @@ begin
     and relname in (
       'programme_categories','perspective_contributions','perspective_comments',
       'perspective_reports','perspective_moderation_events','perspective_appeals',
-      'perspective_action_limits'
+      'perspective_action_limits','perspective_comment_revisions','perspective_proposal_details',
+      'perspective_proposal_lifecycle_events','perspective_thematic_collections',
+      'perspective_thematic_collection_items','perspective_collection_events'
     )
     and not relrowsecurity;
   if missing_rls is not null then
@@ -131,6 +133,34 @@ begin
 
   if has_function_privilege('anon', 'public.review_perspective_appeal(uuid,uuid,text,text)', 'EXECUTE') then
     raise exception 'Anonymous/public callers can execute moderator appeal review';
+  end if;
+
+  if has_column_privilege('anon', 'public.perspective_comments', 'author_user_id', 'SELECT') then
+    raise exception 'Anonymous readers can select comment author identifiers';
+  end if;
+
+  if has_column_privilege('authenticated', 'public.perspective_comments', 'author_user_id', 'SELECT') then
+    raise exception 'Signed-in readers can select comment author identifiers';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.own_perspective_comments(uuid)', 'EXECUTE') then
+    raise exception 'Signed-in authors cannot load their own comments privately';
+  end if;
+
+  if has_function_privilege('anon', 'public.own_perspective_comments(uuid)', 'EXECUTE') then
+    raise exception 'Anonymous callers can execute the private own-comment lookup';
+  end if;
+
+  if not has_column_privilege('anon', 'public.perspective_comments', 'body', 'SELECT') then
+    raise exception 'Anonymous readers cannot read published comment text';
+  end if;
+
+  if has_function_privilege('anon', 'public.transition_perspective_proposal(uuid,text,text)', 'EXECUTE') then
+    raise exception 'Anonymous callers can change a proposal stage';
+  end if;
+
+  if has_table_privilege('anon', 'public.perspective_comment_revisions', 'SELECT') then
+    raise exception 'Anonymous readers can read private comment revisions';
   end if;
 
   if not exists (

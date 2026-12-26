@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PerspectiveDiscussion } from "@/components/perspective-discussion";
+import { ProposalDetailsView, type ProposalDetailsRecord } from "@/components/proposal-details";
 import { PublishedPerspectiveMediaList } from "@/components/published-perspective-media";
 import { setPerspectiveDiscussionStatus } from "@/lib/perspectives/actions";
 import { loadPublishedPerspectiveMedia } from "@/lib/perspectives/published-media";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ discussion?: string }>;
+  searchParams: Promise<{ discussion?: string; comment?: string; proposal?: string }>;
 };
 
 const notices: Record<string, string> = {
@@ -25,9 +26,22 @@ const notices: Record<string, string> = {
   unavailable: "Discussion controls are temporarily unavailable.",
 };
 
+const commentNotices: Record<string, string> = {
+  deleted: "Your response was deleted.",
+  "not-deleted": "The response could not be deleted. You can delete only your own responses.",
+  "confirm-delete": "Confirm deletion before removing your response.",
+  unavailable: "Comment controls are temporarily unavailable.",
+};
+
+const proposalNotices: Record<string, string> = {
+  updated: "The proposal stage was recorded.",
+  "not-updated": "The proposal stage could not be changed. Check the allowed next stage and any testing evidence.",
+  unavailable: "Proposal stage controls are temporarily unavailable.",
+};
+
 export default async function PerspectiveDetail({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const { discussion: noticeKey } = await searchParams;
+  const { discussion: noticeKey, comment: commentNotice, proposal: proposalNotice } = await searchParams;
   const supabase = await createSupabaseServerClient();
   if (!supabase) notFound();
 
@@ -71,6 +85,39 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
 
   const canManageDiscussion = Boolean(ownRecord.data);
   const discussionOpen = discussionStatusResult.data?.discussion_status !== "closed";
+  const ownCommentsResult = user
+    ? await supabase.rpc("own_perspective_comments", { p_contribution_id: id })
+    : { data: [] as Array<{
+        id: string;
+        parent_comment_id: string | null;
+        body: string;
+        created_at: string;
+        moderation_status: string;
+      }>, error: null };
+  const ownComments = (ownCommentsResult.data ?? []) as Array<{
+    id: string;
+    parent_comment_id: string | null;
+    body: string;
+    created_at: string;
+    moderation_status: string;
+  }>;
+  const proposalResult = data.contribution_type === "proposal"
+    ? await supabase
+        .from("perspective_proposal_details")
+        .select("problem,proposed_approach,intended_beneficiaries,tradeoffs_and_risks,evidence_references,feedback_requested,lifecycle_status,testing_evidence")
+        .eq("contribution_id", id)
+        .maybeSingle()
+    : { data: null, error: null };
+  const ownCommentIds = ownComments.map((comment) => comment.id);
+  const pendingOwnComments = ownComments
+    .filter((comment) => comment.moderation_status === "pending_review")
+    .map((comment) => ({
+      id: comment.id,
+      parent_comment_id: comment.parent_comment_id,
+      body: comment.body,
+      created_at: comment.created_at,
+      pending: true,
+    }));
   const programmeLabel = programmeFor(data.programme_key)?.label;
   const areaLabel = subcategoryLabel(data.programme_key, data.subcategory_key);
   const publishedDate = data.published_at
@@ -113,6 +160,19 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
 
         <div className="p-5 sm:p-8">
           <div className="whitespace-pre-wrap break-words text-base leading-8 text-ink sm:text-[1.0625rem] sm:leading-9">{data.body}</div>
+          {proposalResult.data ? (
+            <ProposalDetailsView
+              details={proposalResult.data as ProposalDetailsRecord}
+              contributionId={id}
+              canTransition={canManageDiscussion}
+              returnTo={`/perspectives/${id}`}
+            />
+          ) : data.contribution_type === "proposal" ? (
+            <p className="mt-8 border-t border-line pt-6 text-sm leading-relaxed text-slate">
+              This is a contributor-submitted proposal. Publication does not mean ZAKYRON endorses the views expressed.
+            </p>
+          ) : null}
+
           {media.length ? (
             <section className="mt-8 border-t border-line pt-6" aria-labelledby="supporting-media-heading">
               <h2 id="supporting-media-heading" className="text-lg text-navy">Supporting material</h2>
@@ -146,16 +206,25 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
       {noticeKey && notices[noticeKey] ? (
         <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{notices[noticeKey]}</p>
       ) : null}
+      {commentNotice && commentNotices[commentNotice] ? (
+        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{commentNotices[commentNotice]}</p>
+      ) : null}
+      {proposalNotice && proposalNotices[proposalNotice] ? (
+        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{proposalNotices[proposalNotice]}</p>
+      ) : null}
 
       <PerspectiveDiscussion
         contributionId={id}
         comments={commentsResult.data ?? []}
+        ownCommentIds={ownCommentIds}
+        pendingOwnComments={pendingOwnComments}
         signedIn={Boolean(user)}
         discussionOpen={discussionOpen}
       />
 
       <p className="mt-10 border-t border-line pt-6 text-xs leading-relaxed text-slate">
         This is a contributor-submitted public perspective. Publication does not mean ZAKYRON endorses the views expressed or grants permission for research use.
+        {data.contribution_type === "proposal" ? " A proposal remains contributor-submitted at every stage, including Testing." : ""}
       </p>
     </main>
   );

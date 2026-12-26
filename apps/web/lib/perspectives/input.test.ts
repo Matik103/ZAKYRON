@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowedProposalStages,
+  collectionSlugFromTitle,
   contributionWritePayload,
   searchQuery,
   validateContributionFields,
@@ -61,5 +63,21 @@ describe("perspective input", () => {
     expect(validateContributionFields(readContributionFields(data), data)).toMatch(/kind of evidence/);
     data.set("evidenceKind", "official_statistic");
     expect(validateContributionFields(readContributionFields(data), data)).toBeNull();
+  });
+
+  it("requires structured proposal fields and keeps stage changes sequential", () => {
+    const data = form({
+      ...validPrivate,
+      type: "proposal",
+      title: "A careful proposal",
+    });
+    expect(validateContributionFields(readContributionFields(data), data)).toMatch(/problem or opportunity/);
+    data.set("proposalProblem", "Communities need a careful way to compare long-term choices.");
+    data.set("proposalApproach", "Publish structured proposals and examine them in public discussion.");
+    expect(validateContributionFields(readContributionFields(data), data)).toBeNull();
+    expect(allowedProposalStages("exploring")).toEqual(["discussing"]);
+    expect(allowedProposalStages("researching")).toEqual(["discussing", "testing"]);
+    expect(allowedProposalStages("concluded", true)).toContain("archived");
+    expect(collectionSlugFromTitle("Careful Technology Choices")).toBe("careful-technology-choices");
   });
 });

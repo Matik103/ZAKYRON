@@ -22,7 +22,10 @@
 - Members can report contributions and comments through the existing private report workflow.
 - The contributor can close or reopen responses while keeping the published perspective and approved discussion readable.
 - Database migration enforces the discussion-open rule, so a crafted request cannot bypass a closed discussion.
-- Feed cards and media galleries are responsive and use editorial presentation rather than social-network engagement patterns.
+- Authors can edit or delete only their own comments. An edited published comment returns to human review and a private revision is kept. Comment author identifiers stay private to the author lookup and moderation boundary.
+- Structured proposals store problem, approach, beneficiaries, risks, evidence and requested feedback, with a validated lifecycle and a contributor-submitted label.
+- Staff can curate thematic collections of published perspectives and proposals, then publish or unpublish them with audit history.
+- Feed cards, proposal pages, collection pages and media galleries use editorial presentation rather than social-network engagement patterns.
 
 ## Product rules
 
@@ -32,12 +35,10 @@ Research use, AI processing, preservation and publication remain distinct permis
 
 ## Remaining work before production readiness
 
-- Author-facing edit/delete controls for comments, with edits re-entering human review.
-- Finish Phase 4 structured proposal lifecycle and curated thematic collections, adapting prior Phase 4 work to the current programme platform rather than blindly cherry-picking it.
-- End-to-end UI, SQL/RLS and media-security tests across anonymous, owner, non-owner and moderator contexts.
-- Responsive visual review at mobile and desktop widths.
-- Verify the remote Supabase project and migration history, take a verified backup, and apply the new discussion-status migration only after review.
+- Verify a recoverable backup of the linked Supabase project, then apply the unapplied participation migrations.
+- Review the Vercel preview after those migrations exist on the preview database; collection and proposal pages need the new schema.
 - Verify the production deployment separately; a GitHub commit or preview deployment does not establish production readiness.
+- Staff the moderator process, appeal handling, privacy and safety checks before any broad public launch.
 
 ## Launch gate
 

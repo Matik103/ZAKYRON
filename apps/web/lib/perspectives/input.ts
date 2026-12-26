@@ -23,6 +23,26 @@ export const CONTRIBUTION_TOPICS = [
 ] as const;
 export const REPORT_REASONS = ["harassment", "privacy", "threat", "spam", "misinformation", "copyright", "other"] as const;
 export const PAGE_SIZE = 12;
+export const PROPOSAL_STAGES = ["exploring", "discussing", "researching", "testing", "concluded", "archived"] as const;
+export type ProposalStage = (typeof PROPOSAL_STAGES)[number];
+
+export const PROPOSAL_STAGE_LABELS: Record<ProposalStage, string> = {
+  exploring: "Exploring",
+  discussing: "Discussing",
+  researching: "Researching",
+  testing: "Testing",
+  concluded: "Concluded",
+  archived: "Archived",
+};
+
+const PROPOSAL_TRANSITIONS: Record<ProposalStage, ProposalStage[]> = {
+  exploring: ["discussing"],
+  discussing: ["exploring", "researching"],
+  researching: ["discussing", "testing"],
+  testing: ["researching", "concluded"],
+  concluded: ["testing", "archived"],
+  archived: [],
+};
 
 export function cleanText(value: FormDataEntryValue | null, max: number) {
   return String(value ?? "")
@@ -62,6 +82,12 @@ export type ContributionFields = {
   uncertaintyNote: string | null;
   institutionalContext: string | null;
   timeHorizon: string | null;
+  proposalProblem: string;
+  proposalApproach: string;
+  proposalBeneficiaries: string | null;
+  proposalTradeoffs: string | null;
+  proposalEvidence: string | null;
+  proposalFeedback: string | null;
 };
 
 export function readContributionFields(formData: FormData): ContributionFields {
@@ -83,6 +109,12 @@ export function readContributionFields(formData: FormData): ContributionFields {
     uncertaintyNote: optionalText(formData.get("uncertaintyNote"), 2000),
     institutionalContext: optionalText(formData.get("institutionalContext"), 2000),
     timeHorizon: optionalText(formData.get("timeHorizon"), 240),
+    proposalProblem: cleanText(formData.get("proposalProblem"), 6000),
+    proposalApproach: cleanText(formData.get("proposalApproach"), 8000),
+    proposalBeneficiaries: optionalText(formData.get("proposalBeneficiaries"), 4000),
+    proposalTradeoffs: optionalText(formData.get("proposalTradeoffs"), 5000),
+    proposalEvidence: optionalText(formData.get("proposalEvidence"), 4000),
+    proposalFeedback: optionalText(formData.get("proposalFeedback"), 2000),
   };
 }
 
@@ -97,7 +129,42 @@ export function validateContributionFields(fields: ContributionFields, formData:
   if (fields.visibility === "public" && programme?.fields.includes("evidenceKind") && !fields.evidenceKind) {
     return "Say what kind of evidence this contribution uses.";
   }
+  if (fields.type === "proposal") {
+    if (fields.proposalProblem.length < 20) return "Describe the problem or opportunity in at least 20 characters.";
+    if (fields.proposalApproach.length < 20) return "Describe the proposed approach in at least 20 characters.";
+  }
   return null;
+}
+
+export function proposalWritePayload(fields: ContributionFields) {
+  return {
+    problem: fields.proposalProblem,
+    proposed_approach: fields.proposalApproach,
+    intended_beneficiaries: fields.proposalBeneficiaries,
+    tradeoffs_and_risks: fields.proposalTradeoffs,
+    evidence_references: fields.proposalEvidence,
+    feedback_requested: fields.proposalFeedback,
+  };
+}
+
+export function proposalStageLabel(status: string | null | undefined) {
+  if (status && status in PROPOSAL_STAGE_LABELS) return PROPOSAL_STAGE_LABELS[status as ProposalStage];
+  return "Exploring";
+}
+
+export function allowedProposalStages(status: string | null | undefined, moderator = false) {
+  const current = (status && PROPOSAL_STAGES.includes(status as ProposalStage) ? status : "exploring") as ProposalStage;
+  const next = [...PROPOSAL_TRANSITIONS[current]];
+  if (moderator && current !== "archived" && !next.includes("archived")) next.push("archived");
+  return next;
+}
+
+export function collectionSlugFromTitle(title: string) {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
 }
 
 export function contributionWritePayload(fields: ContributionFields, publicSubmission: boolean) {

@@ -31,7 +31,7 @@ const contributionTypes = [
 
 export default function PerspectivesPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
       <header className="border-b border-line pb-10">
         <p className="text-sm tracking-[0.14em] text-gold-deep">A shared human conversation</p>
         <h1 className="mt-3 max-w-4xl text-4xl text-navy md:text-5xl">Human Perspectives</h1>
@@ -44,6 +44,9 @@ export default function PerspectivesPage({ searchParams }: { searchParams: Promi
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/archive/contributions" className="inline-flex min-h-12 items-center bg-navy px-5 text-sm font-medium text-ivory transition hover:bg-teal">
             Share a perspective
+          </Link>
+          <Link href="/perspectives/collections" className="inline-flex min-h-12 items-center border border-navy px-5 text-sm font-medium text-navy transition hover:bg-[#f5f1e8]">
+            Thematic collections
           </Link>
           <Link href="/programmes" className="inline-flex min-h-12 items-center border border-navy px-5 text-sm font-medium text-navy transition hover:bg-[#f5f1e8]">
             Explore the programmes

@@ -33,6 +33,12 @@ export type ComposerDefaults = {
   uncertaintyNote?: string | null;
   institutionalContext?: string | null;
   timeHorizon?: string | null;
+  proposalProblem?: string | null;
+  proposalApproach?: string | null;
+  proposalBeneficiaries?: string | null;
+  proposalTradeoffs?: string | null;
+  proposalEvidence?: string | null;
+  proposalFeedback?: string | null;
 };
 
 export function PerspectiveComposer({
@@ -198,6 +204,41 @@ export function PerspectiveComposer({
             />
             <span className="mt-1 block text-right text-xs text-slate">{body.length.toLocaleString()}/20,000 characters · at least 20 required</span>
           </label>
+
+          {type === "proposal" ? (
+            <fieldset className="mt-6 rounded-sm border border-line bg-[#fbfaf7] p-4 sm:p-5">
+              <legend className="px-2 text-sm font-semibold text-navy">Structured proposal</legend>
+              <p className="mb-4 text-xs leading-relaxed text-slate">
+                A proposal is a contributor-submitted idea, not a ZAKYRON recommendation. Describe the problem, the approach and the questions you want readers to examine.
+              </p>
+              <div className="space-y-4">
+                <label className="block text-sm font-medium text-navy">
+                  Problem or opportunity
+                  <textarea name="proposalProblem" required minLength={20} maxLength={6000} rows={4} defaultValue={defaults?.proposalProblem || ""} className={textarea} />
+                </label>
+                <label className="block text-sm font-medium text-navy">
+                  Proposed approach
+                  <textarea name="proposalApproach" required minLength={20} maxLength={8000} rows={4} defaultValue={defaults?.proposalApproach || ""} className={textarea} />
+                </label>
+                <label className="block text-sm font-medium text-navy">
+                  Intended beneficiaries
+                  <textarea name="proposalBeneficiaries" maxLength={4000} rows={3} defaultValue={defaults?.proposalBeneficiaries || ""} className={textarea} />
+                </label>
+                <label className="block text-sm font-medium text-navy">
+                  Risks and trade-offs
+                  <textarea name="proposalTradeoffs" maxLength={5000} rows={3} defaultValue={defaults?.proposalTradeoffs || ""} className={textarea} />
+                </label>
+                <label className="block text-sm font-medium text-navy">
+                  Evidence and references
+                  <textarea name="proposalEvidence" maxLength={4000} rows={3} defaultValue={defaults?.proposalEvidence || ""} className={textarea} />
+                </label>
+                <label className="block text-sm font-medium text-navy">
+                  Feedback requested
+                  <textarea name="proposalFeedback" maxLength={2000} rows={3} defaultValue={defaults?.proposalFeedback || ""} className={textarea} />
+                </label>
+              </div>
+            </fieldset>
+          ) : null}
 
           <label className="mt-4 block text-sm font-medium text-navy">
             Wider theme

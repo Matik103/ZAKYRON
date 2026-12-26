@@ -398,7 +398,7 @@ $$;
 
 
 -- Contributor-controlled discussion closure is enforced by the database.
-do $
+do $$
 declare
   owner_id uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   stranger_id uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -483,6 +483,273 @@ begin
     raise exception 'FAIL anonymous readers cannot see the safe discussion status';
   end if;
 end;
-$;
+$$;
+
+-- Comment edit/delete, proposals and collections stay inside the programme-platform boundary.
+do $$
+declare
+  owner_id uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  stranger_id uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  moderator_id uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  fixture_contribution_id uuid;
+  proposal_id uuid;
+  edited_comment_id uuid;
+  fixture_collection_id uuid;
+  leaked text;
+  seen integer;
+  current_status text;
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claims', '', true);
+
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key, public_display_name, publication_notice_version, publication_confirmed_at,
+    human_authorship_attested, authorship_notice_version, authorship_attested_at, published_at
+  ) values (
+    owner_id, 'question', 'Comment lifecycle fixture', 'A published perspective used to verify author comment editing and deletion.',
+    'Human dignity and rights', 'public', 'published', 'human_voice', 'lived_experience',
+    'A ZAKYRON contributor', 'human-perspectives-publication-v1', now(), true, 'human-authorship-v1', now(), now()
+  ) returning id into fixture_contribution_id;
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  insert into public.perspective_comments(contribution_id, author_user_id, body)
+  values (fixture_contribution_id, owner_id, 'An owner comment that will be published and then edited.')
+  returning id into edited_comment_id;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
+  execute 'set local role authenticated';
+  update public.perspective_comments
+    set moderation_status = 'published', moderation_reason = 'Fits the public dialogue standard.'
+    where id = edited_comment_id;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', stranger_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  begin
+    select author_user_id::text into leaked from public.perspective_comments c where c.id = edited_comment_id;
+    raise exception 'FAIL signed-in stranger selected comment author_user_id';
+  exception
+    when insufficient_privilege then null;
+    when undefined_column then null;
+  end;
+  begin
+    update public.perspective_comments set body = 'A stranger tried to rewrite this comment.' where id = edited_comment_id;
+    get diagnostics seen = row_count;
+    if seen <> 0 then raise exception 'FAIL stranger edited another author comment'; end if;
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  begin
+    delete from public.perspective_comments where id = edited_comment_id;
+    get diagnostics seen = row_count;
+    if seen <> 0 then raise exception 'FAIL stranger deleted another author comment'; end if;
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  update public.perspective_comments set body = 'The author revised this published comment for another review.' where id = edited_comment_id;
+  select moderation_status into current_status from public.perspective_comments where id = edited_comment_id;
+  if current_status <> 'pending_review' then
+    raise exception 'FAIL edited published comment did not return to human review';
+  end if;
+  select count(*) into seen from public.perspective_comment_revisions r where r.comment_id = edited_comment_id;
+  if seen < 1 then raise exception 'FAIL comment edit did not keep a private revision'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  begin
+    select author_user_id::text into leaked from public.perspective_comments c where c.contribution_id = fixture_contribution_id;
+    raise exception 'FAIL anonymous visitor selected comment author_user_id';
+  exception
+    when insufficient_privilege then null;
+    when undefined_column then null;
+  end;
+  select count(*) into seen from public.perspective_comments where id = edited_comment_id;
+  if seen <> 0 then raise exception 'FAIL pending edited comment remained publicly readable'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  perform public.set_perspective_discussion_status(fixture_contribution_id, 'closed');
+  begin
+    update public.perspective_comments set body = 'This edit must fail while the discussion is closed.' where id = edited_comment_id;
+    raise exception 'FAIL closed discussion accepted a comment edit';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  delete from public.perspective_comments where id = edited_comment_id;
+  execute 'reset role';
+  select count(*) into seen from public.perspective_comments where id = edited_comment_id;
+  if seen <> 0 then raise exception 'FAIL author could not delete their own comment'; end if;
+
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key, publication_notice_version, publication_confirmed_at
+  ) values (
+    owner_id, 'proposal', 'Structured proposal fixture', 'This proposal body explains the contributor context in enough detail.',
+    'Science and technology', 'public', 'pending_review', 'human_future', 'future_generations',
+    'human-perspectives-publication-v1', now()
+  ) returning id into proposal_id;
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  insert into public.perspective_proposal_details (
+    contribution_id, problem, proposed_approach, intended_beneficiaries, feedback_requested
+  ) values (
+    proposal_id,
+    'Communities lack a careful way to compare long-term technology choices.',
+    'Publish structured contributor proposals and review them in public discussion.',
+    'People affected by the proposed change.',
+    'What risks should be examined before any trial?'
+  );
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', stranger_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  select count(*) into seen from public.perspective_proposal_details where contribution_id = proposal_id;
+  if seen <> 0 then raise exception 'FAIL stranger read unpublished proposal details'; end if;
+  begin
+    perform public.transition_perspective_proposal(proposal_id, 'discussing', null);
+    raise exception 'FAIL stranger changed another contributor proposal stage';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
+  execute 'set local role authenticated';
+  update public.perspective_contributions
+    set visibility = 'public', moderation_status = 'published',
+        moderation_reason = 'Published for proposal visibility tests.',
+        public_display_name = 'A ZAKYRON contributor',
+        publication_notice_version = 'human-perspectives-publication-v1',
+        publication_confirmed_at = now(),
+        human_authorship_attested = true,
+        authorship_notice_version = 'human-authorship-v1',
+        authorship_attested_at = now(),
+        published_at = now()
+    where id = proposal_id;
+  get diagnostics seen = row_count;
+  if seen <> 1 then raise exception 'FAIL moderator could not publish the proposal fixture'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select count(*) into seen from public.perspective_proposal_details where contribution_id = proposal_id;
+  if seen <> 1 then raise exception 'FAIL anonymous visitor could not read published proposal details'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  perform public.transition_perspective_proposal(proposal_id, 'discussing', null);
+  begin
+    perform public.transition_perspective_proposal(proposal_id, 'testing', 'too short');
+    raise exception 'FAIL testing transition succeeded without enough evidence';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  perform public.transition_perspective_proposal(proposal_id, 'researching', null);
+  perform public.transition_perspective_proposal(proposal_id, 'testing', 'A described pilot with notes a reader can examine.');
+  select lifecycle_status into current_status from public.perspective_proposal_details where contribution_id = proposal_id;
+  if current_status <> 'testing' then raise exception 'FAIL owner could not record a testing stage with evidence'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', stranger_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.perspective_thematic_collections (slug, title, description, topic, created_by)
+    values ('stranger-collection', 'Stranger collection', 'An ordinary member must not create a curated collection.', 'Science and technology', stranger_id);
+    raise exception 'FAIL ordinary member created a thematic collection';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
+  execute 'set local role authenticated';
+  insert into public.perspective_thematic_collections (slug, title, description, topic, created_by)
+  values ('careful-technology', 'Careful technology choices', 'A staff-curated selection of published contributions about technology and future generations.', 'Science and technology', moderator_id)
+  returning id into fixture_collection_id;
+  begin
+    insert into public.perspective_thematic_collection_items (collection_id, contribution_id, created_by)
+    values (fixture_collection_id, (select id from public.perspective_contributions where visibility = 'private' and moderation_status = 'draft' limit 1), moderator_id);
+    raise exception 'FAIL unpublished contribution was added to a collection';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  insert into public.perspective_thematic_collection_items (collection_id, contribution_id, created_by)
+  values (fixture_collection_id, proposal_id, moderator_id);
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select count(*) into seen from public.perspective_thematic_collections where id = fixture_collection_id;
+  if seen <> 0 then raise exception 'FAIL anonymous visitor read an unpublished collection'; end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
+  execute 'set local role authenticated';
+  update public.perspective_thematic_collections set published = true where id = fixture_collection_id;
+  insert into public.perspective_collection_events (collection_id, decision, reason, actor_user_id)
+  values (fixture_collection_id, 'published', 'Editorial selection for a public thematic collection.', moderator_id);
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select count(*) into seen from public.perspective_thematic_collections where id = fixture_collection_id and published;
+  if seen <> 1 then raise exception 'FAIL anonymous visitor could not read a published collection'; end if;
+  select count(*) into seen from public.perspective_thematic_collection_items i where i.collection_id = fixture_collection_id;
+  if seen <> 1 then raise exception 'FAIL anonymous visitor could not read published collection membership'; end if;
+  begin
+    insert into public.perspective_thematic_collections (slug, title, description, topic, created_by)
+    values ('anon-collection', 'Anonymous collection', 'Anonymous visitors must not create curated collections.', 'Science and technology', owner_id);
+    raise exception 'FAIL anonymous visitor created a collection';
+  exception
+    when insufficient_privilege then null;
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+end;
+$$;
 
 rollback;

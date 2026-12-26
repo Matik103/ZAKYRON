@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { PerspectiveComposer } from "@/components/perspective-composer";
+import { ProposalDetailsView, type ProposalDetailsRecord } from "@/components/proposal-details";
 import { ArchiveMediaList } from "@/components/archive-media-list";
 import {
   deletePerspective,
@@ -19,7 +20,7 @@ export default function ContributionManagePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; proposal?: string }>;
 }) {
   return (
     <Suspense fallback={<p className="text-sm text-slate">Loading contribution…</p>}>
@@ -33,7 +34,7 @@ async function ContributionManageContent({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; proposal?: string }>;
 }) {
   const user = await currentUser();
   const { id } = await params;
@@ -59,6 +60,13 @@ async function ContributionManageContent({
     .eq("contribution_id", id)
     .order("created_at", { ascending: false });
   const canAppeal = ["returned", "hidden", "removed"].includes(data.moderation_status) && !appeals?.some((item) => item.status === "open");
+  const { data: proposal } = data.contribution_type === "proposal"
+    ? await supabase
+        .from("perspective_proposal_details")
+        .select("problem,proposed_approach,intended_beneficiaries,tradeoffs_and_risks,evidence_references,feedback_requested,lifecycle_status,testing_evidence")
+        .eq("contribution_id", id)
+        .maybeSingle()
+    : { data: null };
 
   return (
     <main>
@@ -72,6 +80,8 @@ async function ContributionManageContent({
       {notices.notice === "saved" ? <p role="status" className="mt-3 text-sm">Your private draft has been saved.</p> : null}
       {notices.notice && notices.notice !== "submitted" && notices.notice !== "saved" ? <p role="status" className="mt-3 text-sm">The contribution record was updated.</p> : null}
       {notices.error ? <p role="alert" className="mt-3 text-sm">That change could not be completed.</p> : null}
+      {notices.proposal === "updated" ? <p role="status" className="mt-3 text-sm">The proposal stage was recorded.</p> : null}
+      {notices.proposal === "not-updated" ? <p role="alert" className="mt-3 text-sm">The proposal stage could not be changed.</p> : null}
 
       <ArchiveMediaList parentType="perspective_contribution" parentId={data.id} title="Private supporting media" />
 
@@ -101,9 +111,24 @@ async function ContributionManageContent({
             uncertaintyNote: data.uncertainty_note,
             institutionalContext: data.institutional_context,
             timeHorizon: data.time_horizon,
+            proposalProblem: proposal?.problem,
+            proposalApproach: proposal?.proposed_approach,
+            proposalBeneficiaries: proposal?.intended_beneficiaries,
+            proposalTradeoffs: proposal?.tradeoffs_and_risks,
+            proposalEvidence: proposal?.evidence_references,
+            proposalFeedback: proposal?.feedback_requested,
           }}
         />
       )}
+
+      {proposal ? (
+        <ProposalDetailsView
+          details={proposal as ProposalDetailsRecord}
+          contributionId={data.id}
+          canTransition
+          returnTo={`/archive/contributions/${data.id}`}
+        />
+      ) : null}
 
       {canAppeal ? <AppealForm contributionId={data.id} /> : null}
 
