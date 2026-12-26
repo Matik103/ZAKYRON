@@ -10,14 +10,27 @@ function mediaKind(mimeType: string) {
 export function PublishedPerspectiveMediaList({
   items,
   compact = false,
+  stacked = false,
+  showCaption = true,
 }: {
   items: PublishedPerspectiveMedia[];
   compact?: boolean;
+  stacked?: boolean;
+  showCaption?: boolean;
 }) {
   if (!items.length) return null;
 
   return (
-    <ul className={compact ? "mt-5 grid min-w-0 grid-cols-2 gap-3" : "mt-7 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"}>
+    <ul
+      aria-label="Media published with this perspective"
+      className={
+        compact
+          ? "mt-5 grid min-w-0 grid-cols-2 gap-3"
+          : stacked
+            ? "mt-8 grid min-w-0 grid-cols-1 gap-5"
+            : "mt-7 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
+      }
+    >
       {items.map((item) => {
         const kind = mediaKind(item.mimeType);
         const mediaFrame = compact
@@ -26,7 +39,7 @@ export function PublishedPerspectiveMediaList({
         return (
           <li key={item.id} className="min-w-0 overflow-hidden rounded-sm border border-line bg-[#fbfaf7]">
             {!item.url ? (
-              <p className="p-4 text-sm leading-relaxed text-slate">{item.name} is attached to this perspective, but the file is unavailable.</p>
+              <p className="p-4 text-sm leading-relaxed text-slate">This file is not available to view.</p>
             ) : null}
             {item.url && kind === "image" ? (
               // Signed storage URLs expire and are not a stable next/image source.
@@ -60,7 +73,7 @@ export function PublishedPerspectiveMediaList({
                 </a>
               </div>
             ) : null}
-            {item.url && kind !== "file" ? (
+            {item.url && kind !== "file" && showCaption ? (
               <p className="break-all border-t border-line px-3 py-2 text-xs text-slate">{item.name}</p>
             ) : null}
           </li>
