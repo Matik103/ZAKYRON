@@ -20,11 +20,16 @@ Deno.serve(async (request) => {
   const rest = supabaseUrl.replace(/\/$/, "") + "/rest/v1";
   const headers = { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" };
 
-  if (request.method === "GET") {
-    const token = new URL(request.url).searchParams.get("token") ?? "";
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const body = await request.json().catch(() => ({}));
+  if (body?.action === "redeem") {
+    const token = typeof body.token === "string" ? body.token : "";
     if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "This access link is invalid or has expired." }, 404);
     try {
-      const response = await fetch(rest + "/rpc/resolve_legacy_access", { method: "POST", headers, body: JSON.stringify({ p_token_hash: await sha256(token) }) });
+      const tokenHash = await sha256(token);
+      const response = await fetch(rest + "/rpc/resolve_legacy_access", {
+        method: "POST", headers, body: JSON.stringify({ p_token_hash: tokenHash }),
+      });
       if (!response.ok) return json({ error: "This access link is invalid, expired, or no longer authorized." }, 404);
       const payload = await response.json();
       if (!payload || !Array.isArray(payload.items)) return json({ error: "This access link is invalid, expired, or no longer authorized." }, 404);
@@ -42,7 +47,7 @@ Deno.serve(async (request) => {
         return json({ error: "Some entrusted files could not be prepared. The access link has not been consumed; please try again." }, 503);
       }
       const consumed = await fetch(rest + "/rpc/consume_legacy_access", {
-        method: "POST", headers, body: JSON.stringify({ p_token_hash: await sha256(token) }),
+        method: "POST", headers, body: JSON.stringify({ p_token_hash: tokenHash }),
       });
       if (!consumed.ok || await consumed.json() !== true) {
         return json({ error: "This access link has already been used, expired, or been revoked." }, 404);
@@ -52,8 +57,6 @@ Deno.serve(async (request) => {
       return json({ error: "The archive could not open this release. Please contact ZAKYRON." }, 503);
     }
   }
-
-  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   const expected = Deno.env.get("LEGACY_RELEASE_WORKER_SECRET") ?? "";
   const provided = request.headers.get("x-legacy-worker-secret") ?? "";
   if (!expected || !constantTimeEqual(provided, expected)) return json({ error: "Not authorized." }, 401);
