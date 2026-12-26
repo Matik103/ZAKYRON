@@ -37,8 +37,9 @@ export default function PerspectivesPage({ searchParams }: { searchParams: Promi
         <h1 className="mt-3 max-w-4xl text-4xl text-navy md:text-5xl">Human Perspectives</h1>
         <p className="mt-6 max-w-3xl text-lg leading-relaxed text-ink">
           A place to share experiences, ask meaningful questions and develop ideas about the world we share.
-          Different perspectives belong here. Every public contribution is reviewed; only approved,
-          human-authored work appears in this collection.
+          Read a perspective, add a considered response or reply once to another response. Every public
+          contribution is reviewed before publication. This is a space for thoughtful participation,
+          not popularity, followers or endless feeds.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/archive/contributions" className="inline-flex min-h-12 items-center bg-navy px-5 text-sm font-medium text-ivory transition hover:bg-teal">
@@ -174,22 +175,42 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
                 ? new Intl.DateTimeFormat("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(item.published_at))
                 : null;
               return (
-                <article key={item.id} className="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
-                      {programmeLabel || "Human Perspectives"}{areaLabel ? ` · ${areaLabel}` : ""}
-                    </p>
-                    <h3 className="mt-2 text-xl leading-snug text-navy sm:text-2xl">{item.title}</h3>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink">{item.body}</p>
-                    <PublishedPerspectiveMediaList items={mediaByContribution.get(item.id) ?? []} />
-                    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate">
-                      <span>{item.public_display_name || "A ZAKYRON contributor"}</span>
-                      {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{publishedDate}</time></> : null}
+                <article key={item.id} className="overflow-hidden rounded-sm border border-line bg-white p-5 transition-colors hover:border-gold/80 sm:p-7">
+                  <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:gap-8">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
+                        <span>{programmeLabel || "Human Perspectives"}</span>
+                        {areaLabel ? <span aria-hidden="true">· {areaLabel}</span> : null}
+                        <span className="border border-line px-2 py-1 text-[10px] tracking-[0.08em] text-slate">{item.contribution_type}</span>
+                      </div>
+                      <h3 className="mt-3 text-xl leading-snug text-navy sm:text-2xl">
+                        <Link href={`/perspectives/${item.id}`} className="decoration-gold underline-offset-4 hover:underline focus-visible:underline">
+                          {item.title}
+                        </Link>
+                      </h3>
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink [overflow-wrap:anywhere]">
+                        {item.body.length > 520 ? `${item.body.slice(0, 520).trimEnd()}…` : item.body}
+                      </p>
+                      <PublishedPerspectiveMediaList items={(mediaByContribution.get(item.id) ?? []).slice(0, 2)} compact />
+                      {(mediaByContribution.get(item.id)?.length ?? 0) > 2 ? (
+                        <p className="mt-2 text-xs text-slate">+ {(mediaByContribution.get(item.id)?.length ?? 0) - 2} more attachments on the full perspective</p>
+                      ) : null}
+                      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate">
+                        <span>{item.public_display_name || "A ZAKYRON contributor"}</span>
+                        {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{publishedDate}</time></> : null}
+                        <span aria-hidden="true">·</span>
+                        <span>{item.topic}</span>
+                      </div>
+                      <Link href={`/perspectives/${item.id}`} className="mt-5 inline-flex min-h-11 items-center gap-2 border border-navy px-4 text-sm font-medium text-navy transition hover:bg-navy hover:text-ivory">
+                        Read perspective and join discussion
+                        <span aria-hidden="true">→</span>
+                      </Link>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-start gap-2 sm:flex-col sm:items-end">
-                    <span className="inline-flex border border-line px-2.5 py-1 text-xs capitalize text-slate">{item.contribution_type}</span>
-                    <span className="text-xs text-slate">{item.topic}</span>
+                    <aside className="flex flex-row flex-wrap items-start gap-2 border-t border-line pt-4 lg:flex-col lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+                      <span className="text-xs font-medium text-slate">Public contribution</span>
+                      <span className="text-xs leading-relaxed text-slate">Human-reviewed before publication</span>
+                      <span className="text-xs leading-relaxed text-slate">Comments require a ZAKYRON account</span>
+                    </aside>
                   </div>
                 </article>
               );

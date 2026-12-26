@@ -286,3 +286,20 @@ export async function reviewPerspectiveAppeal(formData: FormData) {
   refreshPerspectivePaths(contributionId);
   redirect(`${returnTo}?notice=appeal-updated`);
 }
+
+
+export async function setPerspectiveDiscussionStatus(formData: FormData) {
+  const id = cleanText(formData.get("id"), 80);
+  const status = cleanText(formData.get("status"), 20);
+  await requireUser(`/perspectives/${id}`);
+  if (!id || !["open", "closed"].includes(status)) redirect("/perspectives");
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect(`/perspectives/${id}?discussion=unavailable`);
+  const { error } = await supabase.rpc("set_perspective_discussion_status", {
+    p_contribution_id: id,
+    p_status: status,
+  });
+  if (error) redirect(`/perspectives/${id}?discussion=not-updated`);
+  refreshPerspectivePaths(id);
+  redirect(`/perspectives/${id}?discussion=${status === "closed" ? "closed" : "reopened"}`);
+}

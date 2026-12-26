@@ -1,5 +1,155 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PerspectiveDiscussion } from "@/components/perspective-discussion";
+import { PublishedPerspectiveMediaList } from "@/components/published-perspective-media";
+import { setPerspectiveDiscussionStatus } from "@/lib/perspectives/actions";
+import { loadPublishedPerspectiveMedia } from "@/lib/perspectives/published-media";
+import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
+import { programmeFor, subcategoryLabel } from "@/lib/programmes/taxonomy";
 
-export default function PerspectiveDetail() {
-  redirect("/perspectives");
+export const metadata: Metadata = {
+  title: "Human Perspective",
+  description: "Read a considered human perspective and participate in its moderated discussion.",
+};
+
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ discussion?: string }>;
+};
+
+const notices: Record<string, string> = {
+  closed: "Discussion is now closed. Existing responses remain available to read.",
+  reopened: "Discussion has been reopened.",
+  "not-updated": "The discussion setting could not be changed. Refresh and try again.",
+  unavailable: "Discussion controls are temporarily unavailable.",
+};
+
+export default async function PerspectiveDetail({ params, searchParams }: PageProps) {
+  const { id } = await params;
+  const { discussion: noticeKey } = await searchParams;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) notFound();
+
+  const { data, error } = await supabase
+    .from("perspective_contributions")
+    .select("id,contribution_type,title,body,topic,programme_key,subcategory_key,public_display_name,published_at")
+    .eq("id", id)
+    .eq("visibility", "public")
+    .eq("moderation_status", "published")
+    .maybeSingle();
+
+  if (error || !data) notFound();
+
+  const [user, commentsResult, mediaByContribution] = await Promise.all([
+    currentUser(),
+    supabase
+      .from("perspective_comments")
+      .select("id,parent_comment_id,body,created_at")
+      .eq("contribution_id", id)
+      .eq("moderation_status", "published")
+      .order("created_at", { ascending: true })
+      .limit(200),
+    loadPublishedPerspectiveMedia([id]),
+  ]);
+
+  const ownRecord = user
+    ? await supabase
+        .from("perspective_contributions")
+        .select("id,discussion_status")
+        .eq("id", id)
+        .eq("owner_user_id", user.id)
+        .maybeSingle()
+    : { data: null, error: null };
+
+  const canManageDiscussion = Boolean(ownRecord.data);
+  const discussionOpen = ownRecord.data?.discussion_status !== "closed";
+  const programmeLabel = programmeFor(data.programme_key)?.label;
+  const areaLabel = subcategoryLabel(data.programme_key, data.subcategory_key);
+  const publishedDate = data.published_at
+    ? new Intl.DateTimeFormat("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(data.published_at))
+    : null;
+  const media = mediaByContribution.get(id) ?? [];
+
+  if (commentsResult.error) {
+    return (
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
+        <Link href="/perspectives" className="text-sm text-navy underline decoration-gold underline-offset-4">← Human Perspectives</Link>
+        <p role="alert" className="mt-8 border border-line bg-white p-5 text-sm text-slate">
+          The perspective is available, but its discussion could not be loaded right now.
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
+      <Link href="/perspectives" className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
+        ← Human Perspectives
+      </Link>
+
+      <article className="mt-6 overflow-hidden rounded-sm border border-line bg-white">
+        <header className="border-b border-line bg-[#fbfaf7] p-5 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
+            {programmeLabel ? <span>{programmeLabel}</span> : <span>Human Perspectives</span>}
+            {areaLabel ? <span aria-hidden="true">· {areaLabel}</span> : null}
+            <span className="border border-line px-2 py-1 text-[10px] tracking-[0.08em] text-slate">{data.contribution_type}</span>
+          </div>
+          <h1 className="mt-4 break-words text-3xl leading-tight text-navy sm:text-4xl lg:text-5xl">{data.title}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate">
+            <span>Shared by {data.public_display_name || "A ZAKYRON contributor"}</span>
+            {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={data.published_at}>{publishedDate}</time></> : null}
+            <span aria-hidden="true">·</span>
+            <span>{data.topic}</span>
+          </div>
+        </header>
+
+        <div className="p-5 sm:p-8">
+          <div className="whitespace-pre-wrap break-words text-base leading-8 text-ink sm:text-[1.0625rem] sm:leading-9">{data.body}</div>
+          {media.length ? (
+            <section className="mt-8 border-t border-line pt-6" aria-labelledby="supporting-media-heading">
+              <h2 id="supporting-media-heading" className="text-lg text-navy">Supporting material</h2>
+              <p className="mt-1 text-sm text-slate">Media approved for publication with this perspective.</p>
+              <PublishedPerspectiveMediaList items={media} />
+            </section>
+          ) : null}
+
+          {canManageDiscussion ? (
+            <section className="mt-8 rounded-sm border border-line bg-[#fbfaf7] p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-navy">Your discussion settings</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate">
+                    {discussionOpen ? "Members can submit responses for human review." : "New responses are paused. Existing approved responses remain visible."}
+                  </p>
+                </div>
+                <form action={setPerspectiveDiscussionStatus}>
+                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="status" value={discussionOpen ? "closed" : "open"} />
+                  <button type="submit" className="inline-flex min-h-11 items-center justify-center border border-navy px-4 text-sm font-medium text-navy transition hover:bg-navy hover:text-ivory">
+                    {discussionOpen ? "Close discussion" : "Reopen discussion"}
+                  </button>
+                </form>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </article>
+
+      {noticeKey && notices[noticeKey] ? (
+        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{notices[noticeKey]}</p>
+      ) : null}
+
+      <PerspectiveDiscussion
+        contributionId={id}
+        comments={commentsResult.data ?? []}
+        signedIn={Boolean(user)}
+        discussionOpen={discussionOpen}
+      />
+
+      <p className="mt-10 border-t border-line pt-6 text-xs leading-relaxed text-slate">
+        This is a contributor-submitted public perspective. Publication does not mean ZAKYRON endorses the views expressed or grants permission for research use.
+      </p>
+    </main>
+  );
 }
