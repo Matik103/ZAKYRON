@@ -83,6 +83,8 @@ export async function updateLegacyReleaseRule(formData: FormData): Promise<void>
   const ruleId = clean(formData.get("ruleId"), 36);
   const status = clean(formData.get("status"), 16);
   if (!recordId || !/^[0-9a-f-]{36}$/i.test(ruleId) || !["active", "paused", "revoked"].includes(status)) redirect("/archive/legacy");
+  const existing = await supabase.from("legacy_release_rules").select("status").eq("id", ruleId).eq("record_id", recordId).eq("owner_user_id", user.id).maybeSingle();
+  if (!existing.data || existing.data.status === "revoked") redirect("/archive/legacy");
   await supabase.from("legacy_release_rules").update({ status, revoked_at: status === "revoked" ? new Date().toISOString() : null }).eq("id", ruleId).eq("record_id", recordId).eq("owner_user_id", user.id);
   revalidatePath("/archive/legacy");
   redirect("/archive/legacy");

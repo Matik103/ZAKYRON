@@ -83,7 +83,7 @@ alter table public.legacy_access_tokens enable row level security;
 revoke all on public.legacy_recipients, public.legacy_release_rules, public.legacy_release_items,
   public.legacy_release_deliveries, public.legacy_access_tokens from public, anon, authenticated;
 grant select, insert, update on public.legacy_recipients to authenticated;
-grant select, insert, update on public.legacy_release_rules to authenticated;
+grant select, insert, update, delete on public.legacy_release_rules to authenticated;
 grant select, insert, delete on public.legacy_release_items to authenticated;
 grant select on public.legacy_release_deliveries to authenticated;
 
@@ -104,7 +104,7 @@ using (owner_user_id = (select auth.uid()) and exists (
 with check (
   owner_user_id = (select auth.uid())
   and exists (select 1 from public.human_records r where r.id = record_id and r.owner_user_id = (select auth.uid()))
-  and exists (select 1 from public.legacy_recipients p where p.id = recipient_id and p.record_id = record_id and p.owner_user_id = (select auth.uid()) and p.status = 'active')
+  and (status = 'revoked' or exists (select 1 from public.legacy_recipients p where p.id = recipient_id and p.record_id = record_id and p.owner_user_id = (select auth.uid()) and p.status = 'active'))
 );
 
 create policy "owners manage selected legacy items" on public.legacy_release_items
@@ -159,7 +159,7 @@ begin
     raise exception 'Service role is required';
   end if;
 
-  insert into public.legacy_release_deliveries(rule_id, recipient_id, record_id)
+  insert into public.legacy_release_deliveries as existing(rule_id, recipient_id, record_id)
   select r.id, r.recipient_id, r.record_id
   from public.legacy_release_rules r
   join public.legacy_recipients p on p.id = r.recipient_id
@@ -196,7 +196,7 @@ begin
     )
   on conflict (rule_id, recipient_id) do update
     set status = 'queued', queued_at = now(), last_error = null
-    where public.legacy_release_deliveries.status = 'cancelled';
+    where existing.status = 'cancelled';
 
   get diagnostics v_count = row_count;
   return v_count;
