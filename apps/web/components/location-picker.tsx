@@ -127,7 +127,6 @@ export function LocationPicker({
       ) : null}
       {message ? <p role="status" className="text-xs leading-relaxed text-slate">{message}</p> : null}
       {selected ? <p className="text-xs text-teal">Selected place · {selected.label}. Coordinates stay private.</p> : <p className="text-xs text-slate">{enableCoordinates ? "Suggestions appear as you type. Choose a result to attach a private map point. A place name can also be saved without coordinates." : "Place labels are available. Geographic coordinate capture will appear when the Atlas database migration is enabled."}</p>}
-      {enableCoordinates ? <p className="text-[11px] leading-relaxed text-slate">Place suggestions come from Mapbox and OpenStreetMap. If Mapbox is unavailable, Geoapify is used. They are not ZAKYRON archive records.</p> : null}
       {lockLocationKind ? (
         <div className="text-sm text-navy">
           <span className="block">Location type</span>
