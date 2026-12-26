@@ -133,10 +133,10 @@ begin
   end;
 
   insert into public.perspective_comments(contribution_id, author_user_id, body, moderation_status)
-  values (public_id, owner_id, 'A pending owner comment for review.', 'published')
+  values (public_id, owner_id, 'A signed-in owner comment.', 'pending_review')
   returning id into owner_comment_id;
   select moderation_status into leaked from public.perspective_comments where id = owner_comment_id;
-  if leaked <> 'pending_review' then raise exception 'FAIL new comment was not forced to pending review'; end if;
+  if leaked <> 'published' then raise exception 'FAIL new comment was not posted for signed-in members'; end if;
 
   -- Unrelated authenticated user
   perform set_config('request.jwt.claim.sub', stranger_id::text, true);
@@ -145,7 +145,7 @@ begin
   select count(*) into seen from public.perspective_contributions where id = private_id;
   if seen <> 0 then raise exception 'FAIL unrelated user read a private contribution'; end if;
   select count(*) into seen from public.perspective_comments where id = owner_comment_id;
-  if seen <> 0 then raise exception 'FAIL unrelated user read a pending comment'; end if;
+  if seen <> 1 then raise exception 'FAIL unrelated user could not read a posted comment'; end if;
 
   begin
     update public.perspective_contributions set title = 'Hijacked title' where id = public_id;
@@ -166,12 +166,23 @@ begin
   end;
 
   insert into public.perspective_comments(contribution_id, author_user_id, body)
-  values (public_id, stranger_id, 'A stranger comment awaiting review.');
+  values (public_id, stranger_id, 'A stranger comment posted while signed in.');
 
-  -- Moderator publishes the owner comment, then a reply boundary is tested.
+  begin
+    insert into public.perspective_reports(reporter_user_id, comment_id, reason, details)
+    values (stranger_id, owner_comment_id, 'other', 'A signed-in member reported an inappropriate comment.');
+  exception
+    when others then
+      raise exception 'FAIL signed-in member could not report a posted comment';
+  end;
+
+  -- Moderator can still hide a posted comment, then restore it for the reply checks.
   perform set_config('request.jwt.claim.sub', moderator_id::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
 
+  update public.perspective_comments
+    set moderation_status = 'hidden', moderation_reason = 'Hidden during the moderation audit check.'
+    where id = owner_comment_id;
   update public.perspective_comments
     set moderation_status = 'published', moderation_reason = 'Fits the public dialogue standard.'
     where id = owner_comment_id;
@@ -463,14 +474,14 @@ begin
   execute 'set local role authenticated';
   perform public.set_perspective_discussion_status(contribution_id, 'open');
   insert into public.perspective_comments(contribution_id, author_user_id, body)
-  values (contribution_id, owner_id, 'This response should enter human review after reopening.')
+  values (contribution_id, owner_id, 'This comment should appear after the discussion is reopened.')
   returning id into comment_id;
   execute 'reset role';
 
   select moderation_status into current_status
   from public.perspective_comments where id = comment_id;
-  if current_status <> 'pending_review' then
-    raise exception 'FAIL reopened discussion did not place the new response in human review';
+  if current_status <> 'published' then
+    raise exception 'FAIL reopened discussion did not publish the new signed-in comment';
   end if;
 
   perform set_config('request.jwt.claim.sub', '', true);
@@ -519,16 +530,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
   execute 'set local role authenticated';
   insert into public.perspective_comments(contribution_id, author_user_id, body)
-  values (fixture_contribution_id, owner_id, 'An owner comment that will be published and then edited.')
+  values (fixture_contribution_id, owner_id, 'An owner comment that will be posted and then edited.')
   returning id into edited_comment_id;
-  execute 'reset role';
-
-  perform set_config('request.jwt.claim.sub', moderator_id::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', moderator_id, 'role', 'authenticated', 'app_metadata', json_build_object('zakyron_moderator', true))::text, true);
-  execute 'set local role authenticated';
-  update public.perspective_comments
-    set moderation_status = 'published', moderation_reason = 'Fits the public dialogue standard.'
-    where id = edited_comment_id;
+  select moderation_status into current_status from public.perspective_comments where id = edited_comment_id;
+  if current_status <> 'published' then
+    raise exception 'FAIL owner comment was not posted immediately';
+  end if;
   execute 'reset role';
 
   perform set_config('request.jwt.claim.sub', stranger_id::text, true);
