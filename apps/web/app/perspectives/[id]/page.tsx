@@ -125,24 +125,27 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
     : null;
   const media = mediaByContribution.get(id) ?? [];
 
-  if (commentsResult.error) {
-    return (
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
-        <Link href="/perspectives" className="text-sm text-navy underline decoration-gold underline-offset-4">← Human Perspectives</Link>
-        <p role="alert" className="mt-8 border border-line bg-white p-5 text-sm text-slate">
-          The perspective is available, but its discussion could not be loaded right now.
-        </p>
-      </main>
-    );
-  }
+  const programme = programmeFor(data.programme_key);
+  const areaHref = programme && data.subcategory_key
+    ? `/programmes/${programme.slug}/${data.subcategory_key}`
+    : "/perspectives";
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
-      <Link href="/perspectives" className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
-        ← Human Perspectives
-      </Link>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 sm:px-6 sm:py-14 lg:pb-14">
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <Link href="/perspectives" className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
+          ← Human Perspectives
+        </Link>
+        {programme && data.subcategory_key ? (
+          <Link href={areaHref} className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
+            ← {areaLabel || programme.label}
+          </Link>
+        ) : null}
+      </div>
 
-      <article className="mt-6 overflow-hidden rounded-sm border border-line bg-white">
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] lg:items-start">
+      <div className="min-w-0">
+      <article className="overflow-hidden rounded-sm border border-line bg-white">
         <header className="border-b border-line bg-[#fbfaf7] p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
             {programmeLabel ? <span>{programmeLabel}</span> : <span>Human Perspectives</span>}
@@ -213,19 +216,30 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
         <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{proposalNotices[proposalNotice]}</p>
       ) : null}
 
-      <PerspectiveDiscussion
-        contributionId={id}
-        comments={commentsResult.data ?? []}
-        ownCommentIds={ownCommentIds}
-        pendingOwnComments={pendingOwnComments}
-        signedIn={Boolean(user)}
-        discussionOpen={discussionOpen}
-      />
-
-      <p className="mt-10 border-t border-line pt-6 text-xs leading-relaxed text-slate">
+      <p className="mt-8 border-t border-line pt-6 text-xs leading-relaxed text-slate">
         This is a contributor-submitted public perspective. Publication does not mean ZAKYRON endorses the views expressed or grants permission for research use.
         {data.contribution_type === "proposal" ? " A proposal remains contributor-submitted at every stage, including Testing." : ""}
       </p>
+      </div>
+
+      <aside className="min-w-0 lg:sticky lg:top-6">
+        {commentsResult.error ? (
+          <p role="alert" className="border border-line bg-white p-5 text-sm text-slate">
+            The perspective is available, but its discussion could not be loaded right now.
+          </p>
+        ) : (
+          <PerspectiveDiscussion
+            contributionId={id}
+            comments={commentsResult.data ?? []}
+            ownCommentIds={ownCommentIds}
+            pendingOwnComments={pendingOwnComments}
+            signedIn={Boolean(user)}
+            discussionOpen={discussionOpen}
+            panel
+          />
+        )}
+      </aside>
+      </div>
     </main>
   );
 }

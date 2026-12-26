@@ -262,3 +262,8 @@ export function isValidProgrammePair(programmeKey: string, subcategoryKey: strin
 export function programmePath(programme: Programme, subcategoryKey?: string) {
   return subcategoryKey ? `/programmes/${programme.slug}/${subcategoryKey}` : `/programmes/${programme.slug}`;
 }
+
+export function resolveSubcategory(programme: Programme, value: string) {
+  const normalized = value.replace(/-/g, "_");
+  return programme.subcategories.find((item) => item.key === value || item.key === normalized);
+}

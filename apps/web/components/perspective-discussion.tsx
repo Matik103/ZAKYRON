@@ -53,6 +53,7 @@ export function PerspectiveDiscussion({
   pendingOwnComments = [],
   signedIn,
   discussionOpen = true,
+  panel = false,
 }: {
   contributionId: string;
   comments: PublicComment[];
@@ -60,14 +61,19 @@ export function PerspectiveDiscussion({
   pendingOwnComments?: PublicComment[];
   signedIn: boolean;
   discussionOpen?: boolean;
+  panel?: boolean;
 }) {
   const roots = comments.filter((comment) => !comment.parent_comment_id);
   const ownIds = new Set(ownCommentIds);
   return (
-    <section className="mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10" aria-labelledby="discussion-heading">
+    <section
+      id="discussion"
+      className={panel ? "rounded-sm border border-line bg-white p-4 sm:p-5" : "mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10"}
+      aria-labelledby="discussion-heading"
+    >
       <div className="max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-deep">Considered exchange</p>
-        <h2 id="discussion-heading" className="mt-2 text-2xl text-navy sm:text-3xl">Discussion</h2>
+        <h2 id="discussion-heading" className="mt-2 scroll-mt-24 text-2xl text-navy sm:text-3xl">Discussion</h2>
         <p className="mt-3 text-sm leading-relaxed text-slate">
           Share a considered response, ask a clarifying question or respectfully challenge an idea.
           Replies are limited to one level. Comments are reviewed before they appear.
@@ -150,6 +156,15 @@ export function PerspectiveDiscussion({
       )}
 
       <ReportForm contributionId={contributionId} signedIn={signedIn} />
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-[#fbfaf7]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        <a
+          href="#discussion-heading"
+          className="inline-flex min-h-12 w-full items-center justify-center bg-navy px-4 text-sm font-medium text-ivory"
+        >
+          {discussionOpen ? "Open discussion" : "Read the closed discussion"}
+        </a>
+      </div>
     </section>
   );
 }
