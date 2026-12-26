@@ -31,4 +31,7 @@ run_sql supabase/tests/programme_platform_rls.sql
 echo "Running admin staff role-based RLS tests..."
 run_sql supabase/tests/admin_staff_rls.sql
 
+echo "Running Legacy and Continuity role-based RLS tests..."
+run_sql supabase/tests/legacy_continuity_rls.sql
+
 echo "Programme platform database checks passed."

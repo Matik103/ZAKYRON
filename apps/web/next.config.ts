@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["127.0.0.1"],
+  devIndicators: { position: "bottom-right" },
+  async rewrites() {
+    return [
+      { source: "/apple-icon", destination: "/apple-touch-icon.png" },
+      { source: "/apple-icon.png", destination: "/apple-touch-icon.png" },
+      { source: "/apple-touch-icon", destination: "/apple-touch-icon.png" },
+    ];
+  },
   turbopack: {
     root: path.dirname(fileURLToPath(import.meta.url)),
     rules: {

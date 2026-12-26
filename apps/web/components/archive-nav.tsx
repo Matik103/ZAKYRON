@@ -12,7 +12,7 @@ const links = [
   { href: "/archive/family", label: "Family" },
   { href: "/archive/consent", label: "Consent and privacy" },
   { href: "/archive/rights", label: "Your rights" },
-  { href: "/archive/legacy", label: "Digital legacy" },
+  { href: "/archive/legacy", label: "Legacy & Continuity" },
 ];
 
 export function ArchiveNav({ atlasReviewer = false, deathReportingEnabled = false }: { atlasReviewer?: boolean; deathReportingEnabled?: boolean }) {
