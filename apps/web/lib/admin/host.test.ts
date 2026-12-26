@@ -66,6 +66,29 @@ describe("admin page access", () => {
     });
   });
 
+  it("keeps invited staff on the password form until setup is complete", () => {
+    expect(accessDecision("/", true, null, "/admin/set-password")).toEqual({
+      allow: false,
+      redirect: "/admin/set-password",
+    });
+    expect(accessDecision("/account/update-password", true, null, "/admin/set-password")).toEqual({
+      allow: false,
+      redirect: "/admin/set-password",
+    });
+    expect(accessDecision("/admin/set-password", true, null, "/admin/set-password")).toEqual({ allow: true });
+    expect(accessDecision("/admin/sign-in", true, "/admin", "/admin/set-password")).toEqual({
+      allow: false,
+      redirect: "/admin/set-password",
+    });
+  });
+
+  it("sends an active staff account from the public home page to the admin dashboard", () => {
+    expect(accessDecision("/", true, null, "/admin")).toEqual({
+      allow: false,
+      redirect: "/admin",
+    });
+  });
+
   it("keeps a signed-in standard account on the archive after public sign-in", () => {
     expect(accessDecision("/account/sign-in", true, "/archive/record")).toEqual({
       allow: false,
