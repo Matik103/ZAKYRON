@@ -38,13 +38,13 @@ Vercel requires:
 - LEGACY_RELEASE_WORKER_URL=https://<project-ref>.supabase.co/functions/v1/legacy-continuity
 - LEGACY_RELEASE_WORKER_SECRET (same secret configured on the Edge Function)
 
-vercel.json schedules /api/cron/legacy-release hourly. Confirm the Vercel plan supports hourly Cron Jobs. If not, use an approved external scheduler with equivalent authenticated invocation; do not silently change to daily delivery.
+vercel.json schedules /api/cron/legacy-release hourly. The same schedule is declared in both the repository root and apps/web, because the linked Vercel project root may be either directory. Confirm the Vercel plan supports hourly Cron Jobs. Hobby projects reject an hourly Cron expression at deployment. If the plan cannot run hourly, use an approved external scheduler with equivalent authenticated invocation; do not silently change to daily delivery.
 
 ## Deployment order
 
 1. Confirm the intended Supabase project is knkxdzaglerpytxafmjv, verify its migration history and a restorable backup.
-2. Apply 20261227000100_legacy_continuity_release.sql to that project only after review.
-3. Deploy the legacy-continuity Edge Function with JWT verification disabled as configured in supabase/config.toml. Its public GET path is protected by a random, single-use token; POST requires the worker secret.
+2. Apply 20261227000100_legacy_continuity_release.sql, 20261227000200_legacy_continuity_hardening.sql, 20261227000300_legacy_latest_consent.sql and 20261227000400_consent_decided_at_clock.sql to that project only after review.
+3. Deploy the legacy-continuity Edge Function with JWT verification disabled as configured in supabase/config.toml. Recipient redemption is POST-only and requires a random, single-use token. Worker POST requires the worker secret. A GET request must not redeem the token.
 4. Configure the Edge Function secrets and verified Resend sender.
 5. Configure Vercel environment variables and verify the Cron Job is active.
 6. Test the worker with no eligible records first. Confirm it returns zero deliveries and sends no email.

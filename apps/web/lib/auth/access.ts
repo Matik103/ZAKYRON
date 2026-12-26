@@ -4,6 +4,7 @@ import { isAdminConsolePath, isAdminPublicPath, safeAdminNextPath } from "@/lib/
 const PRIVATE = ["/archive/record", "/archive/timeline", "/archive/consent", "/archive/rights", "/archive/review", "/archive/death-report", "/archive/contributions", "/archive/library", "/archive/family", "/archive/legacy"];
 
 export function isPrivateArchivePath(pathname: string): boolean {
+  if (pathname === "/archive/legacy/access" || pathname.startsWith("/archive/legacy/access/")) return false;
   return PRIVATE.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 

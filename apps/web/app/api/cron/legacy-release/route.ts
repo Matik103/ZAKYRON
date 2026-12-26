@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 function sameSecret(provided: string, expected: string) {
   const a = new TextEncoder().encode(provided), b = new TextEncoder().encode(expected);
   if (!a.length || a.length !== b.length) return false;

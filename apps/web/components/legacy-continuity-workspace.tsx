@@ -21,10 +21,10 @@ function Status({ children }: { children: React.ReactNode }) {
 }
 
 export function LegacyContinuityWorkspace({
-  hasRecord, current, recipients, rules, items,
+  hasRecord, current, recipients, rules, items, minReleaseDate,
 }: {
   hasRecord: boolean; current: Record<string, string>; recipients: Recipient[];
-  rules: ReleaseRule[]; items: SelectableItem[];
+  rules: ReleaseRule[]; items: SelectableItem[]; minReleaseDate: string;
 }) {
   const [consentMessage, saveConsent, consentPending] = useActionState(saveLegacyConsent, "");
   const [recipientMessage, saveRecipient, recipientPending] = useActionState(addLegacyRecipient, "");
@@ -83,7 +83,7 @@ export function LegacyContinuityWorkspace({
             <label className="block text-sm text-navy">Instruction name<input name="title" required maxLength={120} className="mt-1 min-h-11 w-full border border-line bg-ivory px-3" placeholder="e.g. Letters for my family" /></label>
             <label className="block text-sm text-navy">Recipient<select name="recipientId" required className="mt-1 min-h-11 w-full border border-line bg-ivory px-3">{recipients.filter((p) => p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.fullName} · {p.email}</option>)}</select></label>
             <label className="block text-sm text-navy">Release condition<select name="triggerType" className="mt-1 min-h-11 w-full border border-line bg-ivory px-3"><option value="verified_death">After ZAKYRON independently verifies my death</option><option value="death_after_date">After verified death, but not before a date I choose</option><option value="scheduled_date">On a date I choose, while I am living or after</option></select></label>
-            <label className="block text-sm text-navy">Release date (UTC; used only for date-based release)<input name="releaseDate" type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0,10)} className="mt-1 min-h-11 w-full border border-line bg-ivory px-3" /></label>
+            <label className="block text-sm text-navy">Release date (UTC; used only for date-based release)<input name="releaseDate" type="date" min={minReleaseDate} className="mt-1 min-h-11 w-full border border-line bg-ivory px-3" /></label>
             <fieldset className="space-y-2"><legend className="text-sm font-medium text-navy">Choose the original items to release</legend>
               {items.length ? items.map((item) => <label key={item.value} className="flex items-start gap-3 border-t border-line py-2 text-sm"><input type="checkbox" name="itemIds" value={item.value} className="mt-1 size-4 accent-[#b58a3a]" /><span><span className="block font-medium text-navy">{item.title}</span><span className="block text-slate">{item.detail}</span></span></label>) : <p className="text-sm text-slate">No eligible private archive items are available yet. Add original material in Personal archive or Life timeline first.</p>}
             </fieldset>
@@ -104,7 +104,7 @@ export function LegacyContinuityWorkspace({
         <h2 className="font-medium text-navy">Important safeguards</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate">
           <li>A family relationship or trusted-recipient designation does not itself grant access or transfer ownership.</li>
-          <li>Death-based release waits for ZAKYRON's independent verification process. A submitted report, inactivity, or an email from a relative is not proof of death.</li>
+          <li>Death-based release waits for ZAKYRON&apos;s independent verification process. A submitted report, inactivity, or an email from a relative is not proof of death.</li>
           <li>Scheduled releases follow the date you select and remain subject to your latest consent, recipient status, and the continued eligibility of the selected records.</li>
           <li>Incapacity or emergency access is not automatically inferred. It requires a separate, independently authorized process and is not enabled by this release scheduler.</li>
           <li>Private correspondence may contain information about other living people. Only select material you have the right to share, and do not treat this as a will or replacement for estate law.</li>

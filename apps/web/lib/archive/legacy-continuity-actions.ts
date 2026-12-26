@@ -29,6 +29,7 @@ export async function addLegacyRecipient(_state: string, formData: FormData): Pr
   if (result.error?.code === "23505") return "That email is already on your trusted-recipient list.";
   if (result.error) return "The recipient could not be saved. Please try again.";
   revalidatePath("/archive/legacy");
+  revalidatePath("/archive/family");
   return "Trusted recipient added. This does not notify them or grant access now.";
 }
 export async function revokeLegacyRecipient(formData: FormData): Promise<void> {
@@ -38,12 +39,13 @@ export async function revokeLegacyRecipient(formData: FormData): Promise<void> {
   const { error } = await supabase.from("legacy_recipients").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", recipientId).eq("record_id", recordId).eq("owner_user_id", user.id);
   if (!error) await supabase.from("legacy_release_rules").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("record_id", recordId).eq("owner_user_id", user.id).eq("recipient_id", recipientId);
   revalidatePath("/archive/legacy");
+  revalidatePath("/archive/family");
   redirect("/archive/legacy");
 }
 export async function createLegacyReleaseRule(_state: string, formData: FormData): Promise<string> {
   const { supabase, user, recordId } = await ownerContext();
   if (!recordId) return "Create your Human Record first.";
-  const consent = await supabase.from("consent_grants").select("decision, decided_at").eq("record_id", recordId).eq("purpose", "legacy_remember").order("decided_at", { ascending: false }).limit(1).maybeSingle();
+  const consent = await supabase.from("consent_grants").select("decision, decided_at").eq("record_id", recordId).eq("purpose", "legacy_remember").order("decided_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
   if (consent.data?.decision !== "granted") return "First enable Legacy remembrance below. A release instruction cannot override or imply consent.";
   const recipientId = clean(formData.get("recipientId"), 36);
   const title = clean(formData.get("title"), 120);
@@ -69,7 +71,7 @@ export async function createLegacyReleaseRule(_state: string, formData: FormData
   if (triggerType !== "scheduled_date" || recordState.data?.life_status === "death_verified") {
     const preservation = await supabase.from("consent_grants").select("decision, decided_at")
       .eq("record_id", recordId).eq("purpose", "legacy_preserve")
-      .order("decided_at", { ascending: false }).limit(1).maybeSingle();
+      .order("decided_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
     if (preservation.data?.decision !== "granted") {
       return "Death-based release requires both Legacy preservation and Legacy remembrance to be currently granted.";
     }
@@ -96,5 +98,6 @@ export async function updateLegacyReleaseRule(formData: FormData): Promise<void>
   if (!existing.data || existing.data.status === "revoked") redirect("/archive/legacy");
   await supabase.from("legacy_release_rules").update({ status, revoked_at: status === "revoked" ? new Date().toISOString() : null }).eq("id", ruleId).eq("record_id", recordId).eq("owner_user_id", user.id);
   revalidatePath("/archive/legacy");
+  revalidatePath("/archive/family");
   redirect("/archive/legacy");
 }

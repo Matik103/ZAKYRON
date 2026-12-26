@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { authCookieOptions, publicSupabaseConfig } from "@/lib/supabase/config";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
@@ -7,6 +8,7 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
 export { publicSupabaseConfig };
 
 export async function createSupabaseServerClient() {
+  await connection();
   const config = await publicSupabaseConfig();
   if (!config) return null;
   const cookieStore = await cookies();
@@ -30,6 +32,7 @@ export async function createSupabaseServerClient() {
 }
 
 export async function currentUser() {
+  await connection();
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
   const { data } = await supabase.auth.getUser();

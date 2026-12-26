@@ -29,7 +29,7 @@ export function isAdminSurfacePath(pathname: string): boolean {
 
 /** Map admin.zakyron.org paths onto the internal /admin routes. */
 export function mapAdminHostPath(pathname: string): { pathname: string; redirect?: string } {
-  if (pathname.startsWith("/_next") || pathname.startsWith("/auth") || pathname === "/favicon.ico" || pathname === "/icon.svg" || pathname === "/apple-icon.svg" || pathname === "/emblem.png") {
+  if (pathname.startsWith("/_next") || pathname.startsWith("/auth") || pathname === "/favicon.ico" || pathname === "/icon.svg" || pathname === "/icon-192.png" || pathname === "/icon-512.png" || pathname === "/apple-icon" || pathname === "/apple-icon.png" || pathname === "/apple-touch-icon" || pathname === "/apple-touch-icon.png" || pathname === "/apple-touch-icon-precomposed.png" || pathname === "/emblem.png" || pathname === "/manifest.webmanifest") {
     return { pathname };
   }
   if (pathname === "/account/sign-up" || pathname.startsWith("/account/sign-up/")) {

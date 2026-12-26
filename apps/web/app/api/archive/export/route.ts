@@ -34,10 +34,10 @@ export async function GET() {
     recordId ? supabase.from("correction_requests").select("subject_type, reason, status, created_at, resolved_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
     supabase.from("own_perspective_contributions").select("contribution_type, title, topic, visibility, moderation_status, created_at, updated_at").order("created_at", { ascending: true }),
     supabase.from("archive_rights_requests").select("request_type, status, note, created_at, resolved_at").eq("user_id", user.id).order("created_at", { ascending: true }),
-    recordId ? supabase.from("legacy_recipients").select("full_name, email, relationship_label, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
-    recordId ? supabase.from("legacy_release_rules").select("title, trigger_type, release_at, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
-    recordId ? supabase.from("legacy_release_items").select("item_type, item_id, created_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
-    recordId ? supabase.from("legacy_release_deliveries").select("status, queued_at, sent_at, accessed_at, last_error").eq("record_id", recordId).order("queued_at", { ascending: true }) : Promise.resolve({ data: [] }),
+    recordId ? supabase.from("legacy_recipients").select("full_name, email, relationship_label, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+    recordId ? supabase.from("legacy_release_rules").select("title, trigger_type, release_at, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+    recordId ? supabase.from("legacy_release_items").select("item_type, item_id, created_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+    recordId ? supabase.from("legacy_release_deliveries").select("status, queued_at, sent_at, accessed_at, last_error").eq("record_id", recordId).order("queued_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
   ]);
   const contributionRows = contributions.error
     ? (await supabase.from("perspective_contributions").select("contribution_type, title, topic, visibility, moderation_status, created_at, updated_at").eq("owner_user_id", user.id).order("created_at", { ascending: true })).data ?? []

@@ -25,6 +25,10 @@ const commentLifecycle = readFileSync(join(root, "../../supabase/migrations/2026
 const proposalsCollections = readFileSync(join(root, "../../supabase/migrations/20261226000600_perspective_proposals_collections.sql"), "utf8");
 const discussionWrites = readFileSync(join(root, "../../supabase/migrations/20261226000700_perspective_discussion_status_writes.sql"), "utf8");
 const authenticatedComments = readFileSync(join(root, "../../supabase/migrations/20261226000800_authenticated_perspective_comments.sql"), "utf8");
+const legacyRelease = readFileSync(join(root, "../../supabase/migrations/20261227000100_legacy_continuity_release.sql"), "utf8");
+const legacyHardening = readFileSync(join(root, "../../supabase/migrations/20261227000200_legacy_continuity_hardening.sql"), "utf8");
+const legacyConsent = readFileSync(join(root, "../../supabase/migrations/20261227000300_legacy_latest_consent.sql"), "utf8");
+const consentClock = readFileSync(join(root, "../../supabase/migrations/20261227000400_consent_decided_at_clock.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -190,5 +194,23 @@ describe("ZAKYRON database security contract", () => {
     expect(authenticatedComments).toContain("Replies must stay on the same published contribution and one level deep");
     expect(authenticatedComments).toContain("grant select (discussion_status)");
     expect(authenticatedComments).not.toContain("grant insert on public.perspective_comments to anon");
+  });
+
+  it("keeps legacy release tokens and queueing behind the service role", () => {
+    expect(legacyRelease).toContain("public.legacy_access_tokens from public, anon, authenticated");
+    expect(legacyRelease).toContain("grant execute on function public.queue_eligible_legacy_releases() to service_role");
+    expect(legacyRelease).toContain("grant execute on function public.consume_legacy_access(text) to service_role");
+    expect(legacyRelease).not.toContain("grant select on public.legacy_access_tokens to authenticated");
+    expect(legacyHardening).toContain("A revoked trusted recipient cannot be reactivated");
+    expect(legacyHardening).toContain("A revoked release instruction cannot be reactivated");
+    expect(legacyHardening).toContain("if coalesce(auth.role(), '') <> 'service_role'");
+    expect(legacyHardening).toContain("legacy_item_is_eligible");
+    expect(legacyConsent).toContain("order by c.decided_at desc, c.id desc");
+    expect(legacyConsent).toContain("grant execute on function public.legacy_latest_consent_granted(uuid, public.consent_purpose) to service_role");
+    expect(legacyConsent).toContain("grant execute on function public.consume_legacy_access(text) to service_role");
+    expect(consentClock).toContain("alter column decided_at set default clock_timestamp()");
+    const worker = readFileSync(join(root, "../../supabase/functions/legacy-continuity/index.ts"), "utf8");
+    expect(worker).toContain('Idempotency-Key": "zakyron-legacy-" + delivery.id + "-" + tokenHash.slice(0, 16)');
+    expect(worker).not.toContain('Idempotency-Key": "zakyron-legacy-" + delivery.id }');
   });
 });

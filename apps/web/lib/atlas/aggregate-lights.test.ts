@@ -180,6 +180,13 @@ describe("map lifecycle contracts", () => {
     expect(map).toContain('mode !== "map"');
     expect(map).toContain("zakyron-globe-live");
     expect(map).toContain("loadMaplibre");
+    expect(map).not.toContain("canCreateWebGl");
+    expect(map).not.toContain("WEBGL_lose_context");
+    expect(map).toContain("antialias: false");
+    expect(map).toContain("maplibreModule = null");
+    expect(map).toContain("keepTrying");
+    expect(map).not.toContain("opacity-0");
+    expect(readFileSync(join(process.cwd(), "app/globals.css"), "utf8")).toContain("maplibre-gl/dist/maplibre-gl.css");
     expect(map).toContain("GLOBE_HOME_ZOOM = 1.25");
     expect(map).toContain("GLOBE_ATLAS_ZOOM = 1.45");
     expect(map).toContain("zoom: compact ? GLOBE_HOME_ZOOM : GLOBE_ATLAS_ZOOM");

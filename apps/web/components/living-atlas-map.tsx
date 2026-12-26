@@ -64,10 +64,15 @@ let maplibreModule: Promise<[typeof import("maplibre-gl"), unknown]> | null = nu
 
 function loadMaplibre() {
   if (!maplibreModule) {
-    maplibreModule = Promise.all([
-      import("maplibre-gl"),
-      import("maplibre-gl/dist/maplibre-gl.css"),
-    ]);
+    maplibreModule = import("maplibre-gl")
+      .then(async (maplibre) => {
+        await import("maplibre-gl/dist/maplibre-gl.css").catch(() => undefined);
+        return [maplibre, null] as [typeof import("maplibre-gl"), unknown];
+      })
+      .catch((error: unknown) => {
+        maplibreModule = null;
+        throw error;
+      });
   }
   return maplibreModule;
 }
@@ -268,29 +273,42 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
     let mapInstance: MapLibreMap | null = null;
 
     const fail = () => { if (!cancelled) setMode((current) => current === "map" ? current : "fallback"); };
-    fallbackTimer = window.setTimeout(fail, 15_000);
+    let mountAttempts = 0;
+    let paintWaits = 0;
+    const keepTrying = () => {
+      if (cancelled) return;
+      if (map.current && paintWaits < 8) {
+        paintWaits += 1;
+        map.current.resize();
+        map.current.triggerRepaint();
+        fallbackTimer = window.setTimeout(keepTrying, 8_000);
+        return;
+      }
+      fail();
+    };
+    fallbackTimer = window.setTimeout(keepTrying, 20_000);
 
     async function mount() {
       try {
         const maplibreReady = loadMaplibre();
-        for (let attempt = 0; attempt < 40 && container.current && (container.current.clientWidth < 2 || container.current.clientHeight < 2); attempt += 1) {
+        for (let attempt = 0; attempt < 80 && container.current && (container.current.clientWidth < 2 || container.current.clientHeight < 2); attempt += 1) {
           await new Promise<void>((resolve) => { window.requestAnimationFrame(() => resolve()); });
           if (cancelled) return;
         }
         const [maplibregl] = await maplibreReady;
         if (cancelled || !container.current) return;
         if (!container.current || container.current.clientWidth < 2 || container.current.clientHeight < 2) {
-          fail();
+          window.setTimeout(() => { if (!cancelled) void mount(); }, 250);
           return;
         }
-        const instance = new maplibregl.Map({
+        const mapOptions = {
           container: container.current,
           style: earthStyle,
-          center: [18, 12],
+          center: [18, 12] as [number, number],
           zoom: compact ? GLOBE_HOME_ZOOM : GLOBE_ATLAS_ZOOM,
           minZoom: 1,
           maxZoom: 5,
-          attributionControl: false,
+          attributionControl: false as const,
           renderWorldCopies: false,
           dragRotate: false,
           dragPan: true,
@@ -298,9 +316,14 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
           doubleClickZoom: !compact,
           touchZoomRotate: true,
           fadeDuration: 0,
-          canvasContextAttributes: { antialias: true },
           cooperativeGestures: true,
-        });
+        };
+        let instance: MapLibreMap;
+        try {
+          instance = new maplibregl.Map({ ...mapOptions, canvasContextAttributes: { antialias: false } });
+        } catch {
+          instance = new maplibregl.Map({ ...mapOptions, canvasContextAttributes: { antialias: true } });
+        }
         map.current = instance;
         mapInstance = instance;
         const canvas = instance.getCanvas();
@@ -615,6 +638,13 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         if (resizeTarget) observer.observe(resizeTarget);
         window.setTimeout(() => { if (!cancelled) instance.resize(); }, 120);
       } catch {
+        if (!cancelled && mountAttempts < 2) {
+          mountAttempts += 1;
+          map.current?.remove();
+          map.current = null;
+          window.setTimeout(() => { if (!cancelled) void mount(); }, 300);
+          return;
+        }
         window.clearTimeout(fallbackTimer);
         fail();
       }
@@ -809,12 +839,12 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                   height={1088}
                   decoding="sync"
                   fetchPriority="high"
-                  className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-cover"
                 />
               ) : null}
               <div
                 ref={container}
-                className={`absolute inset-0 ${mode === "map" ? "z-[2] opacity-100" : "pointer-events-none opacity-0"}`}
+                className={`absolute inset-0 z-[1] ${mode === "map" ? "opacity-100" : "pointer-events-none opacity-100"}`}
                 aria-hidden={mode !== "map"}
                 aria-label="Interactive Earth. Drag to rotate. Click to select a location. Birth and verified death lights, when available, are privacy-protected aggregates. Nearby cells gather until the view moves closer."
               />

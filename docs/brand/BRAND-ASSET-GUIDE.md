@@ -17,7 +17,8 @@ Do not redraw, recolor, distort, crop tightly, or place the emblem on a low-cont
 ## Browser icons
 
 - `apps/web/app/icon.svg`: simplified navy, gold, and teal browser mark.
-- `apps/web/app/apple-icon.svg`: larger simplified mark for Apple touch icon metadata.
+- `apps/web/app/apple-icon.png` and `apps/web/public/apple-touch-icon.png`: 180×180 PNG home-screen icons from the working emblem. iOS ignores SVG apple-touch icons and otherwise shows a letter tile.
+- `apps/web/public/icon-192.png` and `apps/web/public/icon-512.png`: manifest icons from the same emblem.
 - `apps/web/public/emblem.png`: full working emblem used as the PNG icon fallback.
 
 The small SVG marks are simplified for legibility at small sizes; they complement rather than replace the full emblem.

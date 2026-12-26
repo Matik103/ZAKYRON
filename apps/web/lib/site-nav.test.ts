@@ -25,6 +25,7 @@ describe("site navigation", () => {
     const linksBlock = nav.slice(nav.indexOf("const links"), nav.indexOf("export function ArchiveNav"));
     const labels = [...linksBlock.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
     expect(labels.filter((label) => label === "My Contributions")).toHaveLength(1);
+    expect(labels).toContain("Legacy & Continuity");
     expect(new Set(labels).size).toBe(labels.length);
   });
 

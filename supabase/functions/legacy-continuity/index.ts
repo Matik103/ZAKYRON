@@ -34,25 +34,30 @@ Deno.serve(async (request) => {
       const payload = await response.json();
       if (!payload || !Array.isArray(payload.items)) return json({ error: "This access link is invalid, expired, or no longer authorized." }, 404);
       const items = await Promise.all(payload.items.map(async (item: Record<string, unknown>) => {
-        if (typeof item.storage_object_path !== "string") return { ...item, url: null };
-        const path = item.storage_object_path.split("/").map(encodeURIComponent).join("/");
+        const { storage_object_path: objectPath, signing_failed: _ignored, ...safeItem } = item;
+        if (typeof objectPath !== "string") return { ...safeItem, url: null };
+        const path = objectPath.split("/").map(encodeURIComponent).join("/");
         const sign = await fetch(supabaseUrl.replace(/\/$/, "") + "/storage/v1/object/sign/human-archive-private/" + path, {
           method: "POST", headers, body: JSON.stringify({ expiresIn: 600 }),
         });
-        if (!sign.ok) return { ...item, url: null, signing_failed: true };
+        if (!sign.ok) return { ...safeItem, url: null, signing_failed: true };
         const signed = await sign.json();
-        return { ...item, url: supabaseUrl.replace(/\/$/, "") + "/storage/v1" + signed.signedURL };
+        return { ...safeItem, url: supabaseUrl.replace(/\/$/, "") + "/storage/v1" + signed.signedURL };
       }));
       if (items.some((item) => "signing_failed" in item && item.signing_failed === true)) {
         return json({ error: "Some entrusted files could not be prepared. The access link has not been consumed; please try again." }, 503);
       }
+      const released = items.map((item) => {
+        const { storage_object_path: _path, signing_failed: _failed, ...safe } = item as Record<string, unknown>;
+        return safe;
+      });
       const consumed = await fetch(rest + "/rpc/consume_legacy_access", {
         method: "POST", headers, body: JSON.stringify({ p_token_hash: tokenHash }),
       });
       if (!consumed.ok || await consumed.json() !== true) {
         return json({ error: "This access link has already been used, expired, or been revoked." }, 404);
       }
-      return json({ ...payload, items });
+      return json({ ...payload, items: released });
     } catch {
       return json({ error: "The archive could not open this release. Please contact ZAKYRON." }, 503);
     }
@@ -78,8 +83,8 @@ Deno.serve(async (request) => {
         fetch(rest + "/legacy_recipients?id=eq." + delivery.recipient_id + "&select=full_name,email,status&limit=1", { headers }),
         fetch(rest + "/legacy_release_rules?id=eq." + delivery.rule_id + "&select=title,status,trigger_type,release_at&limit=1", { headers }),
         fetch(rest + "/human_records?id=eq." + delivery.record_id + "&select=life_status&limit=1", { headers }),
-        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_remember&select=decision,decided_at&order=decided_at.desc&limit=1", { headers }),
-        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_preserve&select=decision,decided_at&order=decided_at.desc&limit=1", { headers }),
+        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_remember&select=decision,decided_at&order=decided_at.desc,id.desc&limit=1", { headers }),
+        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_preserve&select=decision,decided_at&order=decided_at.desc,id.desc&limit=1", { headers }),
       ]);
       if (!recipientResponse.ok || !ruleResponse.ok || !recordResponse.ok || !consentResponse.ok || !preserveResponse.ok) continue;
       const recipients = await recipientResponse.json(), rules = await ruleResponse.json();
@@ -96,9 +101,10 @@ Deno.serve(async (request) => {
         continue;
       }
       const token = randomToken(), expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      const tokenHash = await sha256(token);
       const minted = await fetch(rest + "/rpc/mint_legacy_access_token", {
         method: "POST", headers,
-        body: JSON.stringify({ p_delivery_id: delivery.id, p_token_hash: await sha256(token), p_expires_at: expiresAt }),
+        body: JSON.stringify({ p_delivery_id: delivery.id, p_token_hash: tokenHash, p_expires_at: expiresAt }),
       });
       if (!minted.ok) { results.push({ id: delivery.id, status: "token_error" }); continue; }
       const accessUrl = appBase + "/archive/legacy/access?token=" + token;
@@ -111,7 +117,7 @@ Deno.serve(async (request) => {
         '<p><a href="' + accessUrl + '" style="display:inline-block;background:#122238;color:#fff;padding:14px 22px;text-decoration:none">Open entrusted records</a></p>' +
         '<p>If you were not expecting this message, you may ignore it. This is not a transfer of ownership or a legal estate notice.</p><p>ZAKYRON</p></div>';
       const sent = await fetch("https://api.resend.com/emails", {
-        method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json", "Idempotency-Key": "zakyron-legacy-" + delivery.id },
+        method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json", "Idempotency-Key": "zakyron-legacy-" + delivery.id + "-" + tokenHash.slice(0, 16) },
         body: JSON.stringify({ from, to: [recipient.email], subject: "A ZAKYRON archive has been entrusted to you", html }),
       });
       if (!sent.ok) {

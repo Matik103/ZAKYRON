@@ -152,7 +152,7 @@ export async function ensurePrivateBirthFromRecord(): Promise<void> {
 
 async function latestConsent(recordId: string, purpose: string): Promise<string | null> {
   const { supabase } = await client();
-  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).eq("purpose", purpose).order("decided_at", { ascending: false }).limit(1);
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).eq("purpose", purpose).order("decided_at", { ascending: false }).order("id", { ascending: false }).limit(1);
   return history.data?.[0]?.decision ?? null;
 }
 
@@ -209,7 +209,7 @@ export async function saveLegacyConsent(_state: string, formData: FormData): Pro
   if (record.error || !record.data) return "Create your provisional record before recording a legacy decision.";
   const recordId = record.data.id;
   const purposes = ["legacy_preserve", "legacy_remember"] as const;
-  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).in("purpose", [...purposes, "legacy_interact"]).order("decided_at", { ascending: false });
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).in("purpose", [...purposes, "legacy_interact"]).order("decided_at", { ascending: false }).order("id", { ascending: false });
   if (history.error) return failure(history.error);
   const latest = new Map<string, string>();
   for (const row of history.data ?? []) {
@@ -258,6 +258,7 @@ export async function saveLegacyConsent(_state: string, formData: FormData): Pro
     return error instanceof InputError ? error.message : "The archive could not save that change.";
   }
   revalidatePath("/archive/legacy");
+  revalidatePath("/archive/family");
   revalidatePath("/archive/consent");
   return "Your legacy decision was added to the consent history. Earlier decisions remain.";
 }
@@ -385,7 +386,7 @@ export async function saveConsent(_state: string, formData: FormData): Promise<s
   const record = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
   if (record.error || !record.data) return "Create your provisional record before recording a consent decision.";
   const recordId = record.data.id;
-  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).order("decided_at", { ascending: false });
+  const history = await supabase.from("consent_grants").select("purpose, decision, decided_at").eq("record_id", recordId).order("decided_at", { ascending: false }).order("id", { ascending: false });
   if (history.error) return failure(history.error);
   const latest = new Map<string, string>();
   for (const row of history.data ?? []) {

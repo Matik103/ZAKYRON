@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { publicSupabaseConfig } from "@/lib/supabase/config";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const token = typeof body?.token === "string" ? body.token : "";
