@@ -299,7 +299,9 @@ export function PerspectiveComposer({
           <MediaAttachmentField
             parentType="perspective_contribution"
             title="Supporting material (optional)"
-            help="You may attach photos, audio, video or documents that support your contribution. Attachments remain private and are not included in public publication."
+            help={publicSubmission
+              ? "You may attach photos, audio, video or documents. After staff approval, they appear with the published contribution on Human Perspectives."
+              : "You may attach photos, audio, video or documents that support your contribution. Attachments on a private draft stay private."}
             formPending={pending}
             submissionMessage={message}
             onBusyChange={setMediaBusy}

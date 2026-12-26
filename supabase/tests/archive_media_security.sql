@@ -84,12 +84,12 @@ begin
   values (record_a, user_a, 'human_record', record_a, 'Please correct the displayed place name for this record.', '{}'::jsonb, 'submitted')
   returning id into correction_a;
 
-  insert into public.perspective_contributions (owner_user_id, contribution_type, title, body, topic, visibility, moderation_status)
-  values (user_a, 'reflection', 'Private draft title', 'This private draft has more than twenty characters.', 'Culture and identity', 'private', 'draft')
+  insert into public.perspective_contributions (owner_user_id, contribution_type, title, body, topic, visibility, moderation_status, programme_key, subcategory_key)
+  values (user_a, 'reflection', 'Private draft title', 'This private draft has more than twenty characters.', 'Culture and identity', 'private', 'draft', 'human_voice', 'lived_experience')
   returning id into contribution_private;
 
-  insert into public.perspective_contributions (owner_user_id, contribution_type, title, body, topic, visibility, moderation_status, public_display_name, publication_notice_version, publication_confirmed_at)
-  values (user_a, 'reflection', 'Public review title', 'This public submission has more than twenty characters.', 'Culture and identity', 'public', 'pending_review', 'A ZAKYRON contributor', 'human-perspectives-publication-v1', now())
+  insert into public.perspective_contributions (owner_user_id, contribution_type, title, body, topic, visibility, moderation_status, public_display_name, publication_notice_version, publication_confirmed_at, programme_key, subcategory_key)
+  values (user_a, 'reflection', 'Public review title', 'This public submission has more than twenty characters.', 'Culture and identity', 'public', 'pending_review', 'A ZAKYRON contributor', 'human-perspectives-publication-v1', now(), 'human_voice', 'lived_experience')
   returning id into contribution_public;
 
   path_record := user_a::text || '/human_record/11111111-1111-4111-8111-111111111111.jpg';
@@ -353,6 +353,10 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+  select count(*) into seen from public.published_perspective_media(array[contribution_public]);
+  if seen <> 0 then
+    raise exception 'FAIL anon read media for an unpublished perspective';
+  end if;
   begin
     select count(*) into seen from storage.objects where bucket_id = 'human-archive-private';
     if seen <> 0 then
@@ -361,6 +365,32 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+
+  execute 'set local role postgres';
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  update public.perspective_contributions
+  set moderation_status = 'published',
+      moderation_reason = 'Published for the public media check.',
+      human_authorship_attested = true,
+      authorship_notice_version = 'human-authorship-v1',
+      authorship_attested_at = now(),
+      published_at = now()
+  where id = contribution_public;
+
+  execute 'set local role anon';
+  select count(*) into seen from public.published_perspective_media(array[contribution_public]);
+  if seen <> 1 then
+    raise exception 'FAIL anon could not read published perspective media';
+  end if;
+  select count(*) into seen from storage.objects where bucket_id = 'human-archive-private' and name = path_public;
+  if seen <> 1 then
+    raise exception 'FAIL anon could not read a published perspective object';
+  end if;
+  select count(*) into seen from storage.objects where bucket_id = 'human-archive-private' and name = path_record;
+  if seen <> 0 then
+    raise exception 'FAIL anon read a private archive object';
+  end if;
 
   execute 'set local role postgres';
   if not exists (select 1 from storage.objects where name = path_record) then
@@ -391,7 +421,12 @@ begin
     raise exception 'FAIL event deletion left a storage object';
   end if;
 
-  update public.perspective_contributions set moderation_status = 'removed' where id = contribution_public;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  update public.perspective_contributions
+  set moderation_status = 'removed',
+      moderation_reason = 'Removed for the media withdrawal check.'
+  where id = contribution_public;
   if exists (select 1 from public.archive_media_attachments where storage_object_path = path_public) then
     raise exception 'FAIL removed contribution left attachment metadata';
   end if;
