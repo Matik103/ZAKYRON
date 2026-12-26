@@ -240,7 +240,7 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         const config = await response.json() as { url: string; anonKey: string };
         if (!active) return;
         client = createClient(config.url, config.anonKey, {
-          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "zakyron-atlas-realtime" },
         });
         channel = client.channel("public-atlas-aggregate-updates")
           .on("postgres_changes", { event: "*", schema: "public", table: REALTIME_AGGREGATE_TABLE }, () => void loadAggregates())
@@ -303,6 +303,19 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
         });
         map.current = instance;
         mapInstance = instance;
+        const canvas = instance.getCanvas();
+        const onContextLost = (event: Event) => { event.preventDefault(); };
+        const onContextRestored = () => {
+          if (cancelled) return;
+          instance.resize();
+          instance.triggerRepaint();
+        };
+        canvas.addEventListener("webglcontextlost", onContextLost);
+        canvas.addEventListener("webglcontextrestored", onContextRestored);
+        removeMotionListener = () => {
+          canvas.removeEventListener("webglcontextlost", onContextLost);
+          canvas.removeEventListener("webglcontextrestored", onContextRestored);
+        };
         popup.current = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "zakyron-atlas-popup" });
         instance.on("error", (event) => {
           if (!instance.getCanvas() && event.error) fail();
@@ -451,7 +464,11 @@ export function LivingAtlasMap({ compact = false }: { compact?: boolean }) {
                 startBirthBloom();
               };
               motionQuery.addEventListener("change", onMotionChange);
-              removeMotionListener = () => motionQuery.removeEventListener("change", onMotionChange);
+              const removeCanvasListeners = removeMotionListener;
+              removeMotionListener = () => {
+                removeCanvasListeners();
+                motionQuery.removeEventListener("change", onMotionChange);
+              };
             }
             if (shouldAnimateBirthBloom(window.matchMedia("(prefers-reduced-motion: reduce)").matches)) startBirthBloom();
             bindMapInteractions();

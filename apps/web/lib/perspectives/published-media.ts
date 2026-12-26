@@ -5,7 +5,7 @@ export type PublishedPerspectiveMedia = {
   parentId: string;
   name: string;
   mimeType: string;
-  url: string;
+  url: string | null;
 };
 
 export async function loadPublishedPerspectiveMedia(parentIds: string[]) {
@@ -30,18 +30,16 @@ export async function loadPublishedPerspectiveMedia(parentIds: string[]) {
     const { data: urlData } = await supabase.storage
       .from("human-archive-private")
       .createSignedUrl(item.storage_object_path, 60 * 60);
-    if (!urlData?.signedUrl) return null;
     return {
       id: item.id,
       parentId: item.parent_id,
       name: item.original_name,
       mimeType: item.mime_type,
-      url: urlData.signedUrl,
+      url: urlData?.signedUrl ?? null,
     } satisfies PublishedPerspectiveMedia;
   }));
 
   for (const item of signed) {
-    if (!item) continue;
     const current = media.get(item.parentId) ?? [];
     current.push(item);
     media.set(item.parentId, current);
