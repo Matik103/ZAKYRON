@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/legacy-release",
+      "schedule": "0 * * * *"
+    }
+  ]
+}
