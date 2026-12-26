@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isAdminHost, isAdminSurfacePath, mapAdminHostPath, safeAdminNextPath } from "./host";
 import { staffLandingPath } from "./nav";
 import { accessDecision } from "@/lib/auth/access";
+import { authNextPath, destinationForSession } from "@/lib/auth/destination";
 
 describe("admin host routing", () => {
   it("recognises the dedicated admin hosts", () => {
@@ -94,6 +95,25 @@ describe("admin page access", () => {
       allow: false,
       redirect: "/archive/record",
     });
+  });
+});
+
+describe("auth recovery landing", () => {
+  it("keeps recovery return paths on known app routes", () => {
+    expect(authNextPath("/admin/set-password")).toBe("/admin/set-password");
+    expect(authNextPath("/account/update-password")).toBe("/account/update-password");
+    expect(authNextPath("https://evil.example")).toBe("/archive/record");
+  });
+
+  it("opens the staff password form after a recovery session", () => {
+    expect(destinationForSession("/account/update-password", true, "/admin/set-password")).toBe("/admin/set-password");
+    expect(destinationForSession("/archive/record", true, "/admin")).toBe("/admin/set-password");
+    expect(destinationForSession("/account/update-password", true, null)).toBe("/account/update-password");
+  });
+
+  it("keeps the hash completion routes available while staff password setup is pending", () => {
+    expect(accessDecision("/auth/complete", true, null, "/admin/set-password")).toEqual({ allow: true });
+    expect(accessDecision("/auth/session", false, null)).toEqual({ allow: true });
   });
 });
 

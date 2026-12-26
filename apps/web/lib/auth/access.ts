@@ -8,7 +8,7 @@ export function isPrivateArchivePath(pathname: string): boolean {
 }
 
 export function isPublicAuthPath(pathname: string): boolean {
-  return pathname === "/account/sign-in" || pathname === "/account/sign-up" || pathname === "/account/recover" || pathname === "/account/update-password" || isAdminPublicPath(pathname);
+  return pathname === "/account/sign-in" || pathname === "/account/sign-up" || pathname === "/account/recover" || pathname === "/account/update-password" || pathname === "/auth/complete" || pathname === "/auth/callback" || pathname === "/auth/session" || isAdminPublicPath(pathname);
 }
 
 /** Server and proxy share this decision. Client hiding is not the control. */

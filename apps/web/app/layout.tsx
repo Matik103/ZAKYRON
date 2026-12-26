@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteFooterSession } from "@/components/site-footer-session";
 import { SiteHeaderSession } from "@/components/site-header-session";
 import { FormViewportGuard } from "@/components/form-viewport-guard";
+import { AuthHashListener } from "@/components/auth-hash-session";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${plex.variable} h-full`}>
       <body className="flex min-h-full flex-col antialiased">
         <FormViewportGuard />
+        <AuthHashListener />
         <link rel="preload" href="/earth/zakyron-globe.jpg" as="image" />
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-ivory focus:px-3 focus:py-2">Skip to content</a>
         <Suspense fallback={<div id="content" className="flex flex-1 flex-col" />}>
