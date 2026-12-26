@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ProgrammeNav } from "@/components/programme-nav";
+import { PublishedPerspectiveMediaList } from "@/components/published-perspective-media";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PAGE_SIZE, searchQuery } from "@/lib/perspectives/input";
+import { loadPublishedPerspectiveMedia } from "@/lib/perspectives/published-media";
 import { PROGRAMMES, programmeFor, subcategoryLabel } from "@/lib/programmes/taxonomy";
 
 export const metadata: Metadata = {
@@ -102,6 +104,7 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
     : { data: [], error: null };
   const data = result.data;
   const queryFailed = Boolean(countResult.error || result.error);
+  const mediaByContribution = await loadPublishedPerspectiveMedia((data ?? []).map((item) => item.id));
 
   return (
     <section className="mt-12" aria-labelledby="published-perspectives-heading">
@@ -178,6 +181,7 @@ async function PublishedPerspectives({ searchParams }: { searchParams: Promise<S
                     </p>
                     <h3 className="mt-2 text-xl leading-snug text-navy sm:text-2xl">{item.title}</h3>
                     <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink">{item.body}</p>
+                    <PublishedPerspectiveMediaList items={mediaByContribution.get(item.id) ?? []} />
                     <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate">
                       <span>{item.public_display_name || "A ZAKYRON contributor"}</span>
                       {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{publishedDate}</time></> : null}
