@@ -25,7 +25,10 @@ export function PublishedPerspectiveMediaList({
           : "aspect-video max-h-[34rem] w-full bg-[#f5f1e8] object-contain";
         return (
           <li key={item.id} className="min-w-0 overflow-hidden rounded-sm border border-line bg-[#fbfaf7]">
-            {kind === "image" ? (
+            {!item.url ? (
+              <p className="p-4 text-sm leading-relaxed text-slate">{item.name} is attached to this perspective, but the file is unavailable.</p>
+            ) : null}
+            {item.url && kind === "image" ? (
               // Signed storage URLs expire and are not a stable next/image source.
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -36,12 +39,12 @@ export function PublishedPerspectiveMediaList({
                 className={mediaFrame}
               />
             ) : null}
-            {kind === "video" ? (
+            {item.url && kind === "video" ? (
               <video src={item.url} controls preload="metadata" playsInline className={compact ? "aspect-[4/3] w-full bg-navy object-contain" : "aspect-video max-h-[34rem] w-full bg-navy object-contain"}>
                 Your browser cannot play this video.
               </video>
             ) : null}
-            {kind === "audio" ? (
+            {item.url && kind === "audio" ? (
               <div className="flex min-h-28 flex-col justify-center gap-3 p-4">
                 <p className="text-xs font-medium text-navy">Audio recording</p>
                 <audio src={item.url} controls preload="metadata" className="w-full">
@@ -49,7 +52,7 @@ export function PublishedPerspectiveMediaList({
                 </audio>
               </div>
             ) : null}
-            {kind === "file" ? (
+            {item.url && kind === "file" ? (
               <div className="flex min-h-28 items-center gap-3 p-4">
                 <span aria-hidden="true" className="text-xl text-gold-deep">↗</span>
                 <a href={item.url} target="_blank" rel="noreferrer" className="min-w-0 break-all text-sm font-medium text-navy underline decoration-gold underline-offset-4">
@@ -57,7 +60,7 @@ export function PublishedPerspectiveMediaList({
                 </a>
               </div>
             ) : null}
-            {kind !== "file" ? (
+            {item.url && kind !== "file" ? (
               <p className="break-all border-t border-line px-3 py-2 text-xs text-slate">{item.name}</p>
             ) : null}
           </li>

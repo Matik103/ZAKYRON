@@ -95,7 +95,7 @@ export function MediaAttachmentField({
         });
         if ("error" in prepared) throw new Error(prepared.error);
         const client = createClient(prepared.url, prepared.anonKey, {
-          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "zakyron-media-upload" },
         });
         const { error } = await client.storage
           .from("human-archive-private")
