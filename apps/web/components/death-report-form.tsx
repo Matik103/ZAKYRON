@@ -1,14 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { submitDeathReport } from "@/lib/archive/actions";
+import { DatePrecisionFields } from "@/components/date-precision-fields";
 import { LocationPicker } from "@/components/location-picker";
 import { MediaAttachmentField } from "@/components/media-attachment-field";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
 
-export function DeathReportForm() {
+export function DeathReportForm({ enableCoordinates = true }: { enableCoordinates?: boolean }) {
   const [message, submit, pending] = useActionState(submitDeathReport, "");
   const [mediaBusy, setMediaBusy] = useState(false);
   return (
@@ -19,15 +19,8 @@ export function DeathReportForm() {
       <label className="block text-sm text-navy">Your relationship to the person
         <input name="relationship" required maxLength={120} placeholder="For example, daughter, spouse, sibling, or authorised custodian" className={field} />
       </label>
-      <label className="block text-sm text-navy">Date precision
-        <select name="datePrecision" defaultValue="unknown" className={field}>
-          {DATE_PRECISIONS.map((precision) => <option key={precision} value={precision}>{precision}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm text-navy">Date of death <span className="text-slate">(leave empty if unknown; use YYYY, YYYY-MM, or YYYY-MM-DD)</span>
-        <input name="occurredOn" maxLength={10} className={field} />
-      </label>
-      <LocationPicker locationKind="deathplace" locationPrecision="city" enableCoordinates lockLocationKind />
+      <DatePrecisionFields precisionName="datePrecision" dateName="occurredOn" label="Date of death" />
+      <LocationPicker legend="Place of death" locationKind="deathplace" locationPrecision="city" enableCoordinates={enableCoordinates} lockLocationKind />
       <fieldset className="space-y-3 border border-line p-4">
         <legend className="px-1 text-sm font-medium text-navy">Evidence and source</legend>
         <label className="block text-sm text-navy">Source type

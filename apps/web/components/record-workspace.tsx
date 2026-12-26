@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { DATE_PRECISIONS } from "@/lib/archive/input";
 import { attachRecordMedia, requestCorrection, saveRecord } from "@/lib/archive/actions";
 import { signOut } from "@/lib/auth/actions";
+import { DatePrecisionFields } from "@/components/date-precision-fields";
+import { LocationPicker } from "@/components/location-picker";
 import { MediaAttachmentField } from "@/components/media-attachment-field";
 
 const field = "mt-2 min-h-12 w-full border border-line bg-white px-3 text-ink outline-offset-2";
@@ -13,6 +14,7 @@ export function RecordWorkspace({
   email,
   record,
   corrections = [],
+  enableCoordinates = false,
 }: {
   email: string;
   record: {
@@ -26,6 +28,7 @@ export function RecordWorkspace({
     updatedAt: string;
   } | null;
   corrections?: Array<{ id: string; reason: string; status: string; createdAt: string }>;
+  enableCoordinates?: boolean;
 }) {
   const [message, save, pending] = useActionState(saveRecord, "");
   const [mediaMessage, saveMedia, mediaPending] = useActionState(attachRecordMedia, "");
@@ -52,8 +55,8 @@ export function RecordWorkspace({
           <div><dt className="text-slate">Evidence class</dt><dd>Provisional, self-reported</dd></div>
           <div><dt className="text-slate">Last saved</dt><dd className="font-data">{record.updatedAt.slice(0, 10)}</dd></div>
           <div><dt className="text-slate">Name on this record</dt><dd>{record.displayName || "Not provided"}</dd></div>
-          <div><dt className="text-slate">Birth date</dt><dd>{record.birthDate ? `${record.birthDate} (${record.birthPrecision})` : "Unknown"}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-slate">Place label</dt><dd>{record.birthPlace || "Not provided"}</dd></div>
+          <div><dt className="text-slate">Birth date</dt><dd>{record.birthDate || "Unknown"}{record.birthPrecision ? ` · ${record.birthPrecision}` : ""}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-slate">Birthplace</dt><dd>{record.birthPlace || "Not provided"}</dd></div>
         </dl>
       ) : <p className="mt-4 text-sm">You do not have a record yet. The form below creates the only one this account can hold. After it is saved, the details stay locked.</p>}
       {record ? (
@@ -67,20 +70,9 @@ export function RecordWorkspace({
             Name to show on this record <span className="text-slate">(optional)</span>
             <input name="displayName" maxLength={120} defaultValue="" autoComplete="name" className={field} />
           </label>
-          <label className="block text-sm text-navy">
-            How precise is the birth date?
-            <select name="birthPrecision" defaultValue="unknown" className={field}>
-              {DATE_PRECISIONS.map((precision) => <option key={precision} value={precision}>{precision}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm text-navy">
-            Birth date <span className="text-slate">(leave empty if unknown; use YYYY, YYYY-MM, or YYYY-MM-DD)</span>
-            <input name="birthDate" defaultValue="" maxLength={10} className={field} />
-          </label>
-          <label className="block text-sm text-navy">
-            Place label <span className="text-slate">(optional, not an address)</span>
-            <input name="birthPlace" maxLength={160} defaultValue="" className={field} />
-          </label>
+          <DatePrecisionFields precisionName="birthPrecision" dateName="birthDate" label="Birth date" />
+          <LocationPicker legend="Birthplace" locationKind="birthplace" locationPrecision="city" enableCoordinates={enableCoordinates} lockLocationKind />
+          <p className="text-xs leading-relaxed text-slate">The birth is saved privately on your timeline. A chosen place suggestion keeps its map point private. Nothing from this form is published on the Atlas.</p>
           <MediaAttachmentField parentType="human_record" title="Add media to your human record" help="Add photographs, documents, audio or video that you want preserved with your private record." formPending={pending} submissionMessage={message} onBusyChange={setRecordMediaBusy} />
           <button type="submit" disabled={pending || recordMediaBusy} className="inline-flex min-h-12 items-center bg-navy px-6 text-sm text-ivory disabled:opacity-60">{pending ? "Saving…" : "Create record"}</button>
           {message ? <p role="status" className="text-sm leading-relaxed">{message}</p> : null}

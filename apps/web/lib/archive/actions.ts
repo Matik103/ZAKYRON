@@ -47,7 +47,7 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
   let mediaAttached = false;
   try {
     const displayName = optionalLabel(String(formData.get("displayName") ?? ""), 120);
-    const place = optionalLabel(String(formData.get("birthPlace") ?? ""), 160);
+    const place = optionalLabel(String(formData.get("place") ?? formData.get("birthPlace") ?? ""), 240);
     const birth = normalizeDate(String(formData.get("birthPrecision") ?? "unknown"), String(formData.get("birthDate") ?? ""));
     const existing = await supabase.from("human_records").select("id").eq("owner_user_id", user.id).maybeSingle();
     if (existing.error) return failedSubmission(formData, failure(existing.error));
@@ -62,9 +62,16 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
     };
     const result = await supabase.from("human_records").insert({ ...payload, owner_user_id: user.id }).select("id").single();
     if (result.error || !result.data) return failedSubmission(formData, failure(result.error));
+    const birthEvent = await savePrivateBirthEvent(supabase, user.id, result.data.id, birth, place, formData);
     const media = await attachArchiveMediaToParent("human_record", result.data.id, formData.get("mediaAttachments"));
     if (media.error) return `Your provisional record is saved. ${media.error}`;
     mediaAttached = media.attached > 0;
+    if (birthEvent) {
+      revalidatePath("/archive");
+      revalidatePath("/archive/record");
+      revalidatePath("/archive/timeline");
+      return withMediaNotice(`Your provisional record is saved and locked. ${birthEvent}`, mediaAttached);
+    }
   } catch (error) {
     return failedSubmission(formData, error instanceof InputError ? error.message : "The archive could not save that change.");
   }
@@ -74,6 +81,68 @@ export async function saveRecord(_state: string, formData: FormData): Promise<st
   revalidatePath("/archive/consent");
   revalidatePath("/archive/library");
   return withMediaNotice("Your provisional record is saved and locked. It is self-reported and not verified.", mediaAttached);
+}
+
+async function savePrivateBirthEvent(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  userId: string,
+  recordId: string,
+  birth: { precision: string; iso: string | null },
+  place: string | null,
+  formData?: FormData,
+): Promise<string> {
+  const existing = await supabase.from("life_events").select("id").eq("record_id", recordId).eq("event_type", "birth").eq("created_by", userId).limit(1);
+  if (existing.data?.[0]) return "";
+  const row: Record<string, unknown> = {
+    record_id: recordId,
+    created_by: userId,
+    event_type: "birth",
+    title: "Birth",
+    occurred_on: birth.iso,
+    date_precision: birth.precision,
+    place_label: place,
+    visibility: "private",
+    evidence_class: "self_confirmed",
+  };
+  if (atlasGeographyEnabled()) {
+    const rawLat = String(formData?.get("latitude") ?? "").trim();
+    const rawLon = String(formData?.get("longitude") ?? "").trim();
+    const latitude = rawLat ? Number(rawLat) : null;
+    const longitude = rawLon ? Number(rawLon) : null;
+    if ((latitude === null) !== (longitude === null)) return "The birthplace coordinates were incomplete, so the private birth event was not linked to the map.";
+    if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) return "The birthplace latitude was invalid, so the private birth event was not linked to the map.";
+    if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) return "The birthplace longitude was invalid, so the private birth event was not linked to the map.";
+    const precision = String(formData?.get("locationPrecision") ?? (place ? "city" : "unknown"));
+    if (!["exact", "city", "region", "country", "unknown"].includes(precision)) return "The birthplace precision was invalid, so the private birth event was not linked to the map.";
+    if (precision === "exact" && latitude === null) return "Select a birthplace suggestion before choosing exact precision.";
+    if (precision === "unknown" && latitude !== null) return "Choose a known precision for the selected birthplace.";
+    row.location_kind = "birthplace";
+    row.location_precision = latitude === null && precision === "exact" ? "city" : precision;
+    row.location_label = place;
+    row.location_latitude = latitude;
+    row.location_longitude = longitude;
+    row.geocoding_provider = latitude === null ? (place ? "manual" : null) : "geoapify";
+    row.verification_status = "unreviewed";
+  }
+  const inserted = await supabase.from("life_events").insert(row).select("id").single();
+  if (inserted.error || !inserted.data) return "The private birth event could not be added to the timeline.";
+  return "";
+}
+
+export async function ensurePrivateBirthFromRecord(): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return;
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return;
+  const record = await supabase.from("human_records").select("id, birth_date, birth_date_precision, birth_place_label").eq("owner_user_id", data.user.id).maybeSingle();
+  if (!record.data) return;
+  await savePrivateBirthEvent(
+    supabase,
+    data.user.id,
+    record.data.id,
+    { precision: record.data.birth_date_precision, iso: record.data.birth_date },
+    record.data.birth_place_label,
+  );
 }
 
 async function latestConsent(recordId: string, purpose: string): Promise<string | null> {

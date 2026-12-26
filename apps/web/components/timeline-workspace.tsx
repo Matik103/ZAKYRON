@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DATE_PRECISIONS, EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
+import { EVENT_TYPES, formatStoredDate, type DatePrecision } from "@/lib/archive/input";
 import { deleteEvent, saveEvent, submitEventEvidence } from "@/lib/archive/actions";
+import { DatePrecisionFields } from "@/components/date-precision-fields";
 import { LocationPicker } from "@/components/location-picker";
 import { MediaAttachmentField } from "@/components/media-attachment-field";
 
@@ -28,7 +29,7 @@ export function TimelineWorkspace({ events, notice, allowDeathReports, enableCoo
   return (
     <section className="mt-10 max-w-2xl border-t border-line pt-8">
       <h2 className="text-2xl text-navy">Private events</h2>
-      <p className="mt-2 text-sm leading-relaxed">Events stay private and self-confirmed. An unknown date is stored as unknown. A year or month is not turned into a claimed day.</p>
+      <p className="mt-2 text-sm leading-relaxed">Events stay private and self-confirmed. An unknown date is stored as unknown. A year or month is not turned into a claimed day. A birth saved with your record appears here. You can add a private map point to that birth; it stays unreviewed and unpublished.</p>
       {notice ? <p role="status" className="mt-4 text-sm">{notice}</p> : null}
       {events.length === 0 ? <p className="mt-6 text-sm">No events yet.</p> : (
         <ul className="mt-6 space-y-6">
@@ -97,14 +98,7 @@ function EventFields({
       <label className="block text-sm text-navy">What happened <span className="text-slate">(optional)</span>
         <textarea name="description" maxLength={4000} rows={4} defaultValue={event?.description ?? ""} className="mt-2 w-full border border-line bg-white p-3 text-ink" />
       </label>
-      <label className="block text-sm text-navy">Date precision
-        <select name="datePrecision" defaultValue={event?.datePrecision ?? "unknown"} className={field}>
-          {DATE_PRECISIONS.map((precision) => <option key={precision} value={precision}>{precision}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm text-navy">Date <span className="text-slate">(empty if unknown)</span>
-        <input name="occurredOn" maxLength={10} defaultValue={event?.occurredOn ?? ""} className={field} />
-      </label>
+      <DatePrecisionFields precisionName="datePrecision" dateName="occurredOn" defaultPrecision={event?.datePrecision ?? "unknown"} defaultDate={event?.occurredOn ?? ""} label="When it happened" />
       <LocationPicker
         place={event?.place ?? ""}
         latitude={event?.latitude ?? null}
