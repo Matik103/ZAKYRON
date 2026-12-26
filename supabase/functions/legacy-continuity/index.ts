@@ -34,10 +34,19 @@ Deno.serve(async (request) => {
         const sign = await fetch(supabaseUrl.replace(/\/$/, "") + "/storage/v1/object/sign/human-archive-private/" + path, {
           method: "POST", headers, body: JSON.stringify({ expiresIn: 600 }),
         });
-        if (!sign.ok) return { ...item, url: null };
+        if (!sign.ok) return { ...item, url: null, signing_failed: true };
         const signed = await sign.json();
         return { ...item, url: supabaseUrl.replace(/\/$/, "") + "/storage/v1" + signed.signedURL };
       }));
+      if (items.some((item) => "signing_failed" in item && item.signing_failed === true)) {
+        return json({ error: "Some entrusted files could not be prepared. The access link has not been consumed; please try again." }, 503);
+      }
+      const consumed = await fetch(rest + "/rpc/consume_legacy_access", {
+        method: "POST", headers, body: JSON.stringify({ p_token_hash: await sha256(token) }),
+      });
+      if (!consumed.ok || await consumed.json() !== true) {
+        return json({ error: "This access link has already been used, expired, or been revoked." }, 404);
+      }
       return json({ ...payload, items });
     } catch {
       return json({ error: "The archive could not open this release. Please contact ZAKYRON." }, 503);
@@ -56,20 +65,28 @@ Deno.serve(async (request) => {
   try {
     const queued = await fetch(rest + "/rpc/queue_eligible_legacy_releases", { method: "POST", headers, body: "{}" });
     if (!queued.ok) throw new Error("Queue failed");
-    const deliveriesResponse = await fetch(rest + "/legacy_release_deliveries?status=in.(queued,failed)&select=id,recipient_id,rule_id&order=queued_at.asc&limit=50", { headers });
+    const deliveriesResponse = await fetch(rest + "/legacy_release_deliveries?status=in.(queued,failed)&select=id,recipient_id,rule_id,record_id&order=queued_at.asc&limit=50", { headers });
     if (!deliveriesResponse.ok) throw new Error("Could not read delivery queue");
-    const deliveries = await deliveriesResponse.json() as Array<{ id: string; recipient_id: string; rule_id: string }>;
+    const deliveries = await deliveriesResponse.json() as Array<{ id: string; recipient_id: string; rule_id: string; record_id: string }>;
     const results: Array<{ id: string; status: string }> = [];
 
     for (const delivery of deliveries) {
-      const [recipientResponse, ruleResponse] = await Promise.all([
+      const [recipientResponse, ruleResponse, recordResponse, consentResponse] = await Promise.all([
         fetch(rest + "/legacy_recipients?id=eq." + delivery.recipient_id + "&select=full_name,email,status&limit=1", { headers }),
         fetch(rest + "/legacy_release_rules?id=eq." + delivery.rule_id + "&select=title,status,trigger_type,release_at&limit=1", { headers }),
+        fetch(rest + "/human_records?id=eq." + delivery.record_id + "&select=life_status&limit=1", { headers }),
+        fetch(rest + "/consent_grants?record_id=eq." + delivery.record_id + "&purpose=eq.legacy_remember&select=decision,decided_at&order=decided_at.desc&limit=1", { headers }),
       ]);
-      if (!recipientResponse.ok || !ruleResponse.ok) continue;
+      if (!recipientResponse.ok || !ruleResponse.ok || !recordResponse.ok || !consentResponse.ok) continue;
       const recipients = await recipientResponse.json(), rules = await ruleResponse.json();
-      const recipient = recipients[0], rule = rules[0];
-      if (!recipient || recipient.status !== "active" || !rule || rule.status !== "active") {
+      const records = await recordResponse.json(), consents = await consentResponse.json();
+      const recipient = recipients[0], rule = rules[0], record = records[0], consent = consents[0];
+      const conditionMet = Boolean(rule && (
+        (rule.trigger_type === "scheduled_date" && Date.parse(rule.release_at) <= Date.now()) ||
+        (rule.trigger_type === "verified_death" && record?.life_status === "death_verified") ||
+        (rule.trigger_type === "death_after_date" && record?.life_status === "death_verified" && Date.parse(rule.release_at) <= Date.now())
+      ));
+      if (!recipient || recipient.status !== "active" || !rule || rule.status !== "active" || !conditionMet || consent?.decision !== "granted") {
         await fetch(rest + "/legacy_release_deliveries?id=eq." + delivery.id, { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ status: "cancelled", last_error: "Recipient or instruction is no longer active." }) });
         results.push({ id: delivery.id, status: "cancelled" });
         continue;
@@ -90,7 +107,7 @@ Deno.serve(async (request) => {
         '<p><a href="' + accessUrl + '" style="display:inline-block;background:#122238;color:#fff;padding:14px 22px;text-decoration:none">Open entrusted records</a></p>' +
         '<p>If you were not expecting this message, you may ignore it. This is not a transfer of ownership or a legal estate notice.</p><p>ZAKYRON</p></div>';
       const sent = await fetch("https://api.resend.com/emails", {
-        method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
+        method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json", "Idempotency-Key": "zakyron-legacy-" + delivery.id },
         body: JSON.stringify({ from, to: [recipient.email], subject: "A ZAKYRON archive has been entrusted to you", html }),
       });
       if (!sent.ok) {

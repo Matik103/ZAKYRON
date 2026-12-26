@@ -26,7 +26,7 @@ export async function GET() {
     created_at: recordRow.created_at,
     updated_at: recordRow.updated_at,
   } : null;
-  const [events, evidence, consents, accountConsents, corrections, contributions, rights] = await Promise.all([
+  const [events, evidence, consents, accountConsents, corrections, contributions, rights, legacyRecipients, legacyRules, legacyItems, legacyDeliveries] = await Promise.all([
     recordId ? supabase.from("life_events").select("event_type, title, description, occurred_on, date_precision, place_label, visibility, evidence_class, created_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
     recordId ? supabase.from("evidence_items").select("source_type, source_description, evidence_reference, created_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
     recordId ? supabase.from("consent_grants").select("purpose, decision, policy_version, explanation_version, decided_at").eq("record_id", recordId).order("decided_at", { ascending: true }) : Promise.resolve({ data: [] }),
@@ -34,6 +34,10 @@ export async function GET() {
     recordId ? supabase.from("correction_requests").select("subject_type, reason, status, created_at, resolved_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
     supabase.from("own_perspective_contributions").select("contribution_type, title, topic, visibility, moderation_status, created_at, updated_at").order("created_at", { ascending: true }),
     supabase.from("archive_rights_requests").select("request_type, status, note, created_at, resolved_at").eq("user_id", user.id).order("created_at", { ascending: true }),
+    recordId ? supabase.from("legacy_recipients").select("full_name, email, relationship_label, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
+    recordId ? supabase.from("legacy_release_rules").select("title, trigger_type, release_at, status, created_at, revoked_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
+    recordId ? supabase.from("legacy_release_items").select("item_type, item_id, created_at").eq("record_id", recordId).order("created_at", { ascending: true }) : Promise.resolve({ data: [] }),
+    recordId ? supabase.from("legacy_release_deliveries").select("status, queued_at, sent_at, accessed_at, last_error").eq("record_id", recordId).order("queued_at", { ascending: true }) : Promise.resolve({ data: [] }),
   ]);
   const contributionRows = contributions.error
     ? (await supabase.from("perspective_contributions").select("contribution_type, title, topic, visibility, moderation_status, created_at, updated_at").eq("owner_user_id", user.id).order("created_at", { ascending: true })).data ?? []
@@ -50,6 +54,10 @@ export async function GET() {
     correction_requests: corrections.data ?? [],
     contributions: contributionRows,
     rights_requests: rights.error ? [] : rights.data ?? [],
+    legacy_recipients: legacyRecipients.error ? [] : legacyRecipients.data ?? [],
+    legacy_release_instructions: legacyRules.error ? [] : legacyRules.data ?? [],
+    legacy_selected_items: legacyItems.error ? [] : legacyItems.data ?? [],
+    legacy_delivery_history: legacyDeliveries.error ? [] : legacyDeliveries.data ?? [],
     limits: "This export contains only data this signed-in account can read. It is not a public record.",
   };
 

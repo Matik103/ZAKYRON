@@ -56,10 +56,10 @@ export async function createLegacyReleaseRule(_state: string, formData: FormData
   }).filter((item) => ["archive_media", "life_event"].includes(item.itemType) && /^[0-9a-f-]{36}$/i.test(item.itemId));
   if (!/^[0-9a-f-]{36}$/i.test(recipientId)) return "Choose an active trusted recipient.";
   if (title.length < 3) return "Give this instruction a short title.";
-  if (!["scheduled_date", "verified_death"].includes(triggerType)) return "Choose a valid release condition.";
+  if (!["scheduled_date", "verified_death", "death_after_date"].includes(triggerType)) return "Choose a valid release condition.";
   if (parsed.length === 0 || parsed.length !== selected.length) return "Select at least one eligible item.";
   let releaseAt: string | null = null;
-  if (triggerType === "scheduled_date") {
+  if (triggerType === "scheduled_date" || triggerType === "death_after_date") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) return "Choose a release date.";
     const date = new Date(dateValue + "T00:00:00.000Z");
     if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 60_000) return "Choose a future date. Dates are interpreted at 00:00 UTC.";
