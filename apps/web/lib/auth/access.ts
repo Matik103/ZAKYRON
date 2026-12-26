@@ -12,7 +12,12 @@ export function isPublicAuthPath(pathname: string): boolean {
 }
 
 /** Server and proxy share this decision. Client hiding is not the control. */
-export function accessDecision(pathname: string, signedIn: boolean, requestedNext: string | null): { allow: true } | { allow: false; redirect: string } {
+export function accessDecision(
+  pathname: string,
+  signedIn: boolean,
+  requestedNext: string | null,
+  staffLanding: string | null = null,
+): { allow: true } | { allow: false; redirect: string } {
   if (pathname === "/admin/sign-up" || pathname.startsWith("/admin/sign-up/")) {
     return { allow: false, redirect: "/admin/sign-in" };
   }
@@ -26,7 +31,7 @@ export function accessDecision(pathname: string, signedIn: boolean, requestedNex
     return { allow: false, redirect: safeAdminNextPath(requestedNext) };
   }
   if ((pathname === "/account/sign-in" || pathname === "/account/sign-up") && signedIn) {
-    return { allow: false, redirect: safeNextPath(requestedNext) };
+    return { allow: false, redirect: staffLanding ?? safeNextPath(requestedNext) };
   }
   return { allow: true };
 }

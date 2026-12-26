@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAdminHost, isAdminSurfacePath, mapAdminHostPath, safeAdminNextPath } from "./host";
+import { staffLandingPath } from "./nav";
 import { accessDecision } from "@/lib/auth/access";
 
 describe("admin host routing", () => {
@@ -52,5 +53,32 @@ describe("admin page access", () => {
       allow: false,
       redirect: "/admin/atlas",
     });
+  });
+
+  it("sends a signed-in staff account from public sign-in to the admin dashboard", () => {
+    expect(accessDecision("/account/sign-in", true, "/archive/record", "/admin")).toEqual({
+      allow: false,
+      redirect: "/admin",
+    });
+    expect(accessDecision("/account/sign-up", true, null, "/admin/set-password")).toEqual({
+      allow: false,
+      redirect: "/admin/set-password",
+    });
+  });
+
+  it("keeps a signed-in standard account on the archive after public sign-in", () => {
+    expect(accessDecision("/account/sign-in", true, "/archive/record")).toEqual({
+      allow: false,
+      redirect: "/archive/record",
+    });
+  });
+});
+
+describe("staff landing", () => {
+  it("routes invited staff to password setup and active staff to the dashboard", () => {
+    expect(staffLandingPath({ status: "invited" })).toBe("/admin/set-password");
+    expect(staffLandingPath({ status: "active" })).toBe("/admin");
+    expect(staffLandingPath({ status: "disabled" })).toBeNull();
+    expect(staffLandingPath(null)).toBeNull();
   });
 });

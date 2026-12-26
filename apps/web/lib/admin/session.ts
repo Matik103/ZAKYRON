@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
-import { canAccessAdminPath, type StaffRole } from "@/lib/admin/nav";
+import { canAccessAdminPath, staffLandingPath, type StaffRole } from "@/lib/admin/nav";
 import { createSupabaseServerClient, currentUser } from "@/lib/supabase/server";
+
+export { staffLandingPath };
 
 export type StaffAccount = {
   user_id: string;

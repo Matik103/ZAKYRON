@@ -59,7 +59,16 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getUser();
-  const decision = accessDecision(mapped.pathname, Boolean(data.user), request.nextUrl.searchParams.get("next"));
+  let staffLanding: string | null = null;
+  if (data.user) {
+    const staffResult = await supabase.rpc("current_staff_account");
+    const staffRow = Array.isArray(staffResult.data) ? staffResult.data[0] : staffResult.data;
+    if (staffRow && typeof staffRow === "object" && "status" in staffRow) {
+      const status = (staffRow as { status?: string }).status;
+      staffLanding = status === "invited" ? "/admin/set-password" : status === "active" ? "/admin" : null;
+    }
+  }
+  const decision = accessDecision(mapped.pathname, Boolean(data.user), request.nextUrl.searchParams.get("next"), staffLanding);
   if (!decision.allow) return NextResponse.redirect(new URL(decision.redirect, request.url));
   return response;
 }

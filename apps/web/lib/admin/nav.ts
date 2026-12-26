@@ -15,6 +15,13 @@ export function adminLinksFor(role: StaffRole) {
   return adminNavigation.filter((item) => (item.roles as readonly string[]).includes(role));
 }
 
+export function staffLandingPath(staff: { status: string } | null): string | null {
+  if (!staff) return null;
+  if (staff.status === "invited") return "/admin/set-password";
+  if (staff.status === "active") return "/admin";
+  return null;
+}
+
 export function canAccessAdminPath(role: StaffRole, pathname: string): boolean {
   if (pathname === "/admin") return true;
   const match = adminNavigation.find((item) => item.href !== "/admin" && (pathname === item.href || pathname.startsWith(`${item.href}/`)));
