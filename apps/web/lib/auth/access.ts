@@ -28,10 +28,16 @@ export function accessDecision(
     return { allow: false, redirect: `/account/sign-in?next=${encodeURIComponent(safeNextPath(pathname))}` };
   }
   if (pathname === "/admin/sign-in" && signedIn) {
-    return { allow: false, redirect: safeAdminNextPath(requestedNext) };
+    return { allow: false, redirect: staffLanding === "/admin/set-password" ? "/admin/set-password" : safeAdminNextPath(requestedNext) };
   }
   if ((pathname === "/account/sign-in" || pathname === "/account/sign-up") && signedIn) {
     return { allow: false, redirect: staffLanding ?? safeNextPath(requestedNext) };
+  }
+  if (signedIn && staffLanding === "/admin/set-password" && pathname !== "/admin/set-password" && pathname !== "/admin/recover" && !pathname.startsWith("/auth/")) {
+    return { allow: false, redirect: "/admin/set-password" };
+  }
+  if (signedIn && staffLanding === "/admin" && pathname === "/") {
+    return { allow: false, redirect: "/admin" };
   }
   return { allow: true };
 }

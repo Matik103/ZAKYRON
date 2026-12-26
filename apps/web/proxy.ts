@@ -15,7 +15,21 @@ function withAdminSurface(request: NextRequest, pathname: string, adminHost: boo
   return headers;
 }
 
+function authCallbackRedirect(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const hasCode = request.nextUrl.searchParams.has("code");
+  const hasToken = request.nextUrl.searchParams.has("token_hash");
+  if ((!hasCode && !hasToken) || pathname === "/auth/callback") return null;
+  const callback = request.nextUrl.clone();
+  callback.pathname = "/auth/callback";
+  if (!callback.searchParams.get("next")) callback.searchParams.set("next", "/account/update-password");
+  return NextResponse.redirect(callback);
+}
+
 export async function proxy(request: NextRequest) {
+  const pendingAuth = authCallbackRedirect(request);
+  if (pendingAuth) return pendingAuth;
+
   const host = requestHost(request);
   const adminHost = isAdminHost(host);
   const mapped = adminHost ? mapAdminHostPath(request.nextUrl.pathname) : { pathname: request.nextUrl.pathname };
