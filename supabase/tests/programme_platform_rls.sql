@@ -395,4 +395,94 @@ begin
 end;
 $$;
 
+
+
+-- Contributor-controlled discussion closure is enforced by the database.
+do $
+declare
+  owner_id uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  stranger_id uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  contribution_id uuid;
+  comment_id uuid;
+  current_status text;
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claims', '', true);
+
+  insert into public.perspective_contributions (
+    owner_user_id, contribution_type, title, body, topic, visibility, moderation_status,
+    programme_key, subcategory_key, public_display_name, publication_notice_version, publication_confirmed_at,
+    human_authorship_attested, authorship_notice_version, authorship_attested_at, published_at
+  ) values (
+    owner_id, 'question', 'Discussion closure fixture', 'A published perspective used to verify contributor-controlled discussion closure.',
+    'Human dignity and rights', 'public', 'published', 'human_voice', 'lived_experience',
+    'A ZAKYRON contributor', 'human-perspectives-publication-v1', now(), true, 'human-authorship-v1', now(), now()
+  ) returning id into contribution_id;
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  perform public.set_perspective_discussion_status(contribution_id, 'closed');
+  execute 'reset role';
+
+  select discussion_status into current_status
+  from public.perspective_contributions where id = contribution_id;
+  if current_status <> 'closed' then
+    raise exception 'FAIL contributor could not close their own discussion';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', stranger_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+
+  begin
+    insert into public.perspective_comments(contribution_id, author_user_id, body)
+    values (contribution_id, stranger_id, 'This response must be rejected while discussion is closed.');
+    raise exception 'FAIL closed discussion accepted a new comment';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+
+  begin
+    perform public.set_perspective_discussion_status(contribution_id, 'open');
+    raise exception 'FAIL a non-owner reopened another contributor discussion';
+  exception
+    when others then
+      if sqlerrm ilike 'FAIL %' then raise; end if;
+  end;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated', 'app_metadata', json_build_object())::text, true);
+  execute 'set local role authenticated';
+  perform public.set_perspective_discussion_status(contribution_id, 'open');
+  insert into public.perspective_comments(contribution_id, author_user_id, body)
+  values (contribution_id, owner_id, 'This response should enter human review after reopening.')
+  returning id into comment_id;
+  execute 'reset role';
+
+  select moderation_status into current_status
+  from public.perspective_comments where id = comment_id;
+  if current_status <> 'pending_review' then
+    raise exception 'FAIL reopened discussion did not place the new response in human review';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select discussion_status into current_status
+  from public.perspective_contributions where id = contribution_id;
+  if current_status <> 'open' then
+    raise exception 'FAIL anonymous readers cannot see the safe discussion status';
+  end if;
+end;
+$;
+
 rollback;
