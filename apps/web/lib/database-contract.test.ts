@@ -29,6 +29,7 @@ const legacyRelease = readFileSync(join(root, "../../supabase/migrations/2026122
 const legacyHardening = readFileSync(join(root, "../../supabase/migrations/20261227000200_legacy_continuity_hardening.sql"), "utf8");
 const legacyConsent = readFileSync(join(root, "../../supabase/migrations/20261227000300_legacy_latest_consent.sql"), "utf8");
 const consentClock = readFileSync(join(root, "../../supabase/migrations/20261227000400_consent_decided_at_clock.sql"), "utf8");
+const legacySchedule = readFileSync(join(root, "../../supabase/migrations/20261227000500_legacy_release_schedule.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -209,6 +210,14 @@ describe("ZAKYRON database security contract", () => {
     expect(legacyConsent).toContain("grant execute on function public.legacy_latest_consent_granted(uuid, public.consent_purpose) to service_role");
     expect(legacyConsent).toContain("grant execute on function public.consume_legacy_access(text) to service_role");
     expect(consentClock).toContain("alter column decided_at set default clock_timestamp()");
+    expect(legacySchedule).toContain("legacy-continuity-release");
+    expect(legacySchedule).toContain("'17 * * * *'");
+    expect(legacySchedule).toContain("legacy_release_worker_secret");
+    expect(legacySchedule).toContain("legacy_release_gateway_key");
+    expect(legacySchedule).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}/);
+    expect(legacySchedule).not.toContain("sb_secret_");
+    expect(() => readFileSync(join(root, "../../vercel.json"), "utf8")).toThrow();
+    expect(() => readFileSync(join(root, "vercel.json"), "utf8")).toThrow();
     const worker = readFileSync(join(root, "../../supabase/functions/legacy-continuity/index.ts"), "utf8");
     expect(worker).toContain('Idempotency-Key": "zakyron-legacy-" + delivery.id + "-" + tokenHash.slice(0, 16)');
     expect(worker).not.toContain('Idempotency-Key": "zakyron-legacy-" + delivery.id }');

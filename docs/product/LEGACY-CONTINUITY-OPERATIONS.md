@@ -33,20 +33,24 @@ The Supabase Edge Function legacy-continuity requires:
 - LEGACY_FROM_EMAIL (must be a verified sender/domain in Resend)
 - APP_BASE_URL=https://zakyron.org
 
-Vercel requires:
-- CRON_SECRET (high-entropy random secret)
-- LEGACY_RELEASE_WORKER_URL=https://<project-ref>.supabase.co/functions/v1/legacy-continuity
-- LEGACY_RELEASE_WORKER_SECRET (same secret configured on the Edge Function)
+The release worker is invoked by Supabase Cron, not Vercel Cron. Hobby Vercel accounts reject an hourly Cron expression, and the Free Supabase plan includes Cron plus 500,000 Edge Function invocations a month. The job `legacy-continuity-release` runs at minute 17 of every hour, which is 24 worker calls a day.
 
-vercel.json schedules /api/cron/legacy-release hourly. The same schedule is declared in both the repository root and apps/web, because the linked Vercel project root may be either directory. Confirm the Vercel plan supports hourly Cron Jobs. Hobby projects reject an hourly Cron expression at deployment. If the plan cannot run hourly, use an approved external scheduler with equivalent authenticated invocation; do not silently change to daily delivery.
+Vault must hold these names before the job can call the function:
+- `legacy_release_project_url` = `https://knkxdzaglerpytxafmjv.supabase.co`
+- `legacy_release_gateway_key` = the project secret/service gateway key used on the `apikey` header
+- `legacy_release_worker_secret` = the same value as Edge Function secret `LEGACY_RELEASE_WORKER_SECRET`
+
+The scheduled SQL reads those vault names and does not embed the values. If any name is missing, the hourly run does nothing. Keep `/api/cron/legacy-release` as an authenticated manual trigger only; do not add a Vercel Cron schedule for it.
+
+A Free Supabase project can pause after a week of low activity. While paused, this Cron job does not run. Resume the project to restore the hourly worker.
 
 ## Deployment order
 
 1. Confirm the intended Supabase project is knkxdzaglerpytxafmjv, verify its migration history and a restorable backup.
-2. Apply 20261227000100_legacy_continuity_release.sql, 20261227000200_legacy_continuity_hardening.sql, 20261227000300_legacy_latest_consent.sql and 20261227000400_consent_decided_at_clock.sql to that project only after review.
+2. Apply 20261227000100_legacy_continuity_release.sql, 20261227000200_legacy_continuity_hardening.sql, 20261227000300_legacy_latest_consent.sql, 20261227000400_consent_decided_at_clock.sql and 20261227000500_legacy_release_schedule.sql to that project only after review.
 3. Deploy the legacy-continuity Edge Function with JWT verification disabled as configured in supabase/config.toml. Recipient redemption is POST-only and requires a random, single-use token. Worker POST requires the worker secret. A GET request must not redeem the token.
 4. Configure the Edge Function secrets and verified Resend sender.
-5. Configure Vercel environment variables and verify the Cron Job is active.
+5. Store the three vault secrets above, confirm `legacy-continuity-release` is active on the linked project, and verify the Cron Job is not declared in Vercel.
 6. Test the worker with no eligible records first. Confirm it returns zero deliveries and sends no email.
 7. In a non-production test account, test scheduled-date delivery, verified-death delivery, combined death-and-date delivery, withdrawn consent, revoked recipient, paused/revoked rules, invalid/expired/reused token, signed URL expiry, and email failure/retry.
 8. Run SQL RLS tests, TypeScript, lint, unit tests, production build, and mobile/desktop visual review before merging.
