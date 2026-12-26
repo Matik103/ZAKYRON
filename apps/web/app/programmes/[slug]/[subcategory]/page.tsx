@@ -63,7 +63,7 @@ async function SubcategoryContent({ params }: { params: Promise<{ slug: string; 
       <section className="mt-12">
         <h2 className="text-2xl text-navy">Published contributions</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate">
-          Open a published item to read it in full and join its moderated discussion. Responses are reviewed before they appear.
+          Open a published item to read it in full and join the discussion. Signed-in members can post comments, and inappropriate comments can be reported.
         </p>
         {data?.length ? (
           <div className="mt-6 grid gap-5">
@@ -91,12 +91,7 @@ async function SubcategoryContent({ params }: { params: Promise<{ slug: string; 
                         {item.topic ? ` · ${item.topic}` : ""}
                       </p>
                     </div>
-                    <aside className="flex flex-col justify-between gap-4 border-t border-line bg-[#fbfaf7] p-5 lg:border-l lg:border-t-0">
-                      <div className="space-y-2 text-xs leading-relaxed text-slate">
-                        <p>Human-reviewed before publication</p>
-                        <p>Comments require a ZAKYRON account</p>
-                        <p>No likes, ranking or popularity scores</p>
-                      </div>
+                    <aside className="flex flex-col justify-end gap-4 border-t border-line bg-[#fbfaf7] p-5 lg:border-l lg:border-t-0">
                       <Link href={`/perspectives/${item.id}#discussion-heading`} className="inline-flex min-h-11 items-center justify-center border border-navy px-4 text-sm font-medium text-navy">
                         Read and join discussion
                       </Link>

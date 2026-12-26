@@ -24,6 +24,7 @@ const discussionControls = readFileSync(join(root, "../../supabase/migrations/20
 const commentLifecycle = readFileSync(join(root, "../../supabase/migrations/20261226000500_perspective_comment_lifecycle.sql"), "utf8");
 const proposalsCollections = readFileSync(join(root, "../../supabase/migrations/20261226000600_perspective_proposals_collections.sql"), "utf8");
 const discussionWrites = readFileSync(join(root, "../../supabase/migrations/20261226000700_perspective_discussion_status_writes.sql"), "utf8");
+const authenticatedComments = readFileSync(join(root, "../../supabase/migrations/20261226000800_authenticated_perspective_comments.sql"), "utf8");
 const types = readFileSync(join(root, "../../packages/types/src/database.ts"), "utf8");
 
 describe("ZAKYRON database security contract", () => {
@@ -183,5 +184,11 @@ describe("ZAKYRON database security contract", () => {
     expect(proposalsCollections).toContain("Collections can include only published perspectives or proposals");
     expect(proposalsCollections).toContain("is_zakyron_moderator()");
     expect(proposalsCollections).not.toContain("user_metadata");
+    expect(authenticatedComments).toContain("new.moderation_status := 'published'");
+    expect(authenticatedComments).toContain("Authors post comments");
+    expect(authenticatedComments).toContain("p.discussion_status = 'open'");
+    expect(authenticatedComments).toContain("Replies must stay on the same published contribution and one level deep");
+    expect(authenticatedComments).toContain("grant select (discussion_status)");
+    expect(authenticatedComments).not.toContain("grant insert on public.perspective_comments to anon");
   });
 });
