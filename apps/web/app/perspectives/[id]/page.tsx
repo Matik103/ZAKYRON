@@ -130,65 +130,85 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
     ? `/programmes/${programme.slug}/${data.subcategory_key}`
     : "/perspectives";
 
+  const typeLabel = data.contribution_type.charAt(0).toUpperCase() + data.contribution_type.slice(1);
+
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 sm:px-6 sm:py-14 lg:pb-14">
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
-        <Link href="/perspectives" className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
-          ← Human Perspectives
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-12 lg:pb-16">
+      <nav aria-label="Perspective location" className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+        <Link href="/perspectives" className="text-navy underline decoration-gold underline-offset-4">
+          Human Perspectives
         </Link>
         {programme && data.subcategory_key ? (
-          <Link href={areaHref} className="inline-flex min-h-10 items-center text-sm text-navy underline decoration-gold underline-offset-4">
-            ← {areaLabel || programme.label}
+          <Link href={areaHref} className="text-navy underline decoration-gold underline-offset-4 sm:before:mr-2 sm:before:text-slate sm:before:content-['/'] sm:before:no-underline">
+            {areaLabel || programme.label}
           </Link>
         ) : null}
-      </div>
+      </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] lg:items-start">
-      <div className="min-w-0">
-      <article className="overflow-hidden rounded-sm border border-line bg-white">
-        <header className="border-b border-line bg-[#fbfaf7] p-5 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
-            {programmeLabel ? <span>{programmeLabel}</span> : <span>Human Perspectives</span>}
-            {areaLabel ? <span aria-hidden="true">· {areaLabel}</span> : null}
-            <span className="border border-line px-2 py-1 text-[10px] tracking-[0.08em] text-slate">{data.contribution_type}</span>
-          </div>
-          <h1 className="mt-4 break-words text-3xl leading-tight text-navy sm:text-4xl lg:text-5xl">{data.title}</h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate">
-            <span>Shared by {data.public_display_name || "A ZAKYRON contributor"}</span>
-            {publishedDate ? <><span aria-hidden="true">·</span><time dateTime={data.published_at}>{publishedDate}</time></> : null}
-            <span aria-hidden="true">·</span>
-            <span>{data.topic}</span>
-          </div>
-        </header>
+      <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)] lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          <article className="overflow-hidden rounded-sm border border-line bg-white">
+            <header className="px-5 pb-5 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-deep">
+                    {programmeLabel || "Human Perspectives"}
+                  </p>
+                  {areaLabel ? <p className="mt-1 text-sm leading-6 text-slate">{areaLabel}</p> : null}
+                </div>
+                <span className="w-fit shrink-0 border border-line px-2 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-slate">
+                  {typeLabel}
+                </span>
+              </div>
+              <h1 className="mt-5 break-words text-[1.85rem] leading-[1.15] text-navy sm:text-4xl">{data.title}</h1>
+              <p className="mt-4 text-sm leading-6 text-slate">
+                Shared by {data.public_display_name || "a ZAKYRON contributor"}
+                {publishedDate ? (
+                  <>
+                    {" · "}
+                    <time className="whitespace-nowrap" dateTime={data.published_at ?? undefined}>{publishedDate}</time>
+                  </>
+                ) : null}
+                {data.topic ? ` · ${data.topic}` : ""}
+              </p>
+            </header>
 
-        <div className="p-5 sm:p-8">
-          <div className="whitespace-pre-wrap break-words text-base leading-8 text-ink sm:text-[1.0625rem] sm:leading-9">{data.body}</div>
-          {proposalResult.data ? (
-            <ProposalDetailsView
-              details={proposalResult.data as ProposalDetailsRecord}
-              contributionId={id}
-              canTransition={canManageDiscussion}
-              returnTo={`/perspectives/${id}`}
-            />
-          ) : data.contribution_type === "proposal" ? (
-            <p className="mt-8 border-t border-line pt-6 text-sm leading-relaxed text-slate">
-              This is a contributor-submitted proposal. Publication does not mean ZAKYRON endorses the views expressed.
-            </p>
+            <div className="border-t border-line px-5 py-6 sm:px-8 sm:py-8">
+              <div className="whitespace-pre-wrap break-words text-[1.0625rem] leading-8 text-ink">{data.body}</div>
+              {proposalResult.data ? (
+                <ProposalDetailsView
+                  details={proposalResult.data as ProposalDetailsRecord}
+                  contributionId={id}
+                  canTransition={canManageDiscussion}
+                  returnTo={`/perspectives/${id}`}
+                />
+              ) : data.contribution_type === "proposal" ? (
+                <p className="mt-8 text-sm leading-relaxed text-slate">
+                  This is a contributor-submitted proposal. Publication does not mean ZAKYRON endorses the views expressed.
+                </p>
+              ) : null}
+
+              {media.length ? <PublishedPerspectiveMediaList items={media} stacked showCaption={false} /> : null}
+            </div>
+          </article>
+
+          {noticeKey && notices[noticeKey] && !canManageDiscussion ? (
+            <p role="status" className="mt-5 border border-line bg-white p-4 text-sm text-navy">{notices[noticeKey]}</p>
           ) : null}
-
-          {media.length ? (
-            <section className="mt-8 border-t border-line pt-6" aria-labelledby="supporting-media-heading">
-              <h2 id="supporting-media-heading" className="text-lg text-navy">Supporting material</h2>
-              <p className="mt-1 text-sm text-slate">Media approved for publication with this perspective.</p>
-              <PublishedPerspectiveMediaList items={media} />
-            </section>
+          {commentNotice && commentNotices[commentNotice] ? (
+            <p role="status" className="mt-5 border border-line bg-white p-4 text-sm text-navy">{commentNotices[commentNotice]}</p>
           ) : null}
+          {proposalNotice && proposalNotices[proposalNotice] ? (
+            <p role="status" className="mt-5 border border-line bg-white p-4 text-sm text-navy">{proposalNotices[proposalNotice]}</p>
+          ) : null}
+        </div>
 
+        <aside className="min-w-0 lg:sticky lg:top-6">
           {canManageDiscussion ? (
-            <section className="mt-8 rounded-sm border border-line bg-[#fbfaf7] p-4 sm:p-5">
+            <section className="mb-4 rounded-sm border border-line bg-white px-4 py-4 sm:px-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-navy">Your discussion settings</h2>
+                  <h2 className="text-sm font-semibold text-navy">Discussion settings</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate">
                     {discussionOpen ? "Signed-in members can post comments while this discussion is open." : "New comments are paused. Existing comments remain visible."}
                   </p>
@@ -202,47 +222,32 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
                 </form>
               </div>
               {noticeKey && notices[noticeKey] ? (
-                <p role="status" className="mt-4 border border-line bg-white p-3 text-sm text-navy">{notices[noticeKey]}</p>
+                <p role="status" className="mt-4 border border-line bg-[#fbfaf7] p-3 text-sm text-navy">{notices[noticeKey]}</p>
               ) : null}
             </section>
           ) : null}
-        </div>
-      </article>
+          {commentsResult.error ? (
+            <p role="alert" className="border border-line bg-white p-5 text-sm text-slate">
+              The perspective is available, but its discussion could not be loaded right now.
+            </p>
+          ) : (
+            <PerspectiveDiscussion
+              contributionId={id}
+              comments={commentsResult.data ?? []}
+              ownCommentIds={ownCommentIds}
+              pendingOwnComments={pendingOwnComments}
+              signedIn={Boolean(user)}
+              discussionOpen={discussionOpen}
+              panel
+            />
+          )}
+        </aside>
+      </div>
 
-      {noticeKey && notices[noticeKey] && !canManageDiscussion ? (
-        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{notices[noticeKey]}</p>
-      ) : null}
-      {commentNotice && commentNotices[commentNotice] ? (
-        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{commentNotices[commentNotice]}</p>
-      ) : null}
-      {proposalNotice && proposalNotices[proposalNotice] ? (
-        <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{proposalNotices[proposalNotice]}</p>
-      ) : null}
-
-      <p className="mt-8 border-t border-line pt-6 text-xs leading-relaxed text-slate">
-        This is a contributor-submitted public perspective. Publication does not mean ZAKYRON endorses the views expressed or grants permission for research use.
+      <p className="mt-10 max-w-3xl text-xs leading-6 text-slate">
+        Contributor-submitted. Publication does not mean ZAKYRON endorses these views or grants permission for research use.
         {data.contribution_type === "proposal" ? " A proposal remains contributor-submitted at every stage, including Testing." : ""}
       </p>
-      </div>
-
-      <aside className="min-w-0 lg:sticky lg:top-6">
-        {commentsResult.error ? (
-          <p role="alert" className="border border-line bg-white p-5 text-sm text-slate">
-            The perspective is available, but its discussion could not be loaded right now.
-          </p>
-        ) : (
-          <PerspectiveDiscussion
-            contributionId={id}
-            comments={commentsResult.data ?? []}
-            ownCommentIds={ownCommentIds}
-            pendingOwnComments={pendingOwnComments}
-            signedIn={Boolean(user)}
-            discussionOpen={discussionOpen}
-            panel
-          />
-        )}
-      </aside>
-      </div>
     </main>
   );
 }
