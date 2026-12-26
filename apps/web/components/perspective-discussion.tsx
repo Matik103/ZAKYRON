@@ -75,8 +75,8 @@ export function PerspectiveDiscussion({
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-deep">Considered exchange</p>
         <h2 id="discussion-heading" className="mt-2 scroll-mt-24 text-2xl text-navy sm:text-3xl">Discussion</h2>
         <p className="mt-3 text-sm leading-relaxed text-slate">
-          Share a considered response, ask a clarifying question or respectfully challenge an idea.
-          Replies are limited to one level. Comments are reviewed before they appear.
+          Signed-in members can post a comment, ask a clarifying question or reply once to another comment.
+          If a comment is inappropriate, a signed-in member can report it.
         </p>
       </div>
 
@@ -86,26 +86,26 @@ export function PerspectiveDiscussion({
         </p>
       ) : signedIn ? (
         <div className="mt-6 rounded-sm border border-line bg-white p-4 sm:p-5">
-          <h3 className="text-base font-medium text-navy">Add your perspective</h3>
-          <CommentForm contributionId={contributionId} label="Your response" />
+          <h3 className="text-base font-medium text-navy">Post a comment</h3>
+          <CommentForm contributionId={contributionId} label="Your comment" />
           <p className="mt-3 text-xs leading-relaxed text-slate">
-            Your account email and internal account details are not shown publicly. Your response enters human review before publication.
+            You are posting with your ZAKYRON account. Your email is not shown publicly.
           </p>
         </div>
       ) : (
         <p className="mt-6 border border-line bg-[#fbfaf7] p-4 text-sm leading-relaxed text-slate">
           <a href={`/account/sign-in?next=/perspectives/${contributionId}`} className="font-medium text-navy underline decoration-gold underline-offset-4">Sign in</a>
-          {" "}to contribute to this discussion. You can read the public perspective without an account.
+          {" "}to post a comment or report an inappropriate comment. You can read the public perspective without an account.
         </p>
       )}
 
       {pendingOwnComments.length ? (
         <section className="mt-7 space-y-4" aria-labelledby="pending-own-comments">
-          <h3 id="pending-own-comments" className="text-lg text-navy">Your responses awaiting review</h3>
-          <p className="text-sm text-slate">These notes are visible only to you until a reviewer approves them.</p>
+          <h3 id="pending-own-comments" className="text-lg text-navy">Your comments awaiting review</h3>
+          <p className="text-sm text-slate">These comments are visible only to you until a reviewer approves them.</p>
           {pendingOwnComments.map((comment) => (
             <article key={comment.id} className="min-w-0 rounded-sm border border-line bg-[#fbfaf7] p-4 sm:p-5">
-              <p className="mb-3 text-xs text-slate">Awaiting human review · {formatCommentDate(comment.created_at) || "Date unavailable"}</p>
+              <p className="mb-3 text-xs text-slate">Awaiting review · {formatCommentDate(comment.created_at) || "Date unavailable"}</p>
               <CommentText comment={comment} />
               <OwnCommentControls
                 contributionId={contributionId}
@@ -118,7 +118,7 @@ export function PerspectiveDiscussion({
       ) : null}
 
       {roots.length ? (
-        <ol className="mt-7 space-y-4" aria-label="Approved discussion comments">
+        <ol className="mt-7 space-y-4" aria-label="Discussion comments">
           {roots.map((comment) => (
             <li key={comment.id} className="min-w-0 rounded-sm border border-line bg-white p-4 sm:p-5">
               <p className="mb-3 text-xs text-slate">Community contribution · {formatCommentDate(comment.created_at) || "Date unavailable"}</p>
@@ -145,13 +145,13 @@ export function PerspectiveDiscussion({
                     ))}
                 </ol>
               ) : null}
-              {discussionOpen && signedIn ? <CommentForm contributionId={contributionId} parentCommentId={comment.id} label="Reply to this response" /> : null}
+              {discussionOpen && signedIn ? <CommentForm contributionId={contributionId} parentCommentId={comment.id} label="Reply to this comment" /> : null}
             </li>
           ))}
         </ol>
       ) : (
         <p className="mt-6 border border-line px-4 py-6 text-sm text-slate">
-          No responses have been approved yet. A thoughtful conversation can begin here.
+          No comments yet. A thoughtful conversation can begin here.
         </p>
       )}
 
@@ -192,11 +192,11 @@ function CommentForm({
           maxLength={5000}
           rows={parentCommentId ? 3 : 4}
           className="mt-2 min-h-28 w-full min-w-0 rounded-sm border border-line bg-[#fffefa] p-3 text-base font-normal text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
-          placeholder={parentCommentId ? "Write a respectful reply…" : "Add a considered response…"}
+          placeholder={parentCommentId ? "Write a reply…" : "Write a comment…"}
         />
       </label>
       <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center justify-center bg-navy px-5 text-sm font-medium text-ivory transition hover:bg-teal disabled:cursor-not-allowed disabled:opacity-60">
-        {pending ? "Submitting…" : "Submit for human review"}
+        {pending ? "Posting…" : parentCommentId ? "Post reply" : "Post comment"}
       </button>
       {message ? <p role="status" aria-live="polite" className="text-sm text-slate">{message}</p> : null}
     </form>
@@ -272,7 +272,7 @@ function ReportForm({
   return (
     <details className="mt-3">
       <summary className="inline-flex min-h-8 cursor-pointer items-center text-xs text-slate underline decoration-gold underline-offset-4">
-        {commentId ? "Report this response" : "Report this perspective"}
+        {commentId ? "Report this comment" : "Report this perspective"}
       </summary>
       <form action={action} className="mt-3 max-w-lg space-y-3 rounded-sm border border-line bg-[#fbfaf7] p-3 sm:p-4">
         <input type="hidden" name="contributionId" value={commentId ? "" : contributionId} />

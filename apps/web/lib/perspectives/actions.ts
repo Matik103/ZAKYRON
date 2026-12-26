@@ -187,9 +187,9 @@ export async function createPerspectiveComment(_state: string, formData: FormDat
     parent_comment_id: parentId,
     body,
   });
-  if (error) return error.message.includes("wait") ? "Please wait before sending another comment." : "The comment could not be submitted for review.";
+  if (error) return error.message.includes("wait") ? "Please wait before sending another comment." : "The comment could not be posted.";
   refreshPerspectivePaths(contributionId);
-  return "Your comment was submitted for human review. It will appear after approval.";
+  return "Your comment was posted.";
 }
 
 export async function updatePerspectiveComment(_state: string, formData: FormData): Promise<string> {

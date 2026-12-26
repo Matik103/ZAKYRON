@@ -31,8 +31,10 @@ describe("PerspectiveDiscussion", () => {
     expect(screen.getByRole("heading", { name: "Discussion" })).toBeTruthy();
     expect(screen.getByText("A published response for public reading.")).toBeTruthy();
     expect(screen.getByText("A one-level reply.")).toBeTruthy();
-    expect(screen.getAllByText("Report this response").length).toBe(2);
-    expect(screen.getByText("Reply to this response")).toBeTruthy();
+    expect(screen.getAllByText("Report this comment").length).toBe(2);
+    expect(screen.getByText("Reply to this comment")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Post a comment" })).toBeTruthy();
+    expect(screen.getByText(/signed-in member can report it/i)).toBeTruthy();
     expect(screen.queryByText(/like/i)).toBeNull();
     expect(screen.queryByText(/follower/i)).toBeNull();
   });
@@ -48,11 +50,11 @@ describe("PerspectiveDiscussion", () => {
         discussionOpen
       />,
     );
-    expect(screen.getByText("Your responses awaiting review")).toBeTruthy();
+    expect(screen.getByText("Your comments awaiting review")).toBeTruthy();
     expect(screen.getAllByText("My note still waiting for review.").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Edit your response").length).toBe(2);
     expect(screen.getAllByText("Delete my response").length).toBe(2);
-    expect(screen.getByText("Report this response")).toBeTruthy();
+    expect(screen.getByText("Report this comment")).toBeTruthy();
   });
 
   it("keeps a closed discussion readable and blocks new replies", () => {
@@ -65,8 +67,8 @@ describe("PerspectiveDiscussion", () => {
       />,
     );
     expect(screen.getByText(/closed further responses/i)).toBeTruthy();
-    expect(screen.queryByText("Reply to this response")).toBeNull();
-    expect(screen.queryByText("Add your perspective")).toBeNull();
+    expect(screen.queryByText("Reply to this comment")).toBeNull();
+    expect(screen.queryByText("Post a comment")).toBeNull();
     expect(screen.getByText("A published response for public reading.")).toBeTruthy();
   });
 });

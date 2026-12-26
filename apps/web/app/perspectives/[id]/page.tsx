@@ -11,7 +11,7 @@ import { programmeFor, subcategoryLabel } from "@/lib/programmes/taxonomy";
 
 export const metadata: Metadata = {
   title: "Human Perspective",
-  description: "Read a considered human perspective and participate in its moderated discussion.",
+  description: "Read a considered human perspective and join its discussion.",
 };
 
 type PageProps = {
@@ -190,7 +190,7 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
                 <div>
                   <h2 className="text-sm font-semibold text-navy">Your discussion settings</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate">
-                    {discussionOpen ? "Members can submit responses for human review." : "New responses are paused. Existing approved responses remain visible."}
+                    {discussionOpen ? "Signed-in members can post comments while this discussion is open." : "New comments are paused. Existing comments remain visible."}
                   </p>
                 </div>
                 <form action={setPerspectiveDiscussionStatus}>
@@ -201,12 +201,15 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
                   </button>
                 </form>
               </div>
+              {noticeKey && notices[noticeKey] ? (
+                <p role="status" className="mt-4 border border-line bg-white p-3 text-sm text-navy">{notices[noticeKey]}</p>
+              ) : null}
             </section>
           ) : null}
         </div>
       </article>
 
-      {noticeKey && notices[noticeKey] ? (
+      {noticeKey && notices[noticeKey] && !canManageDiscussion ? (
         <p role="status" className="mt-5 border border-line bg-[#fbfaf7] p-4 text-sm text-navy">{notices[noticeKey]}</p>
       ) : null}
       {commentNotice && commentNotices[commentNotice] ? (
