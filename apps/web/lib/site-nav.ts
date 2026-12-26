@@ -4,7 +4,6 @@ export const primaryNavigation = [
   { href: "/perspectives", label: "Human Perspectives" },
   { href: "/research", label: "Research" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/about", label: "About" },
 ] as const;
 
 export const exploreAtlas = { href: "/atlas", label: "Explore Atlas" } as const;

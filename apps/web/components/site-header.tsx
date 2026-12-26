@@ -8,7 +8,7 @@ import { signOut } from "@/lib/auth/actions";
 import { archiveHome, exploreAtlas, isCurrentPath, primaryNavigation, signIn, signOutLabel } from "@/lib/site-nav";
 
 const linkClass = "inline-flex h-16 items-center px-3 text-sm text-ink transition-colors hover:text-navy aria-[current=page]:text-navy aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:underline-offset-8";
-const ctaClass = "inline-flex min-h-11 items-center justify-center bg-navy px-5 text-sm text-ivory transition-colors hover:bg-[#1b344f]";
+const ctaClass = "inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap bg-navy px-5 text-sm text-ivory transition-colors hover:bg-[#1b344f]";
 
 export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const pathname = usePathname();
@@ -32,19 +32,19 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ivory">
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4 sm:px-6">
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center px-4 sm:px-6">
         <Link href="/" className="col-start-1 inline-flex h-16 items-center gap-3 justify-self-start text-navy" aria-label="ZAKYRON home">
           <Image src="/emblem.png" alt="" width={42} height={42} priority className="h-10 w-10 rounded-full object-contain" />
           <span className="font-heading text-lg tracking-[0.12em]">ZAKYRON</span>
         </Link>
-        <nav className="col-start-2 hidden h-16 items-stretch justify-center lg:flex" aria-label="Primary navigation">
+        <nav className="col-start-2 hidden h-16 items-stretch justify-center xl:flex" aria-label="Primary navigation">
           {primaryNavigation.map((link) => (
             <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="col-start-3 hidden h-16 items-center justify-self-end gap-2 lg:flex">
+        <div className="col-start-3 hidden h-16 shrink-0 items-center justify-self-end gap-2 xl:flex">
           <Link href={accountHref} aria-current={isCurrentPath(pathname, accountHref) ? "page" : undefined} className={`${linkClass} whitespace-nowrap`}>
             {accountLabel}
           </Link>
@@ -58,7 +58,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
         <button
           ref={menuButton}
           type="button"
-          className="col-start-3 inline-flex min-h-11 items-center justify-self-end border border-navy px-4 text-sm text-navy lg:hidden"
+          className="col-start-3 inline-flex min-h-11 items-center justify-self-end border border-navy px-4 text-sm text-navy xl:hidden"
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpenPath(open ? null : pathname)}
@@ -67,7 +67,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
         </button>
       </div>
       {open ? (
-        <nav id={menuId} className="border-t border-line px-6 py-4 lg:hidden" aria-label="Mobile navigation">
+        <nav id={menuId} className="border-t border-line px-6 py-4 xl:hidden" aria-label="Mobile navigation">
           <ul className="grid gap-1">
             {primaryNavigation.map((link) => (
               <li key={link.href}>
