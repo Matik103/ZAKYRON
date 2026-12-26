@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { currentStaffAccount, staffLandingPath } from "@/lib/admin/session";
 import { safeNextPath } from "@/lib/archive/input";
 import { CHECK_EMAIL, normalizeEmail, optionalDisplayName, passwordProblems, registrationProblems } from "@/lib/auth/registration";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -82,7 +83,8 @@ export async function signIn(_state: string, formData: FormData): Promise<string
   if (!supabase) return "The archive sign-in service is unavailable right now.";
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return GENERIC;
-  redirect(next);
+  const staffHome = staffLandingPath(await currentStaffAccount());
+  redirect(staffHome ?? next);
 }
 
 export async function recoverPassword(_state: string, formData: FormData): Promise<string> {
@@ -107,7 +109,13 @@ export async function updatePassword(_state: string, formData: FormData): Promis
   if (!data.user) return "Your session has ended. Request a new recovery message.";
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return GENERIC;
-  redirect("/archive/record");
+  const staff = await currentStaffAccount();
+  if (staff?.status === "invited") {
+    const activated = await supabase.rpc("activate_own_staff_account");
+    if (activated.error) return "The password was saved, but staff access could not be activated.";
+    redirect("/admin");
+  }
+  redirect(staffLandingPath(staff) ?? "/archive/record");
 }
 
 export async function signOut() {
