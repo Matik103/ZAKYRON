@@ -13,6 +13,9 @@ alter table public.perspective_contributions
   add constraint perspective_contributions_discussion_status_check
   check (discussion_status in ('open', 'closed'));
 
+-- The discussion state is safe public metadata; owner identifiers remain private.
+grant select (discussion_status) on public.perspective_contributions to anon;
+
 create or replace function public.set_perspective_discussion_status(
   p_contribution_id uuid,
   p_status text

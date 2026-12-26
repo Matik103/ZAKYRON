@@ -51,19 +51,26 @@ export default async function PerspectiveDetail({ params, searchParams }: PagePr
       .order("created_at", { ascending: true })
       .limit(200),
     loadPublishedPerspectiveMedia([id]),
+    supabase
+      .from("perspective_contributions")
+      .select("discussion_status")
+      .eq("id", id)
+      .eq("visibility", "public")
+      .eq("moderation_status", "published")
+      .maybeSingle(),
   ]);
 
   const ownRecord = user
     ? await supabase
         .from("perspective_contributions")
-        .select("id,discussion_status")
+        .select("id")
         .eq("id", id)
         .eq("owner_user_id", user.id)
         .maybeSingle()
     : { data: null, error: null };
 
   const canManageDiscussion = Boolean(ownRecord.data);
-  const discussionOpen = ownRecord.data?.discussion_status !== "closed";
+  const discussionOpen = discussionStatusResult.data?.discussion_status !== "closed";
   const programmeLabel = programmeFor(data.programme_key)?.label;
   const areaLabel = subcategoryLabel(data.programme_key, data.subcategory_key);
   const publishedDate = data.published_at
