@@ -1,37 +1,49 @@
 #!/usr/bin/env bash
-# Disposable local verification for the programme platform.
-# Never points at the production project knkxdzaglerpytxafmjv.
+# Disposable local verification for every repository SQL security/contract test.
+# Never links to or mutates the production project.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-if supabase status -o json 2>/dev/null | grep -q 'knkxdzaglerpytxafmjv'; then
-  echo "Refusing to run programme-platform tests against the production project." >&2
+if ! command -v supabase >/dev/null 2>&1; then
+  echo "Supabase CLI is required. Start a disposable local Supabase instance first." >&2
   exit 1
 fi
 
-run_sql() {
-  local file="$1"
-  if command -v psql >/dev/null 2>&1; then
-    psql "$(supabase status -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["DB_URL"])')" -v ON_ERROR_STOP=1 -f "$file"
-  else
-    local project
-    project="$(python3 -c 'import pathlib,sys; print(next(line.split("=",1)[1].strip().strip("\"") for line in pathlib.Path(sys.argv[1]).read_text().splitlines() if line.startswith("project_id")))' "$root/supabase/config.toml")"
-    docker exec -i "supabase_db_${project}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
-  fi
+status="$(supabase status -o json 2>/dev/null)" || {
+  echo "Local Supabase is not running. Start it with 'supabase start'." >&2
+  exit 1
 }
+project_ref="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("PROJECT_ID", ""))' <<< "$status")"
+if [[ "$project_ref" == "knkxdzaglerpytxafmjv" ]]; then
+  echo "Refusing to run database tests against the production project." >&2
+  exit 1
+fi
 
-echo "Running programme platform contract checks..."
-run_sql supabase/tests/programme_platform_contract.sql
+db_url="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["DB_URL"])' <<< "$status")"
+if [[ -z "$db_url" ]]; then
+  echo "Could not resolve the local database URL." >&2
+  exit 1
+fi
+if ! command -v psql >/dev/null 2>&1; then
+  echo "psql is required to execute repository SQL tests." >&2
+  exit 1
+fi
 
-echo "Running programme platform role-based RLS tests..."
-run_sql supabase/tests/programme_platform_rls.sql
+shopt -s nullglob
+test_files=(supabase/tests/*.sql)
+if (( ${#test_files[@]} == 0 )); then
+  echo "No SQL tests found under supabase/tests/." >&2
+  exit 1
+fi
 
-echo "Running admin staff role-based RLS tests..."
-run_sql supabase/tests/admin_staff_rls.sql
+echo "Running ${#test_files[@]} SQL test files against the local Supabase database (project: ${project_ref:-unknown})..."
+for file in "${test_files[@]}"; do
+  echo
+  echo "==> $file"
+  psql "$db_url" -v ON_ERROR_STOP=1 -f "$file"
+done
 
-echo "Running Legacy and Continuity role-based RLS tests..."
-run_sql supabase/tests/legacy_continuity_rls.sql
-
-echo "Programme platform database checks passed."
+echo
+echo "All ${#test_files[@]} repository SQL test files passed."
