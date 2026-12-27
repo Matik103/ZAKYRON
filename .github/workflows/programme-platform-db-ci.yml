@@ -1,4 +1,4 @@
-name: Programme platform database CI
+name: Database security and contract CI
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   database:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +35,7 @@ jobs:
       - name: Start disposable local Supabase
         run: supabase start
 
-      - name: Run programme platform SQL contract and role-based RLS tests
+      - name: Run every repository SQL contract and security test
         run: bash scripts/test-programme-platform-local.sh
 
       - name: Stop disposable local Supabase
