@@ -39,16 +39,17 @@ export async function requireStaffSession(pathname: string): Promise<StaffAccoun
   return staff;
 }
 
+/**
+ * Privileged staff authorization must use the live staff-account row as its
+ * source of truth. JWT app_metadata is a snapshot and can remain valid after
+ * an administrator disables an account or changes its role.
+ */
 export async function staffMayModerate(): Promise<boolean> {
-  const user = await currentUser();
-  if (user?.app_metadata?.zakyron_moderator === true) return true;
   const staff = await currentStaffAccount();
   return staff?.status === "active" && (staff.role === "admin" || staff.role === "moderator");
 }
 
 export async function staffMayReviewAtlas(): Promise<boolean> {
-  const user = await currentUser();
-  if (user?.app_metadata?.atlas_reviewer === true) return true;
   const staff = await currentStaffAccount();
   return staff?.status === "active" && (staff.role === "admin" || staff.role === "atlas_reviewer");
 }
